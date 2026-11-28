@@ -847,6 +847,10 @@ func _tree_set(t: Dictionary, xf: Transform3D) -> void:
 
 func fell_tree(t: Dictionary, from = null, instant := false) -> void:
 	t.alive = false
+	t.erase("young")
+	if t.has("tw") and is_instance_valid(t.tw):
+		t.tw.kill()   # Wachsen abbrechen – sonst setzt die laufende Animation den Baum wieder hin
+	t.erase("tw")
 	_show_stump(t, true)
 	if instant:
 		_tree_set(t, Transform3D(Basis().scaled(Vector3.ONE * 0.001), t.pos))
@@ -868,6 +872,8 @@ func fell_tree(t: Dictionary, from = null, instant := false) -> void:
 		_tree_set(t, Transform3D((Basis(axis, 1.5) * base).scaled(Vector3.ONE * maxf(1.0 - k, 0.001)), t.pos)), 0.0, 1.0, 0.5)
 
 func plant_tree(t: Dictionary, grow := -1.0) -> void:
+	if t.get("blocked", false):
+		return   # hier steht inzwischen ein Gebäude
 	t.alive = true
 	_show_stump(t, false)
 	var dur: float = grow if grow >= 0.0 else (GROW_NEW if t.get("new", false) else 20.0)
@@ -876,6 +882,7 @@ func plant_tree(t: Dictionary, grow := -1.0) -> void:
 		return
 	t.young = true   # Setzling – Holzfäller warten, bis er ausgewachsen ist
 	var tw := create_tween()
+	t.tw = tw
 	tw.tween_method(func(k): _tree_set(t, Transform3D(t.t.basis.scaled(Vector3.ONE * maxf(k, 0.001)), t.pos)), 0.05, 1.0, dur)
 	tw.tween_callback(func(): t.erase("young"))
 

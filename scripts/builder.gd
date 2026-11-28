@@ -1755,7 +1755,7 @@ func place_loaded(sv: Dictionary) -> void:
 	if t == "wohnhaus":
 		rec.merge({"lvl": lvl, "sat": int(sv.get("sat", 0)), "bad": 0, "ht": 0.0, "tax": 0.0, "status": "ST_HOUSE_OK", "miss": []})
 	buildings.append(rec)
-	terrain.clear_stumps(p, float(economy.type_info(t).r) * SCALE + 1.2)
+	terrain.clear_stumps(p, float(economy.type_info(t).r) * SCALE + 2.5)
 	economy.buildings.append(rec)
 	rec["in"] = sv.get("in", {}).duplicate()
 	rec.inc = {}
@@ -1818,7 +1818,7 @@ func confirm() -> void:
 	buildings.append(rec)
 	rec["cost_at"] = economy.cost_of(placing)
 	economy.buildings.append(rec)
-	terrain.clear_stumps(p, float(economy.type_info(placing).r) * SCALE + 1.2)
+	terrain.clear_stumps(p, float(economy.type_info(placing).r) * SCALE + 2.5)
 	if settlers:
 		settlers.sfx("place")
 		settlers.on_building_placed(rec)

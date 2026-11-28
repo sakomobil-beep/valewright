@@ -127,7 +127,7 @@ func _process(_dt: float) -> void:
 	if economy:
 		for b in economy.buildings:
 			nb += b.get("plots", []).size() * 1000
-	if c.distance_to(_center) > 14.0 or nb != _nb:
+	if c.distance_to(_center) > 9.0 or nb != _nb:   # früher nachstreuen, damit das neue Gras fertig ist, bevor man den Rand sieht
 		_center = c
 		_nb = nb
 		_scatter()
@@ -163,7 +163,7 @@ func _update_pushers() -> void:
 # Streuen in Häppchen über mehrere Bilder verteilt (früher alles in einem Bild → Ruckler bis 1,5 s,
 # sobald ein Gebäude dazukam, ein Feld sich änderte oder die Kamera 14 m weiterzog).
 # Das alte Gras bleibt sichtbar, bis das neue fertig ist, dann wird in einem Schritt getauscht.
-const BUDGET_US := 4000   # höchstens ca. 4 ms Rechenzeit pro Bild
+const BUDGET_US := 7000   # höchstens ca. 7 ms Rechenzeit pro Bild (vorher 4 ms – Gras kam zu spät)
 var _job: Dictionary = {}
 
 func _scatter() -> void:
