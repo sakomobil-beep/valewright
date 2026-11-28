@@ -19,6 +19,7 @@ const UPCOST := {3: {"ziegel": 2}, 4: {"ziegel": 4, "bretter": 2}}
 const FOODS := ["brot", "fisch", "schinken"]
 const FINE := ["raeucherfisch", "wurst"]
 var HOUSE_TICK := 90.0
+const USE_EVERY := {"*food": 2, "wasser": 2, "bier": 3, "wein": 3, "kleidung": 4, "schmuck": 4, "kuchen": 4}
 # Einwohner: Haupthaus bietet Platz für BASE_HOMES, jedes Wohnhaus je nach Stufe mehr.
 # Alle Berufe, Träger, Baumeister und Soldaten kommen aus diesem Vorrat.
 const BASE_HOMES := 20   # Platz im Haupthaus
@@ -611,8 +612,16 @@ func _house(b: Dictionary, dt: float) -> void:
 	bufs(b)
 	var L: Dictionary = HOUSE_LV[b.lvl]
 	var miss: Array = L.needs.filter(func(k): return not need_ok(b, k))
-	# verbrauchen, was im Haus ist (Bier im Wirtshaus)
+	# verbrauchen, was im Haus ist (Bier im Wirtshaus) – je Ware in eigenem Takt:
+	# Essen/Wasser alle 2 Prüfungen (3 Min.), Bier/Wein alle 3 (4½ Min.), Kleidung/Schmuck/Kuchen alle 4 (6 Min.)
+	if not b.has("use_n"):
+		b.use_n = {}
 	for k in L.needs:
+		var every: int = USE_EVERY.get(k, 2)
+		b.use_n[k] = int(b.use_n.get(k, 0)) + 1
+		if int(b.use_n[k]) < every:
+			continue
+		b.use_n[k] = 0
 		if k == "*food" or k == "*fine":
 			for f in (FOODS if k == "*food" else FINE):
 				if int(b["in"].get(f, 0)) > 0:

@@ -1636,6 +1636,8 @@ func _demolish(b: Dictionary) -> void:
 	var tw := create_tween()
 	tw.tween_property(b.node, "scale:y", 0.02, 0.6)
 	tw.tween_callback(b.node.queue_free)
+	if b.has("stool") and is_instance_valid(b.stool):
+		b.stool.queue_free()
 	selected = null
 	info_panel.visible = false
 

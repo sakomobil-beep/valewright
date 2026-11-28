@@ -303,6 +303,8 @@ func on_building_placed(b: Dictionary) -> void:
 
 func _on_built(b: Dictionary) -> void:
 	sfx("build")
+	if Workshops.has(b.type):
+		ensure_stool.call_deferred(b)   # Schemel vor der Tür für Pausen
 	if b.type == "lager":
 		b.status = "ST_WORKING"
 		return
@@ -1575,6 +1577,29 @@ func _animate(w: Dictionary, dt: float) -> void:
 			if k4 < 0.3:
 				w.thrown = false
 			snap = 22.0
+		"sit_read", "sit_pipe", "sit_doze":
+			# sitzt auf dem Schemel: Oberschenkel waagerecht, Körper tiefer
+			P.llx = -1.45
+			P.lrx = -1.45
+			P.bob = -0.17
+			if w.anim == "sit_read":
+				P.alx = -1.0
+				P.arx = -1.0
+				P.alz = 0.25
+				P.arz = -0.25
+				P.hx = 0.3
+				if fmod(t, 6.0) < 0.5:
+					P.arz = -0.6   # umblättern
+			elif w.anim == "sit_pipe":
+				P.arx = -1.9 if fmod(t, 5.0) < 2.5 else -1.2
+				P.arz = -0.35
+				P.alx = -0.5
+				P.hx = -0.05
+			else:
+				P.hx = 0.55 + sin(t * 0.8) * 0.05
+				P.tx = 0.15
+				P.alx = -0.45
+				P.arx = -0.45
 		"stoke":
 			var k5 := sin(t * 3.0)
 			P.arx = -0.8 + k5 * 0.55
@@ -2069,10 +2094,15 @@ func _seq_next(w: Dictionary) -> void:
 		return
 	var steps := _seq_for(b.type)
 	var working: bool = b.get("running", false) and not b.get("paused", false)
-	if steps.is_empty() or not working:
-		if w.node.visible and not steps.is_empty() and economy.gtime - float(b.get("fin_gt", -999.0)) < 4.0:
+	if not steps.is_empty() and not working:
+		if w.node.visible and economy.gtime - float(b.get("fin_gt", -999.0)) < 4.0:
 			w.q = [{"wait": 0.4}]   # gerade fertig – nicht erst ins Haus gehen, gleich weiterarbeiten
 			return
+		w.q = _sit_q(w, b)   # nichts zu tun: auf den Schemel vor dem Haus setzen
+		return
+	if w.get("sitting", false):
+		_stand_up(w)
+	if steps.is_empty() or not working:
 		if w.node.visible:
 			w.q = [{"walk": door_of(b)}, {"fn": func(): w.node.visible = false; _carry(w, null)}]
 		else:
@@ -2322,3 +2352,136 @@ func _well_turn(wl, k0: float, k1: float, dur: float) -> void:
 		return
 	var tw := create_tween()
 	tw.tween_method(func(k: float): Well.set_bucket(wl, k, -k * 14.0), k0, k1, maxf(0.2, dur))
+
+
+# ---------- Pause vor dem Haus: Schemel, Zeitung, Pfeife, Dösen ----------
+func _stool_pos(b: Dictionary) -> Vector3:
+	var side: Vector3 = Vector3(-1.7, 0, 0.2).rotated(Vector3.UP, b.node.rotation.y)
+	var p: Vector3 = door_of(b) + side
+	p.y = terrain.height(p.x, p.z)
+	return p
+
+func ensure_stool(b: Dictionary) -> void:
+	if b.has("stool") and is_instance_valid(b.stool):
+		return
+	var r := Node3D.new()
+	r.name = "Schemel"
+	r.position = _stool_pos(b)
+	r.rotation.y = b.node.rotation.y
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.5, 0.33, 0.18)
+	wood.roughness = 0.9
+	var seat := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.24
+	cm.bottom_radius = 0.24
+	cm.height = 0.06
+	cm.radial_segments = 10
+	seat.mesh = cm
+	seat.material_override = wood
+	seat.position.y = 0.5
+	r.add_child(seat)
+	for i in 3:
+		var a := i * TAU / 3.0
+		var leg := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.03
+		lm.bottom_radius = 0.035
+		lm.height = 0.52
+		lm.radial_segments = 5
+		leg.mesh = lm
+		leg.material_override = wood
+		leg.position = Vector3(cos(a) * 0.15, 0.25, sin(a) * 0.15)
+		leg.rotation = Vector3(sin(a) * 0.12, 0, -cos(a) * 0.12)
+		r.add_child(leg)
+	get_parent().add_child(r)
+	b.stool = r
+
+func _sit_q(w: Dictionary, b: Dictionary) -> Array:
+	ensure_stool(b)
+	var acts := ["sit_read", "sit_pipe", "sit_doze"]
+	var act: String = acts[int(economy.gtime / 14.0 + float(w.get("ph", 0.0)) * 3.0) % 3]
+	if w.get("sitting", false):
+		return [{"fn": func(): _idle_props(w, act)}, {"anim": act, "wait": 1.5}]
+	if not w.node.visible:
+		w.node.position = door_of(b)
+		w.node.visible = true
+	var sp := _stool_pos(b)
+	var out: Vector3 = sp + Vector3(0, 0, 3.0).rotated(Vector3.UP, b.node.rotation.y)
+	return [{"fn": func(): _carry(w, null)}, {"walk": sp + Vector3(0, 0, 0.45).rotated(Vector3.UP, b.node.rotation.y)}, {"face": out},
+		{"fn": func():
+			w.node.position = sp + Vector3(0, 0, 0.12).rotated(Vector3.UP, b.node.rotation.y)
+			w.sitting = true
+			_idle_props(w, act)},
+		{"anim": act, "wait": 1.5}]
+
+func _stand_up(w: Dictionary) -> void:
+	w.sitting = false
+	_idle_props(w, "")
+	w.node.position.y = terrain.walk_height(w.node.position.x, w.node.position.z)
+
+# Zeitung in den Händen, Pfeife mit Rauchwölkchen oder ein „z“ über dem Kopf
+func _idle_props(w: Dictionary, act: String) -> void:
+	var n: Node3D = w.node
+	for k in ["Zeitung", "Pfeife", "Schlaf"]:
+		var o = n.get_node_or_null(k)
+		if o and (act == "" or not act.ends_with({"Zeitung": "read", "Pfeife": "pipe", "Schlaf": "doze"}[k])):
+			o.queue_free()
+	if act == "sit_read" and n.get_node_or_null("Zeitung") == null:
+		var z := MeshInstance3D.new()
+		z.name = "Zeitung"
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.34, 0.24, 0.01)
+		z.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.93, 0.91, 0.84)
+		z.material_override = m
+		z.position = Vector3(0, 0.62, 0.24)
+		z.rotation.x = -0.35
+		n.add_child(z)
+	elif act == "sit_pipe" and n.get_node_or_null("Pfeife") == null:
+		var pf := Node3D.new()
+		pf.name = "Pfeife"
+		pf.position = Vector3(0.06, 0.86, 0.14)
+		var pm := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.025
+		cm.bottom_radius = 0.02
+		cm.height = 0.06
+		pm.mesh = cm
+		var m2 := StandardMaterial3D.new()
+		m2.albedo_color = Color(0.3, 0.18, 0.1)
+		pm.material_override = m2
+		pf.add_child(pm)
+		var sm := CPUParticles3D.new()
+		sm.amount = 6
+		sm.lifetime = 2.2
+		sm.direction = Vector3(0, 1, 0)
+		sm.spread = 15.0
+		sm.initial_velocity_min = 0.12
+		sm.initial_velocity_max = 0.2
+		sm.gravity = Vector3(0, 0.05, 0)
+		var bm2 := SphereMesh.new()
+		bm2.radius = 0.03
+		bm2.height = 0.06
+		var m3 := StandardMaterial3D.new()
+		m3.albedo_color = Color(0.85, 0.85, 0.85, 0.6)
+		m3.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bm2.surface_set_material(0, m3)
+		sm.mesh = bm2
+		sm.scale_amount_min = 0.6
+		sm.scale_amount_max = 1.6
+		sm.position.y = 0.04
+		pf.add_child(sm)
+		n.add_child(pf)
+	elif act == "sit_doze" and n.get_node_or_null("Schlaf") == null:
+		var l := Label3D.new()
+		l.name = "Schlaf"
+		l.text = "z z"
+		l.font_size = 48
+		l.pixel_size = 0.004
+		l.outline_size = 8
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.modulate = Color(1, 1, 1, 0.85)
+		l.position = Vector3(0.15, 1.25, 0)
+		n.add_child(l)
