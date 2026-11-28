@@ -179,7 +179,12 @@ func _scatter() -> void:
 		for b in economy.buildings:
 			var p: Vector3 = b.pos
 			if Vector2(p.x, p.z).distance_to(_center) < RADIUS + 8.0:
-				blocks.append(Vector3(p.x, p.z, 4.2 if b.type != "wohnhaus" else 3.4))
+				# nur die echte Grundfläche aussparen (vorher pauschal 4 m) + kleiner Trampelfleck vor der Tür
+				var half: float = float(economy.data.types[b.type].get("r", 2)) * 1.5 * 0.75 if economy.data.types.has(b.type) else 2.5
+				blocks.append(Vector3(p.x, p.z, half))
+				if is_instance_valid(b.get("node")):
+					var dp: Vector3 = p + Vector3(0, 0, half + 0.7).rotated(Vector3.UP, b.node.rotation.y)
+					blocks.append(Vector3(dp.x, dp.z, 0.6))
 				for pl in b.get("plots", []):
 					blocks.append(Vector3(pl.pos.x, pl.pos.z, 1.6))   # kein Gras im Acker
 				if b.type in Farms.TYPES and is_instance_valid(b.node):
@@ -244,10 +249,10 @@ func _scatter_step() -> void:
 		elif J.n < gn:
 			var sc := rng.randf_range(0.7, 1.35)
 			var tall := 1.0
-			for bl in blocks:   # höheres Gras am Feldrain / Gebäuderand
+			for bl in blocks:   # direkt am Gebäude kurz (sticht nicht durch Wände), nach außen normal hoch
 				var dd: float = maxf(absf(bl.x - x), absf(bl.y - z)) - bl.z
-				if dd < 1.4:
-					tall = 1.8
+				if dd < 1.5:
+					tall = lerpf(0.35, 1.0, clampf(dd / 1.5, 0.0, 1.0))
 					break
 			var tr := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.8, 1.4) * tall, sc)), Vector3(x, y - 0.03, z))
 			_put(J.g, tr, Color.from_hsv(0.24 + rng.randf() * 0.05, 0.55, 0.62 + rng.randf() * 0.2).srgb_to_linear())

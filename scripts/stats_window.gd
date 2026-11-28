@@ -514,6 +514,9 @@ func _unlocks() -> void:
 				tr_.modulate = Color(0.15, 0.13, 0.12, 0.85)   # Schatten
 			vb.add_child(tr_)
 			var l := _label(vb, tr("BLD_" + t.to_upper()) if ok else "?", 12, TEXT if ok else Color(0.6, 0.55, 0.5), 96, HORIZONTAL_ALIGNMENT_CENTER)
+			l.clip_text = false
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.add_theme_font_size_override("font_size", 11)
 			l.tooltip_text = e.tip_of(t) if ok else ""
 			l.mouse_filter = Control.MOUSE_FILTER_PASS
 

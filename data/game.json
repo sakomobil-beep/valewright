@@ -290,7 +290,7 @@
     "stein": 2
    },
    "r": 2.2,
-   "desc": "Getreide + Hopfen + Wasser → 2 Bier · Honig + Wasser → Met",
+   "desc": "Getreide + Hopfen + Wasser → 2 Bier",
    "mine": null
   },
   "wirtshaus": {
@@ -343,7 +343,7 @@
     "bretter": 2
    },
    "r": 2,
-   "desc": "Bienenkörbe → je Ernte 2 Honig und 1 Kerze (aus dem Wachs)",
+   "desc": "Bienenkörbe → je Ernte 2 Honig (für die Konditorei)",
    "mine": null
   },
   "lehmgrube": {
@@ -364,7 +364,7 @@
     "stein": 2
    },
    "r": 2,
-   "desc": "1 Lehm → Krüge oder Dachziegel, abwechselnd nach Bedarf",
+   "desc": "1 Lehm → Dachziegel",
    "mine": null
   },
   "koehler": {

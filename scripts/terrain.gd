@@ -278,7 +278,7 @@ func _build_chunk(ci: int, cj: int) -> void:
 			var y: float = hgrid[j * W + i]
 			var n := Vector3(hgt.call(i - 1, j) - hgt.call(i + 1, j), 2.0 * step, hgt.call(i, j - 1) - hgt.call(i, j + 1)).normalized()
 			st.set_color(_ground_color(x, z, y, 1.0 - n.y))
-			gmask[j * W + i] = 1 if (y > WATER_Y + 0.8 and n.y > 0.8 and mountain(x, z) < 5.0 and Vector2(x, z).length() > 11.0) else 0
+			gmask[j * W + i] = 1 if (y > WATER_Y + 0.8 and n.y > 0.8 and mountain(x, z) < 5.0 and Vector2(x, z).length() > 6.0) else 0   # nur die Grundfläche des Haupthauses bleibt frei
 			st.set_normal(n)
 			st.add_vertex(Vector3(x, y, z))
 	for j in range(j1 - j0):
