@@ -72,7 +72,7 @@ static func pick(buildings: Array, a: Vector3, b: Vector3) -> Variant:
 	var best = null
 	var bk := 1e9
 	for u in buildings:
-		if u.type != "umschlag" or u.get("owner", 0) != 0 or u.build < 1.0 or u.get("removed", false):
+		if u.type != "umschlag" or u.get("owner", 0) != 0 or u.build < 1.0 or u.get("removed", false) or u.get("paused", false):
 			continue
 		if used(u) + int(u.get("res_in", 0)) >= CAP:
 			continue

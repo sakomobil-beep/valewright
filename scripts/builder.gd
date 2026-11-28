@@ -828,6 +828,9 @@ func _process(_dt: float) -> void:
 			elif military and (military.POSTS.has(b.type) or b.type == "kaserne"):
 				info_label.text = ""
 				_military_panel(b)
+			elif b.type == "umschlag":
+				info_label.text = ""
+				_umschlag_panel(b)
 			else:
 				_set_chips(_io_sections(b), b)
 
@@ -1358,6 +1361,49 @@ func _limit_panel() -> void:
 				economy.stock_limit[item] = economy.limit_of(item)
 			_chip_sig = "")
 		hb.add_child(au)
+
+# Umschlagplatz: was liegt hier, wohin geht es weiter, wie viel wurde schon umgeschlagen
+func _umschlag_panel(u: Dictionary) -> void:
+	var here: Array = []
+	for k in u.get("out", {}):
+		if int(u.out[k]) > 0:
+			here.append([k, int(u.out[k])])
+	var dest := {}
+	for e in u.get("relay", []):
+		var nm: String = tr(_key(e.to.type)) if e.get("to") != null else tr("BLD_LAGER")
+		var key: String = String(e.item) + "|" + nm
+		dest[key] = int(dest.get(key, 0)) + int(e.n)
+	var used: int = Umschlag.used(u)
+	u.status = "ST_PAUSED" if u.get("paused", false) else ("ST_UMSCHLAG_BUSY" if used > 0 else "ST_UMSCHLAG_WAIT")
+	var sig := "UM%s|%s|%d|%s" % [str(here), str(dest), int(u.get("cnt", 0)), u.status]
+	if sig == _chip_sig:
+		return
+	_chip_sig = sig
+	for ch in info_chips.get_children():
+		ch.queue_free()
+	var c := _hpcard(info_chips, Color(0.35, 0.08, 0.05, 0.35) if u.get("paused", false) else Color(0.1, 0.25, 0.08, 0.35))
+	_lbl(c, ("✖ " if u.get("paused", false) else "✔ ") + tr(u.status), 14, C_BAD if u.get("paused", false) else C_OK).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 8); c.add_child(hb)
+	_lbl(hb, "📦 " + tr("UI_UM_LOAD"), 13, C_DIM, 150)
+	_bar(hb, used, Umschlag.CAP, C_GOLD, 120)
+	_lbl(hb, "%d/%d" % [used, Umschlag.CAP], 13, C_DIM)
+	_lbl(c, "🔁 " + tr("UI_UM_TOTAL") % int(u.get("cnt", 0)), 13, C_DIM)
+	var c2 := _hpcard(info_chips)
+	_lbl(c2, "📍 " + tr("UI_UM_HERE"), 14, C_GOLD)
+	if dest.is_empty():
+		_lbl(c2, tr("UI_UM_EMPTY"), 13, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for key in dest:
+		var parts: PackedStringArray = String(key).split("|")
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6); c2.add_child(row)
+		var ic := TextureRect.new()
+		ic.texture = UiIcons.item_tex(parts[0])
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(ic)
+		_lbl(row, "%d× %s → %s" % [int(dest[key]), tr("ITEM_" + parts[0].to_upper()), parts[1]], 13, Color.WHITE)
+	var hint := _lbl(info_chips, tr("UI_UM_HINT"), 12, C_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _wall_panel() -> void:
 	var W: Array = military.WALL
