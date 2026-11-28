@@ -17,7 +17,7 @@ const HOUSE_LV := [
 ]
 const UPCOST := {3: {"ziegel": 2}, 4: {"ziegel": 4, "bretter": 2}}
 const FOODS := ["brot", "fisch", "schinken"]
-const FINE := ["raeucherfisch"]   # Wurst vorerst aus dem Spiel (im Hinterkopf)
+const FINE := []   # Wurst und Räucherfisch vorerst aus dem Spiel (im Hinterkopf)
 var HOUSE_TICK := 90.0
 const USE_EVERY := {"*food": 2, "wasser": 2, "bier": 3, "wein": 3, "kleidung": 4, "schmuck": 4, "kuchen": 4}
 # Einwohner: Haupthaus bietet Platz für BASE_HOMES, jedes Wohnhaus je nach Stufe mehr.
@@ -124,7 +124,7 @@ func outputs(t: String) -> Array:
 # Überschüsse ins Lager, und vom Lager zu Gebäuden, die etwas brauchen.
 # ======================================================================
 const RECIPE_IN := {"goldschmied": {"golderz": 1, "kohle": 1}, "kelterei": {"trauben": 2}, "bogenbauer": {"bretter": 2, "sehne": 1, "eisenbarren": 1}, "raeucherei": {"fisch": 1, "bretter": 1}, "kuhstall": {"getreide": 1, "wasser": 1}, "kaeserei": {"milch": 2}, "konditorei": {"mehl": 1, "milch": 1, "honig": 1}, "brauerei": {"getreide": 1, "hopfen": 1, "wasser": 1}, "wirtshaus": {"bier": 2}, "weberei": {"wolle": 1}, "schneider": {"stoff": 1}, "toepfer": {"lehm": 1}, "koehler": {"stamm": 2}, "saegewerk": {"stamm": 1}, "muehle": {"getreide": 1}, "baeckerei": {"mehl": 1, "wasser": 1}, "schmelze": {"eisenerz": 1, "kohle": 1}, "waffenschnitzer": {"bretter": 1}, "metzger": {"schwein": 1}, "schmied": {"eisenbarren": 1}, "muenzpraege": {"golderz": 2, "kohle": 1}, "schweinezucht": {"getreide": 1, "wasser": 1}, "seilerei": {"flachs": 1}, "wagner": {"bretter": 2, "eisenbarren": 1}}
-const MINEFOOD := ["raeucherfisch", "brot", "fisch", "schinken"]
+const MINEFOOD := ["brot", "fisch", "schinken"]
 const MINES := ["steinmine", "eisenmine", "kohlemine", "goldmine"]
 const WS_REC := {"schwert": [{"eisenbarren": 1, "kohle": 1}, 1, 7], "schild": [{"bretter": 1, "eisenbarren": 1}, 1, 6]}
 
@@ -422,8 +422,6 @@ func plan_rec(b: Dictionary):
 			b.missing = "brot"
 			return null
 		r[0] = {food: 1}
-		if food == "raeucherfisch":
-			r[2] = 2
 	if T == "wagner" and int(b.get("orders", 0)) <= 0:
 		b.status = "ST_WAIT_ORDER"
 		return null
