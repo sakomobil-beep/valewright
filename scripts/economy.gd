@@ -56,9 +56,9 @@ func _init() -> void:
 	data = JSON.parse_string(f.get_as_text())
 	for k in data.items:
 		stock[k] = int(round(int(data.start.get(k, 0)) * {"wenig": 0.5, "normal": 1.0, "viel": 2.0}.get(String(Session.cfg.get("start", "normal")), 1.0)))
-	var tk: float = {"gemuetlich": 1.4, "normal": 1.0, "schnell": 0.7}.get(String(Session.cfg.get("tempo", "normal")), 1.0)
+	var tk: float = {"gemuetlich": 1.8, "normal": 1.4, "schnell": 0.7}.get(String(Session.cfg.get("tempo", "normal")), 1.4)
 	WORK_TIME = 10.0 * tk
-	HOUSE_TICK = 90.0 * {"gemuetlich": 1.4, "normal": 1.0, "schnell": 0.5}.get(String(Session.cfg.get("tempo", "normal")), 1.0)
+	HOUSE_TICK = 90.0 * {"gemuetlich": 1.8, "normal": 1.4, "schnell": 0.5}.get(String(Session.cfg.get("tempo", "normal")), 1.4)
 	BUILD_TIME = 8.0 * tk
 
 func type_info(t: String) -> Dictionary:
@@ -349,7 +349,7 @@ func _train(b: Dictionary, dt: float) -> void:
 const REC := {"goldschmied": [{"golderz": 1, "kohle": 1}, "schmuck", 1, 8], "winzer": [{}, "trauben", 2, 7], "kelterei": [{"trauben": 2}, "wein", 1, 7], "raeucherei": [{"fisch": 1, "stamm": 1}, "raeucherfisch", 2, 7], "kuhstall": [{"getreide": 1, "wasser": 1}, "milch", 2, 6], "kaeserei": [{"milch": 2}, "kaese", 1, 7], "konditorei": [{"mehl": 1, "milch": 1, "honig": 1}, "kuchen", 2, 7], "hopfenbauer": [{}, "hopfen", 1, 6], "schaefer": [{}, "wolle", 1, 6], "weberei": [{"wolle": 1}, "stoff", 1, 6], "schneider": [{"stoff": 1}, "kleidung", 1, 6], "imker": [{}, "honig", 2, 7], "lehmgrube": [{}, "lehm", 1, 5], "toepfer": [{"lehm": 1}, "kruege", 1, 6], "koehler": [{"stamm": 2}, "kohle", 1, 9], "brauerei": [{"getreide": 1, "hopfen": 1, "wasser": 1}, "bier", 2, 6], "saegewerk": [{"stamm": 1}, "bretter", 2, 4], "muehle": [{"getreide": 1}, "mehl", 1, 4], "baeckerei": [{"mehl": 1, "wasser": 1}, "brot", 2, 5], "steinmine": [{}, "stein", 1, 6], "eisenmine": [{}, "eisenerz", 1, 6], "kohlemine": [{}, "kohle", 1, 6], "goldmine": [{}, "golderz", 1, 9], "schmelze": [{"eisenerz": 1, "kohle": 1}, "eisenbarren", 1, 6], "waffenschnitzer": [{"bretter": 1}, "kampfstock", 1, 5], "muenzpraege": [{"golderz": 2, "kohle": 1}, "muenzen", 1, 8], "metzger": [{"schwein": 1}, "schinken", 2, 5], "wagner": [{"bretter": 2, "eisenbarren": 1}, "karren", 1, 9], "flachsbauer": [{}, "flachs", 1, 6], "seilerei": [{"flachs": 1}, "sehne", 1, 5], "schmied": [{"eisenbarren": 1}, "werkzeug", 1, 6], "brunnen": [{}, "wasser", 2, 2.4], "bauernhof": [{}, "getreide", 2, 9], "schweinezucht": [{"getreide": 1, "wasser": 1}, "schwein", 1, 8]}
 
 func tf() -> float:
-	return {"gemuetlich": 1.4, "normal": 1.0, "schnell": 0.5}.get(String(Session.cfg.get("tempo", "normal")), 1.0)
+	return {"gemuetlich": 1.8, "normal": 1.4, "schnell": 0.5}.get(String(Session.cfg.get("tempo", "normal")), 1.4)
 
 func _sv(k: String) -> int:
 	return int(stock.get(k, 0))

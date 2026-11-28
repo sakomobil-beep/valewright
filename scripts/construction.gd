@@ -10,7 +10,7 @@ var terrain
 var _sites: Array = []
 
 func _tf() -> float:
-	return {"gemuetlich": 1.4, "normal": 1.0, "schnell": 0.5}.get(String(Session.cfg.get("tempo", "normal")), 1.0)
+	return {"gemuetlich": 1.8, "normal": 1.4, "schnell": 0.5}.get(String(Session.cfg.get("tempo", "normal")), 1.4)
 
 func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
