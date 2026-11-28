@@ -137,7 +137,13 @@ func setup_ui(layer: CanvasLayer) -> void:
 	layer.add_child(info_panel)
 	var ivb := VBoxContainer.new()
 	ivb.add_theme_constant_override("separation", 8)
-	info_panel.add_child(ivb)
+	# Inhalt scrollt, damit das Fenster nie über die Minikarte reicht
+	info_scroll = ScrollContainer.new()
+	info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	info_panel.add_child(info_scroll)
+	ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_scroll.add_child(ivb)
+	info_vb = ivb
 	# Kopfzeile: Gebäudebild, Name, Schließen
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
@@ -334,7 +340,7 @@ func _open_cat(c: Dictionary) -> void:
 		n += 1
 		type_row.add_child(_lock_card(locked))
 	# Karten wie im Browser: Bild, Name, Kosten, Rezept – scrollbar, falls zu viele
-	type_scroll.custom_minimum_size = Vector2(mini(n * 126, int(get_viewport().get_visible_rect().size.x) - 60), 140)
+	type_scroll.custom_minimum_size = Vector2(mini(n * 126, int(get_viewport().get_visible_rect().size.x - MINIMAP_RESERVE) - 60), 140)
 	type_scroll.visible = true
 	_refresh_buttons()
 
@@ -439,26 +445,53 @@ func _person_refresh() -> void:
 	t += "\n💭 [i]%s[/i]" % People.thought(w, economy)
 	_p_body.text = t
 
-# Sprechblase über dem Kopf: beim Drüberfahren mit der Maus und beim ausgewählten Siedler
-var _bubble: Label3D
+# Sprechblase über dem Kopf: kleine Comic-Blase (2D), beim Drüberfahren und beim ausgewählten Siedler
+var _bubble: PanelContainer
+var _bubble_lbl: Label
+var _bubble_tail: Panel
+var _bubble_w = null
 var _bubble_t := 0.0
+func _make_bubble() -> void:
+	_bubble = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1.0, 0.98, 0.92, 0.95)
+	sb.border_color = Color(0.35, 0.25, 0.15)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	_bubble.add_theme_stylebox_override("panel", sb)
+	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble_lbl = Label.new()
+	_bubble_lbl.add_theme_font_size_override("font_size", 13)
+	_bubble_lbl.add_theme_color_override("font_color", Color(0.18, 0.12, 0.06))
+	_bubble_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_lbl.custom_minimum_size = Vector2(0, 0)
+	_bubble_lbl.max_lines_visible = 2
+	_bubble.add_child(_bubble_lbl)
+	_bubble_tail = Panel.new()   # kleiner Zipfel zum Kopf
+	var tb := StyleBoxFlat.new()
+	tb.bg_color = sb.bg_color
+	tb.border_color = sb.border_color
+	tb.border_width_right = 2
+	tb.border_width_bottom = 2
+	_bubble_tail.add_theme_stylebox_override("panel", tb)
+	_bubble_tail.size = Vector2(12, 12)
+	_bubble_tail.pivot_offset = Vector2(6, 6)
+	_bubble_tail.rotation = PI / 4
+	_bubble_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble.visible = false
+	_bubble_tail.visible = false
+	info_panel.get_parent().add_child(_bubble)
+	info_panel.get_parent().add_child(_bubble_tail)   # Zipfel liegt über dem Blasenrand
+
 func _update_bubble() -> void:
-	if settlers == null or camera == null:
+	if settlers == null or camera == null or info_panel == null:
 		return
 	if _bubble == null:
-		_bubble = Label3D.new()
-		_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_bubble.no_depth_test = true
-		_bubble.fixed_size = true
-		_bubble.pixel_size = 0.0011
-		_bubble.font_size = 22
-		_bubble.outline_size = 10
-		_bubble.modulate = Color(1, 0.97, 0.88)
-		_bubble.outline_modulate = Color(0.12, 0.08, 0.04)
-		_bubble.width = 520
-		_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_bubble.visible = false
-		settlers.add_child(_bubble)
+		_make_bubble()
 	var w = null
 	if placing == "":
 		var mp := get_viewport().get_mouse_position()
@@ -473,12 +506,26 @@ func _update_bubble() -> void:
 				w = x
 	if w == null and person != null and person_panel.visible:
 		w = person
+	_bubble_w = w
 	if w == null or not is_instance_valid(w.node):
 		_bubble.visible = false
+		_bubble_tail.visible = false
 		return
-	_bubble.text = People.name_of(w) + "\n" + People.thought(w, economy)
-	_bubble.global_position = w.node.global_position + Vector3(0, 1.25, 0)
+	var txt := People.thought(w, economy).replace("„", "").replace("“", "").replace("\"", "")
+	if _bubble_lbl.text != txt:
+		_bubble_lbl.text = txt
+		_bubble_lbl.custom_minimum_size.x = minf(190.0, _bubble_lbl.get_theme_font("font").get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 2)
+		_bubble.reset_size()
 	_bubble.visible = true
+	_bubble_tail.visible = true
+	_place_bubble()
+
+func _place_bubble() -> void:
+	if _bubble_w == null or _bubble == null or not _bubble.visible or not is_instance_valid(_bubble_w.node):
+		return
+	var hp := camera.unproject_position(_bubble_w.node.global_position + Vector3(0, 0.95, 0))
+	_bubble.position = hp - Vector2(_bubble.size.x * 0.5, _bubble.size.y + 10)
+	_bubble_tail.position = hp - Vector2(6, 20)
 
 var goal_lbl: Label
 func _update_goal() -> void:
@@ -953,11 +1000,40 @@ func ground_point(screen: Vector2):
 		t += 0.6
 	return null
 
+var info_scroll: ScrollContainer
+var info_vb: VBoxContainer
+const MINIMAP_RESERVE := 222.0   # Platz unten rechts für die Minikarte
+func _fit_ui() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var bar0: Control = type_scroll.get_parent().get_parent() if type_scroll else null
+	if info_scroll and info_vb:
+		var bottom := vs.y - MINIMAP_RESERVE
+		if bar0 and bar0.visible and bar0.global_position.x + bar0.size.x > vs.x - info_panel.size.x - 20.0:
+			bottom = minf(bottom, bar0.global_position.y - 6.0)   # auch nicht über die Baumenü-Leiste
+		var avail := bottom - info_panel.offset_top - 24.0
+		var want := info_vb.get_combined_minimum_size().y
+		info_scroll.custom_minimum_size = Vector2(info_vb.get_combined_minimum_size().x, minf(want, maxf(120.0, avail)))
+		info_panel.reset_size()
+	# Baumenü-Leiste darf nicht unter die Minikarte ragen
+	var bar: Control = type_scroll.get_parent().get_parent() if type_scroll else null
+	if bar:
+		var right := bar.global_position.x + bar.size.x
+		var limit := vs.x - MINIMAP_RESERVE
+		if right > limit:
+			bar.offset_left -= right - limit
+			bar.offset_right -= right - limit
+		elif bar.offset_left < 0.0 and right < limit - 2.0:
+			var back := minf(-bar.offset_left, limit - right)
+			bar.offset_left += back
+			bar.offset_right += back
+
 func _process(_dt: float) -> void:
+	_fit_ui()
 	_bubble_t += _dt
 	if _bubble_t > 0.2:
 		_bubble_t = 0.0
 		_update_bubble()
+	_place_bubble()
 	if person != null and person_panel.visible:
 		_p_t += _dt
 		if _p_t > 0.4:

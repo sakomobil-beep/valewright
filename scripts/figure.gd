@@ -152,9 +152,11 @@ static func dress(root: Node3D, look := -1) -> void:
 		var l := _node(w, "leg_l" if side < 0 else "leg_r", Vector3(side * TW * 0.5, HIP - 0.04, 0))
 		var ll := HIP - 0.04
 		_part(l, _cap(0.06, ll * 0.62), Vector3(0, -ll * 0.28, 0), PA)
-		_part(l, _cap(0.05, ll * 0.55), Vector3(0, -ll * 0.68, 0), _mat(pants.darkened(0.15)))
-		_part(l, _cyl(0.054, 0.054, 0.05), Vector3(0, -ll * 0.55, 0), _mat(Color("c8b89a")))
-		_part(l, _cap(0.055, 0.17), Vector3(0, -ll + 0.04, 0.03), _mat(boots), Vector3(90, 0, 0))
+		# Kniegelenk: Unterschenkel und Stiefel hängen daran (zum Sitzen beugen)
+		var kn := _node(l, "knee", Vector3(0, -ll * 0.5, 0))
+		_part(kn, _cap(0.05, ll * 0.55), Vector3(0, -ll * 0.18, 0), _mat(pants.darkened(0.15)))
+		_part(kn, _cyl(0.054, 0.054, 0.05), Vector3(0, -ll * 0.05, 0), _mat(Color("c8b89a")))
+		_part(kn, _cap(0.055, 0.17), Vector3(0, -ll * 0.5 + 0.04, 0.03), _mat(boots), Vector3(90, 0, 0))
 	old.get_parent().remove_child(old)
 	old.free()
 	w.name = "worker"

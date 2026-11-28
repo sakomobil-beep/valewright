@@ -182,6 +182,10 @@ func _rig(w: Dictionary) -> void:
 	up.reparent(piv, true)
 	w.torso = piv
 	w.head = up.get_node_or_null("Node")
+	var lgl = n.find_child("leg_l", true, false)
+	var lgr = n.find_child("leg_r", true, false)
+	w.knee_l = lgl.get_node_or_null("knee") if lgl else null
+	w.knee_r = lgr.get_node_or_null("knee") if lgr else null
 
 # ---------- Wegfindung ----------
 func _build_grid() -> void:
@@ -1419,7 +1423,7 @@ func _animate(w: Dictionary, dt: float) -> void:
 	var to = w.get("torso")
 	var hd = w.get("head")
 	# Zielhaltung: Rumpf (vor, Drehung, seitlich), Kopf, Arme (vor, seitlich), Beine, Federn in den Knien
-	var P := {"tx": 0.0, "ty": 0.0, "tz": 0.0, "hx": 0.0, "hy": 0.0, "alx": 0.0, "alz": -0.06, "arx": 0.0, "arz": 0.06, "llx": 0.0, "lrx": 0.0, "bob": 0.0}
+	var P := {"tx": 0.0, "ty": 0.0, "tz": 0.0, "hx": 0.0, "hy": 0.0, "alx": 0.0, "alz": -0.06, "arx": 0.0, "arz": 0.06, "llx": 0.0, "lrx": 0.0, "bob": 0.0, "knee": 0.0}
 	var carrying: bool = w.get("carry") != null
 	var snap := 14.0
 	match w.anim:
@@ -1583,23 +1587,37 @@ func _animate(w: Dictionary, dt: float) -> void:
 				w.thrown = false
 			snap = 22.0
 		"sit_read", "sit_pipe", "sit_doze":
-			# sitzt auf dem Schemel: Oberschenkel waagerecht, Körper tiefer
-			P.llx = -1.45
-			P.lrx = -1.45
-			P.bob = -0.17
+			# sitzt auf dem Schemel: Hüfte auf der Sitzfläche, Oberschenkel waagerecht, Unterschenkel senkrecht
+			P.llx = -1.5
+			P.lrx = -1.5
+			P.knee = 1.5
+			P.bob = float(w.get("sit_bob", -0.17))
+			snap = 10.0
 			if w.anim == "sit_read":
-				P.alx = -1.0
-				P.arx = -1.0
-				P.alz = 0.25
-				P.arz = -0.25
-				P.hx = 0.3
-				if fmod(t, 6.0) < 0.5:
-					P.arz = -0.6   # umblättern
+				# Zeitung mit beiden Händen in Brusthöhe, Kopf folgt den Zeilen, ab und zu umblättern / aufschauen
+				var cyc := fmod(t + float(w.get("ph", 0.0)) * 3.0, 16.0)
+				var look_up := cyc > 13.5
+				P.alx = -1.25 if not look_up else -0.8
+				P.arx = -1.25 if not look_up else -0.8
+				P.alz = -0.38
+				P.arz = 0.38
+				P.tx = 0.08
+				P.hx = 0.42 if not look_up else 0.05
+				P.hy = sin(t * 0.9) * 0.16 if not look_up else sin(t * 0.6) * 0.5
+				var zt: Node3D = (w.root if w.get("root") else w.node).get_node_or_null("Zeitung")
+				if zt:
+					zt.position.y = lerpf(zt.position.y, 0.6 if look_up else 0.78, minf(1.0, dt * 4.0))
+					var rp: Node3D = zt.get_node_or_null("Rechts")
+					if rp:   # umblättern: rechte Seite klappt nach links
+						var pt := fmod(t + float(w.get("ph", 0.0)), 7.0)
+						rp.rotation.y = -PI * smoothstep(0.0, 0.7, pt) if pt < 0.8 else 0.0
 			elif w.anim == "sit_pipe":
-				P.arx = -1.9 if fmod(t, 5.0) < 2.5 else -1.2
-				P.arz = -0.35
-				P.alx = -0.5
-				P.hx = -0.05
+				var puff := fmod(t, 5.0) < 2.2
+				P.arx = -2.1 if puff else -1.0
+				P.arz = -0.55 if puff else -0.2
+				P.alx = -0.9
+				P.alz = 0.1
+				P.hx = -0.05 if puff else 0.1
 			else:
 				P.hx = 0.55 + sin(t * 0.8) * 0.05
 				P.tx = 0.15
@@ -1698,6 +1716,9 @@ func _animate(w: Dictionary, dt: float) -> void:
 			snap = 6.0
 	var k := minf(1.0, dt * snap)
 	ll.rotation.x = lerpf(ll.rotation.x, P.llx, k)
+	for kn in [w.get("knee_l"), w.get("knee_r")]:
+		if kn:
+			kn.rotation.x = lerpf(kn.rotation.x, P.knee, k)
 	lr.rotation.x = lerpf(lr.rotation.x, P.lrx, k)
 	al.rotation.x = lerpf(al.rotation.x, P.alx, k)
 	ar.rotation.x = lerpf(ar.rotation.x, P.arx, k)
@@ -2366,6 +2387,8 @@ func _stool_pos(b: Dictionary) -> Vector3:
 	p.y = terrain.height(p.x, p.z)
 	return p
 
+const SEAT_Y := 0.42   # Höhe der Sitzfläche des Schemels
+
 func ensure_stool(b: Dictionary) -> void:
 	if b.has("stool") and is_instance_valid(b.stool):
 		return
@@ -2384,7 +2407,7 @@ func ensure_stool(b: Dictionary) -> void:
 	cm.radial_segments = 10
 	seat.mesh = cm
 	seat.material_override = wood
-	seat.position.y = 0.5
+	seat.position.y = SEAT_Y - 0.03
 	r.add_child(seat)
 	for i in 3:
 		var a := i * TAU / 3.0
@@ -2392,11 +2415,11 @@ func ensure_stool(b: Dictionary) -> void:
 		var lm := CylinderMesh.new()
 		lm.top_radius = 0.03
 		lm.bottom_radius = 0.035
-		lm.height = 0.52
+		lm.height = SEAT_Y
 		lm.radial_segments = 5
 		leg.mesh = lm
 		leg.material_override = wood
-		leg.position = Vector3(cos(a) * 0.15, 0.25, sin(a) * 0.15)
+		leg.position = Vector3(cos(a) * 0.15, SEAT_Y * 0.5 - 0.01, sin(a) * 0.15)
 		leg.rotation = Vector3(sin(a) * 0.12, 0, -cos(a) * 0.12)
 		r.add_child(leg)
 	get_parent().add_child(r)
@@ -2416,6 +2439,10 @@ func _sit_q(w: Dictionary, b: Dictionary) -> Array:
 	return [{"fn": func(): _carry(w, null)}, {"walk": sp + Vector3(0, 0, 0.45).rotated(Vector3.UP, b.node.rotation.y)}, {"face": out},
 		{"fn": func():
 			w.node.position = sp + Vector3(0, 0, 0.12).rotated(Vector3.UP, b.node.rotation.y)
+			# Hüfte genau auf die Sitzfläche (SEAT_Y) heben
+			var swk: float = w.root.scale.y if w.get("root") else 1.0
+			var ns: float = w.node.scale.y
+			w.sit_bob = (SEAT_Y + 0.055 * swk * ns - (Figure.HIP - 0.04) * swk * ns) / ns
 			w.sitting = true
 			_idle_props(w, act)},
 		{"anim": act, "wait": 1.5}]
@@ -2427,22 +2454,58 @@ func _stand_up(w: Dictionary) -> void:
 
 # Zeitung in den Händen, Pfeife mit Rauchwölkchen oder ein „z“ über dem Kopf
 func _idle_props(w: Dictionary, act: String) -> void:
-	var n: Node3D = w.node
+	var n: Node3D = w.get("root") if w.get("root") else w.node   # Requisiten wandern mit dem Körper (Sitzhöhe)
 	for k in ["Zeitung", "Pfeife", "Schlaf"]:
 		var o = n.get_node_or_null(k)
 		if o and (act == "" or not act.ends_with({"Zeitung": "read", "Pfeife": "pipe", "Schlaf": "doze"}[k])):
 			o.queue_free()
 	if act == "sit_read" and n.get_node_or_null("Zeitung") == null:
-		var z := MeshInstance3D.new()
+		# aufgeschlagene Zeitung: zwei Seiten mit Knick, Titelbalken und Textzeilen; rechte Seite blättert um
+		var z := Node3D.new()
 		z.name = "Zeitung"
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.34, 0.24, 0.01)
-		z.mesh = bm
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.93, 0.91, 0.84)
-		z.material_override = m
-		z.position = Vector3(0, 0.62, 0.24)
-		z.rotation.x = -0.35
+		z.position = Vector3(0, 0.8, 0.4)
+		z.rotation.x = -0.25
+		var paper := StandardMaterial3D.new()
+		paper.albedo_color = Color(0.93, 0.91, 0.84)
+		paper.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var ink := StandardMaterial3D.new()
+		ink.albedo_color = Color(0.35, 0.33, 0.3)
+		var head_m := StandardMaterial3D.new()
+		head_m.albedo_color = Color(0.15, 0.13, 0.12)
+		for side in [-1, 1]:
+			var pg := Node3D.new()
+			pg.name = "Links" if side < 0 else "Rechts"
+			z.add_child(pg)
+			var sheet := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.25, 0.33, 0.004)
+			sheet.mesh = bm
+			sheet.material_override = paper
+			sheet.position = Vector3(side * 0.125, 0, 0)
+			sheet.rotation.y = -side * 0.18   # leichter Knick in der Mitte
+			pg.add_child(sheet)
+			# Titelbalken + Textzeilen auf der Leserseite (zum Siedler hin)
+			var tb := MeshInstance3D.new()
+			var tm := BoxMesh.new()
+			tm.size = Vector3(0.16, 0.025, 0.002)
+			tb.mesh = tm
+			tb.material_override = head_m
+			tb.position = Vector3(0, 0.12, -0.004)
+			sheet.add_child(tb)
+			var tb2 := tb.duplicate()
+			tb2.position.z = 0.004
+			sheet.add_child(tb2)
+			for i in 8:
+				var ln := MeshInstance3D.new()
+				var lmesh := BoxMesh.new()
+				lmesh.size = Vector3(0.19 if i % 3 else 0.12, 0.01, 0.002)
+				ln.mesh = lmesh
+				ln.material_override = ink
+				ln.position = Vector3(-0.005 if i % 3 else -0.03, 0.08 - i * 0.03, -0.004)
+				sheet.add_child(ln)
+				var ln2 := ln.duplicate()
+				ln2.position.z = 0.004
+				sheet.add_child(ln2)
 		n.add_child(z)
 	elif act == "sit_pipe" and n.get_node_or_null("Pfeife") == null:
 		var pf := Node3D.new()
