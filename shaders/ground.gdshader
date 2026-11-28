@@ -25,6 +25,13 @@ void fragment() {
 	float band = vnoise(vec2(wpos.y * 1.3, wpos.x * 0.05 + wpos.z * 0.05));
 	vec3 rock = pow(mix(vec3(0.40, 0.37, 0.34), vec3(0.56, 0.52, 0.47), band), vec3(2.2)) * (0.85 + 0.3 * vnoise(wpos.xz * 2.5));
 	c = mix(c, rock, smoothstep(0.38, 0.62, steep) * (1.0 - COLOR.a));
+	// Berge: mehr Struktur (Gesteinsadern, Flecken, Geröll), damit sie sich vom Flachland absetzen
+	float sat = max(max(COLOR.r, COLOR.g), COLOR.b) - min(min(COLOR.r, COLOR.g), COLOR.b);
+	float mtn = (1.0 - smoothstep(0.06, 0.16, sat)) * (1.0 - COLOR.a);
+	float vein = smoothstep(0.55, 0.75, vnoise(vec2(wpos.x * 0.9 + wpos.y * 0.6, wpos.z * 0.9 - wpos.y * 0.6)));
+	float spots = vnoise(wpos.xz * 4.0) * 0.5 + vnoise(wpos.xz * 9.0) * 0.5;
+	c *= mix(1.0, (0.78 + 0.34 * spots) * (1.0 - 0.18 * vein), mtn);
+	c *= mix(1.0, 0.9 + 0.2 * steep, mtn);
 	float e = texture(fog_tex, wpos.xz / fog_size + 0.5).r;
 	c = mix(c * 0.12 + vec3(0.016, 0.019, 0.026) * 0.88, c, e);
 	ALBEDO = c;

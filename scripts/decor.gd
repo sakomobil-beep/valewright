@@ -167,6 +167,7 @@ func _make_animals(b: Dictionary) -> void:
 
 # ---------- Felder des Bauernhofs (wie makePlots/createPlot im Browser): bis zu 12 Felder ----------
 var _plot_mat: StandardMaterial3D
+const MAX_PLOTS := 5
 func make_plots(b: Dictionary, saved: Array = []) -> void:
 	b.plots = []
 	if _plot_mat == null:
@@ -180,7 +181,9 @@ func make_plots(b: Dictionary, saved: Array = []) -> void:
 			offs.append(Vector2(cos(ang), sin(ang)) * (5.0 + ring * 2.4) * sc)
 	var by: float = terrain.height(b.pos.x, b.pos.z)
 	for o in offs:
-		if b.plots.size() >= 12:
+		# so viele Felder, wie ein Bauer schafft: Ernten+Säen ≈ 30 s je Feld, Wachsen ≈ 85 s →
+		# (85 + 30) / 30 ≈ 4 Felder halten ihn ständig beschäftigt, eins Reserve
+		if b.plots.size() >= MAX_PLOTS:
 			break
 		var p := Vector3(b.pos.x + o.x, 0, b.pos.z + o.y)
 		p.y = terrain.height(p.x, p.z)

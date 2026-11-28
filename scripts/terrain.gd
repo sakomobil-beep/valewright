@@ -207,8 +207,9 @@ func _ready() -> void:
 func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
 	var v := clampf(detail.get_noise_2d(x * 0.6, z * 0.6) + 0.5, 0.0, 1.0)
 	# Wiesenfarben wie im Browser (0x8fae4e / 0xb3b552): warmes Gelbgrün
-	var grass := Color("8fae4e").lerp(Color("b3b552"), v)
-	grass = grass.lerp(Color("86a04a"), clampf((h - 4.0) / 8.0, 0.0, 0.5))
+	# saftigeres Wiesengrün (Wunsch Kingman: grüner, passt besser zum Flair)
+	var grass := Color("74a644").lerp(Color("9cb84c"), v)
+	grass = grass.lerp(Color("6a9a40"), clampf((h - 4.0) / 8.0, 0.0, 0.5))
 	var c := grass
 	if h < WATER_Y + 0.9:
 		c = c.lerp(Color(0.8, 0.72, 0.52), clampf((WATER_Y + 0.9 - h) / 0.8, 0.0, 1.0))   # Sand am Ufer
@@ -217,6 +218,8 @@ func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
 		c = c.lerp(Color(0.5, 0.49, 0.42), clampf((mh - 2.0) / 6.0, 0.0, 1.0))   # Geröll/Almwiese
 	if mh > 8.0:
 		c = c.lerp(Color(0.55, 0.52, 0.48), clampf((mh - 8.0) / 5.0, 0.0, 1.0))  # Fels
+	if mh > 4.0:
+		c = c.darkened(clampf((mh - 4.0) / 20.0, 0.0, 0.38))   # je höher, desto dunkler
 	var snow_line := 23.0 + detail.get_noise_2d(x * 1.5, z * 1.5) * 3.0
 	if mh > snow_line and steep < 0.55:
 		c = c.lerp(Color(0.9, 0.92, 0.95), clampf((mh - snow_line) / 3.0, 0.0, 0.9))  # Schnee nur auf flacheren Kuppen
