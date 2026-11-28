@@ -5,7 +5,7 @@ extends PanelContainer
 const PIN := ["bretter", "stein", "werkzeug"]
 const GROUPS := [
 	["GRP_BAU", ["stamm", "bretter", "stein", "lehm", "ziegel"]],
-	["GRP_ESSEN", ["brot", "fisch", "schinken", "raeucherfisch", "wurst", "kuchen"]],
+	["GRP_ESSEN", ["brot", "fisch", "schinken", "raeucherfisch", "kuchen"]],
 	["GRP_LAND", ["getreide", "mehl", "wasser", "schwein", "milch"]],
 	["GRP_ERZE", ["eisenerz", "kohle", "golderz"]],
 	["GRP_METALL", ["eisenbarren", "werkzeug", "karren"]],

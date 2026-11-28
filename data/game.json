@@ -842,8 +842,7 @@
     "schwein"
    ],
    [
-    "schinken",
-    "wurst"
+    "schinken"
    ]
   ],
   "steinmine": [
@@ -1121,7 +1120,7 @@
   "wohnhaus": [
    [
     "brot|fisch|schinken",
-    "raeucherfisch|wurst",
+    "raeucherfisch",
     "kuchen",
     "wasser",
     "bier",
