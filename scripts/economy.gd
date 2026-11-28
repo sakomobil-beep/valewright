@@ -218,8 +218,6 @@ func wants_of(b: Dictionary) -> Array:
 			if _have(b, k) < need2[k]:
 				res.append([k, need2[k] - _have(b, k)])
 		return res
-	if b.type == "brauerei" and _have(b, "honig") < 2:
-		res.append(["honig", 2 - _have(b, "honig")])
 	if not RECIPE_IN.has(b.type):
 		return res
 	if b.type == "wagner" and int(b.get("orders", 0)) <= 0:
@@ -305,7 +303,9 @@ func _grow(dt: float) -> void:
 		residents += 1
 		changed.emit()
 
+var gtime := 0.0   # Spielzeit in Sekunden (für kurze Abstände, unabhängig von Bildrate)
 func _process(dt: float) -> void:
+	gtime += dt
 	_check_problems(dt)
 	_grow(dt)
 	for b in buildings:
@@ -454,6 +454,9 @@ func finish_cycle(b: Dictionary) -> void:
 		return
 	b.running = false
 	b.t = 0.0
+	b.fin_gt = gtime
+	b.idle_t = 0.0   # gleich den nächsten Durchgang beginnen
+	b.cyc = int(b.get("cyc", 0)) + 1
 	var r: Array = b.cur
 	put_out(b, r[1], int(r[2]))
 

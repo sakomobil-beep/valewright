@@ -2070,6 +2070,9 @@ func _seq_next(w: Dictionary) -> void:
 	var steps := _seq_for(b.type)
 	var working: bool = b.get("running", false) and not b.get("paused", false)
 	if steps.is_empty() or not working:
+		if w.node.visible and not steps.is_empty() and economy.gtime - float(b.get("fin_gt", -999.0)) < 4.0:
+			w.q = [{"wait": 0.4}]   # gerade fertig – nicht erst ins Haus gehen, gleich weiterarbeiten
+			return
 		if w.node.visible:
 			w.q = [{"walk": door_of(b)}, {"fn": func(): w.node.visible = false; _carry(w, null)}]
 		else:
@@ -2091,9 +2094,25 @@ func _seq_next(w: Dictionary) -> void:
 	for k in steps.size():
 		if steps[k].get("hw") != null and (String(steps[k].hw).trim_suffix("2") in outs or String(steps[k].hw) == "OUT"):
 			ci = k
+	# Zeitbudget: Laufwege + Arbeitsschritte sollen zusammen etwa die Herstellungszeit ergeben,
+	# sonst wird die Werkstatt durch die Laufwege viel langsamer (Ware zählt ja erst beim Ablegen)
+	var pts: Array = [w.node.position]
+	for st0 in steps:
+		if st0.has("via"):
+			pts.append(_local(b, st0.via))
+		pts.append(_local(b, st0.p))
+	if economy.sync_out(b.type) and not (b.type in ["saegewerk", "muehle"]):
+		pts.append(door_of(b) + Vector3(2.2, 0, 0).rotated(Vector3.UP, b.node.rotation.y))
+	var walk_len := 0.0
+	for pi in range(1, pts.size()):
+		walk_len += Vector2(pts[pi].x - pts[pi - 1].x, pts[pi].z - pts[pi - 1].z).length()
+	var budget: float = float(b.get("dur", economy.WORK_TIME))
+	if w.get("role", "") != "traeger":
+		w.spd = 1.3   # Werkstatt-Arbeiter laufen auf ihrem Hof flott von Station zu Station
+	var anim_tot: float = maxf(budget * 0.3, budget - walk_len / (SPEED * float(w.get("spd", 1.0))) - 2.5)   # 2,5 s für Drehen/Aufnehmen
 	for si in steps.size():
 		var st: Dictionary = steps[si]
-		var dur: float = maxf(0.4, economy.WORK_TIME * 0.8 * float(st.get("t", 0.2)) / tot)
+		var dur: float = maxf(0.4, anim_tot * float(st.get("t", 0.2)) / tot)
 		var h = st.get("h")
 		if h == "IN": h = first
 		elif h == "OUT": h = out
