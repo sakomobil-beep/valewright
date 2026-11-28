@@ -83,7 +83,10 @@ func setup_ui(layer: CanvasLayer) -> void:
 		cat_row.add_child(cb)
 		_cat_btns.append(cb)
 	_refresh_buttons()
+	_update_cat_marks()
 	economy.changed.connect(_refresh_buttons)
+	economy.changed.connect(_update_goal)
+	economy.unlocked.connect(_on_unlocked)
 	economy.house_level_changed.connect(_swap_house)
 	hint = Label.new()
 	hint.anchor_left = 0.5
@@ -97,6 +100,25 @@ func setup_ui(layer: CanvasLayer) -> void:
 	hint.add_theme_constant_override("outline_size", 6)
 	hint.visible = false
 	layer.add_child(hint)
+	_make_person_panel(layer)
+	# „Nächstes Ziel“: welche Hausstufe die nächsten Gebäude freischaltet
+	goal_lbl = Label.new()
+	goal_lbl.anchor_left = 0.5
+	goal_lbl.anchor_right = 0.5
+	goal_lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	goal_lbl.offset_top = 86
+	goal_lbl.add_theme_font_size_override("font_size", 14)
+	goal_lbl.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
+	var gsb := StyleBoxFlat.new()
+	gsb.bg_color = Color(0.165, 0.114, 0.07, 0.8)
+	gsb.border_color = Color(0.79, 0.64, 0.29)
+	gsb.set_border_width_all(1)
+	gsb.set_corner_radius_all(8)
+	gsb.set_content_margin_all(5)
+	goal_lbl.add_theme_stylebox_override("normal", gsb)
+	goal_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(goal_lbl)
+	_update_goal.call_deferred()
 	info_panel = PanelContainer.new()
 	var isb := StyleBoxFlat.new()
 	isb.bg_color = Color(0.165, 0.114, 0.07, 0.92)
@@ -299,11 +321,18 @@ func _open_cat(c: Dictionary) -> void:
 		return
 	_open = c.key
 	var n := 0
+	var locked: Array = []
 	for t in c.types:
 		if not economy.data.types.has(t):
 			continue
+		if not economy.is_unlocked(t):
+			locked.append(t)   # gesperrte Gebäude ausblenden – das Menü bleibt am Anfang schlank
+			continue
 		n += 1
 		type_row.add_child(_card(t))
+	if not locked.is_empty():
+		n += 1
+		type_row.add_child(_lock_card(locked))
 	# Karten wie im Browser: Bild, Name, Kosten, Rezept – scrollbar, falls zu viele
 	type_scroll.custom_minimum_size = Vector2(mini(n * 126, int(get_viewport().get_visible_rect().size.x) - 60), 140)
 	type_scroll.visible = true
@@ -320,6 +349,136 @@ func _tut_pulse() -> void:
 	for ch in type_row.get_children():
 		if ch.has_meta("t"):
 			ch.modulate = on if ch.get_meta("t") == tut_hl else (Color.WHITE if economy.is_unlocked(ch.get_meta("t")) else ch.modulate)
+
+# Platzhalter am Ende einer Kategorie: „🔒 3 weitere“ + wann sie kommen
+func _lock_card(locked: Array) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(120, 130)
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var lo := 9
+	for t in locked:
+		lo = mini(lo, int(economy.data.unlock.get(t, 0)))
+	b.text = "🔒\n" + tr("UI_LOCKED_MORE") % locked.size() + "\n\n" + tr("LOCK_%d" % (lo - 1))
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_font_size_override("font_size", 12)
+	b.modulate = Color(0.75, 0.72, 0.66)
+	b.tooltip_text = tr("UI_LOCKED_TIP")
+	return b
+
+# ── Siedler-Fenster ──
+var person = null
+var person_panel: PanelContainer
+var _p_name: Label
+var _p_body: RichTextLabel
+var _p_t := 0.0
+func _make_person_panel(layer: CanvasLayer) -> void:
+	person_panel = PanelContainer.new()
+	person_panel.add_theme_stylebox_override("panel", UiIcons.wood(12))
+	person_panel.anchor_left = 1.0
+	person_panel.anchor_right = 1.0
+	person_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	person_panel.offset_right = -14
+	person_panel.offset_top = 196
+	person_panel.custom_minimum_size = Vector2(340, 0)
+	person_panel.visible = false
+	layer.add_child(person_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	person_panel.add_child(vb)
+	var head := HBoxContainer.new()
+	vb.add_child(head)
+	_p_name = Label.new()
+	_p_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p_name.add_theme_font_size_override("font_size", 20)
+	_p_name.add_theme_color_override("font_color", C_GOLD)
+	head.add_child(_p_name)
+	var fb := Button.new()
+	fb.text = tr("UI_P_FOLLOW")
+	fb.pressed.connect(func():
+		var rig = camera.get_parent() if camera else null
+		if rig and person != null and "follow_node" in rig:
+			rig.follow_node = person.node)
+	head.add_child(fb)
+	var xb := Button.new()
+	xb.text = "✕"
+	xb.flat = true
+	xb.pressed.connect(func(): person_panel.visible = false; person = null)
+	head.add_child(xb)
+	_p_body = RichTextLabel.new()
+	_p_body.bbcode_enabled = true
+	_p_body.fit_content = true
+	_p_body.scroll_active = false
+	_p_body.custom_minimum_size = Vector2(320, 0)
+	_p_body.add_theme_font_size_override("normal_font_size", 15)
+	_p_body.meta_clicked.connect(func(m):
+		if person != null and String(m) == "work" and person.get("home") is Dictionary:
+			selected = person.home
+			person_panel.visible = false
+			person = null
+			info_panel.visible = true)
+	vb.add_child(_p_body)
+
+func _person_refresh() -> void:
+	if person == null:
+		return
+	var w: Dictionary = person
+	if not is_instance_valid(w.node):
+		person_panel.visible = false
+		person = null
+		return
+	_p_name.text = "👤 " + People.name_of(w)
+	var role := String(w.get("role", "traeger"))
+	var job_txt: String = tr("UI_P_CARRIER") if role == "traeger" else tr("BLD_" + role.to_upper())
+	if role == "baumeister" or String(w.get("job", "")) == "baumeister":
+		job_txt = tr("UI_P_BUILDER")
+	var mins := int((Time.get_ticks_msec() - int(w.get("born", Time.get_ticks_msec()))) / 60000.0 * Engine.time_scale)
+	var t := "[color=#e8d9b0]%s[/color]  ·  %s\n" % [job_txt, tr("UI_P_SINCE") % maxi(1, mins)]
+	if w.get("home") is Dictionary:
+		t += "🛠️ [url=work][color=#ffd27a]%s[/color][/url]\n" % (tr("UI_P_WORKS") % tr("BLD_" + String(w.home.type).to_upper()))
+	t += "⭐ %s\n" % (tr("UI_P_TRAIT") % tr("TRAIT_" + People.trait_of(w).to_upper()))
+	var dd := People.deeds(w)
+	if dd != "":
+		t += "📜 %s\n" % dd
+	t += "\n💭 [i]%s[/i]" % People.thought(w, economy)
+	_p_body.text = t
+
+var goal_lbl: Label
+func _update_goal() -> void:
+	if goal_lbl == null:
+		return
+	var u: int = economy.unl
+	if String(Session.cfg.get("unlock", "normal")) == "alle" or u >= 5:
+		goal_lbl.visible = false
+		return
+	var n: int = economy.types_of_tier(u + 1).size()
+	goal_lbl.text = tr("UI_GOAL") % [tr("HOUSE_%d" % u), n]
+	goal_lbl.visible = true
+
+# NEU-Schilder: frisch freigeschaltete Gebäude, bis man sie einmal gebaut/angeklickt hat
+var new_types := {}
+func _on_unlocked(tier: int) -> void:
+	for t in economy.types_of_tier(tier):
+		new_types[t] = true
+	_update_cat_marks()
+	if _open != "":
+		for c in economy.data.cats:
+			if c.key == _open:
+				_open = ""
+				_open_cat(c)
+
+func _update_cat_marks() -> void:
+	for cb in _cat_btns:
+		var c = null
+		for cc in economy.data.cats:
+			if cc.types == cb.get_meta("types"):
+				c = cc
+		if c == null:
+			continue
+		var has_new: bool = (cb.get_meta("types") as Array).any(func(t): return new_types.has(t))
+		var vis: int = (cb.get_meta("types") as Array).filter(func(t): return economy.is_unlocked(t)).size()
+		cb.text = c.icon + " " + tr(c.key) + (" ✨" if has_new else "")
+		cb.disabled = vis == 0
+		cb.tooltip_text = tr("UI_LOCKED_TIP") if vis == 0 else ""
 
 func _card(t: String) -> Button:
 	var b := Button.new()
@@ -383,6 +542,20 @@ func _card(t: String) -> Button:
 	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(lock)
 	_buttons[t] = b
+	if new_types.has(t):
+		var nl := Label.new()
+		nl.name = "Neu"
+		nl.text = tr("UI_NEW")
+		nl.add_theme_font_size_override("font_size", 12)
+		nl.add_theme_color_override("font_color", Color(0.2, 0.12, 0.02))
+		var nsb := StyleBoxFlat.new()
+		nsb.bg_color = Color(1.0, 0.8, 0.25)
+		nsb.set_corner_radius_all(6)
+		nsb.set_content_margin_all(2)
+		nl.add_theme_stylebox_override("normal", nsb)
+		nl.position = Vector2(4, 4)
+		b.add_child(nl)
+		b.pressed.connect(func(): new_types.erase(t); _update_cat_marks())
 	return b
 
 # ---------- Tooltip-Fenster im Baumenü ----------
@@ -743,6 +916,11 @@ func ground_point(screen: Vector2):
 	return null
 
 func _process(_dt: float) -> void:
+	if person != null and person_panel.visible:
+		_p_t += _dt
+		if _p_t > 0.4:
+			_p_t = 0.0
+			_person_refresh()
 	_tut_pulse()
 	# beim Bauen: Baumenü zu, eigenes Bau-Fenster auf (wie im Browser)
 	var in_place := placing != ""
@@ -1709,6 +1887,28 @@ func _select_at(screen: Vector2) -> void:
 		enemy = military.enemy_at(p)
 		if enemy != null:
 			info_panel.visible = true
+			return
+	person = null
+	person_panel.visible = false
+	# Siedler anklicken (Name, Beruf, Gedanke)
+	if settlers and camera:
+		var bestw = null
+		var bd := 20.0
+		for w in settlers.workers:
+			var n: Node3D = w.node
+			if not is_instance_valid(n) or not n.visible or camera.is_position_behind(n.global_position):
+				continue
+			for hy in [0.35, 0.8]:
+				var sp := camera.unproject_position(n.global_position + Vector3(0, hy, 0))
+				var dd := sp.distance_to(screen)
+				if dd < bd:
+					bd = dd
+					bestw = w
+		if bestw != null:
+			person = bestw
+			info_panel.visible = false
+			_person_refresh()
+			person_panel.visible = true
 			return
 	# Haupthaus (steht nicht in der Gebäudeliste) zuerst prüfen
 	var hqn: Node3D = get_parent().get_node_or_null("Haupthaus")

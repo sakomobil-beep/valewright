@@ -76,6 +76,9 @@ func spawn(job: String, at: Vector3) -> Dictionary:
 		"carry": null, "home": null,
 	}
 	_rig(w)
+	w.pname = People.random_name()
+	w.ptrait = People.random_trait()
+	w.born = Time.get_ticks_msec()
 	workers.append(w)
 	return w
 
@@ -334,6 +337,7 @@ func _on_built(b: Dictionary) -> void:
 		w.role = b.type   # sonst hält ihn die Trägerverwaltung für einen freien Träger
 		w.home = b
 		b.worker = w
+		People.ensure(b)
 		w.q = [{"go": door_of(b)}, {"fn": func(): _next_job(w)}]
 
 func _next_job(w: Dictionary) -> void:

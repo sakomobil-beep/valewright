@@ -11,6 +11,7 @@ var yaw := 0.6
 var pitch := 0.85
 var dist := 60.0
 var target := Vector3.ZERO
+var follow_node: Node3D = null   # Kamera folgt einem Siedler
 var _drag_pan := false
 var _drag_rot := false
 @onready var cam: Camera3D = $Camera3D
@@ -74,6 +75,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_touches[e.index] = e.position
 
 func _move(v: Vector2) -> void:
+	follow_node = null
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	target += right * v.x - fwd * v.y
@@ -91,6 +93,13 @@ func _process(dt: float) -> void:
 	if Input.is_key_pressed(KEY_E): yaw -= dt * 1.2
 	if mv != Vector2.ZERO:
 		_move(mv * dist * pan_speed * dt)
+	if follow_node != null:
+		if is_instance_valid(follow_node) and follow_node.is_inside_tree():
+			var fp := follow_node.global_position
+			target.x = lerpf(target.x, fp.x, minf(1.0, dt * 5.0))
+			target.z = lerpf(target.z, fp.z, minf(1.0, dt * 5.0))
+		else:
+			follow_node = null
 	if terrain:
 		target.y = lerpf(target.y, maxf(terrain.height(target.x, target.z), -0.6), minf(1.0, dt * 4.0))
 	var off := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist

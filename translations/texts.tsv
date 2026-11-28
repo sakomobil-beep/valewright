@@ -849,3 +849,33 @@ UI_UM_TOTAL	Bisher umgeschlagen: %d Waren	Transferred so far: %d goods
 UI_UM_HERE	Liegt hier und geht weiter nach	Waiting here, going on to
 UI_UM_EMPTY	Gerade liegt nichts hier. Träger legen hier Waren ab, wenn ein Weg länger als 35 m ist und der Platz ungefähr auf dem Weg liegt.	Nothing here right now. Carriers drop goods here when a route is longer than 35 m and this spot lies roughly on the way.
 UI_UM_HINT	Pause: Der Umschlagplatz nimmt keine neuen Waren an, liegende Waren werden noch weitergetragen.	Pause: the transfer point takes no new goods; goods already here are still carried on.
+MSG_UNLOCKED_LIST	🎉 %s zufrieden! Neu freigeschaltet: %s	🎉 %s is happy! Newly unlocked: %s
+UI_LOCKED_MORE	%d weitere	%d more
+UI_LOCKED_TIP	Weitere Gebäude kommen, sobald deine Wohnhäuser zufrieden sind und aufsteigen.	More buildings unlock as your houses become happy and grow.
+UI_NEW	NEU	NEW
+UI_GOAL	🎯 Nächstes Ziel: %s zufrieden machen → %d neue Gebäude	🎯 Next goal: make a %s happy → %d new buildings
+UI_P_FOLLOW	📍 Folgen	📍 Follow
+UI_P_CARRIER	Träger	Carrier
+UI_P_BUILDER	Baumeister	Builder
+UI_P_SINCE	seit %d Min. dabei	here for %d min
+UI_P_WORKS	arbeitet: %s	works at: %s
+UI_P_TRAIT	Eigenheit: %s	Trait: %s
+UI_P_DEEDS	%d Arbeitsgänge geschafft	%d work cycles done
+TRAIT_EARLY	Frühaufsteher	Early riser
+TRAIT_COZY	Gemütlich	Easy-going
+TRAIT_STRONG	Kräftig	Strong
+TRAIT_PIPE	Pfeifenraucher	Pipe smoker
+TRAIT_PAPER	Zeitungsleser	Newspaper reader
+TRAIT_BEER	Bierliebhaber	Beer lover
+TRAIT_HOME	Heimatverbunden	Homebody
+TRAIT_CHEERFUL	Fröhlich	Cheerful
+THINK_PIPE	„Erst mal ein Pfeifchen …“	"Time for a pipe …"
+THINK_PAPER	„Mal sehen, was es Neues gibt.“	"Let's see what's new."
+THINK_REST	„Kurz verschnaufen, gleich geht's weiter.“	"Just a short break."
+THINK_CARRY	„%s – das muss schnell hin!“	"%s – needs to get there quickly!"
+THINK_MISSING	„Mir fehlt %s – ich warte drauf.“	"I'm out of %s – waiting for it."
+THINK_WORK	„Gut voran heute!“	"Good progress today!"
+THINK_IDLE	„Gerade gibt's nichts zu tun.“	"Nothing to do right now."
+THINK_FULL	„Alles voll – ich mach Pause.“	"Everything's full – I'll take a break."
+THINK_CARRIER_IDLE	„Ich warte auf den nächsten Auftrag.“	"Waiting for the next job."
+MSG_P_MILESTONE	🎉 %s hat schon %d× %s gemacht!	🎉 %s has made %d× %s!

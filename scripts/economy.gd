@@ -5,6 +5,7 @@ extends Node
 signal changed
 signal message(text: String)
 signal house_level_changed(b: Dictionary)
+signal unlocked(tier: int)   # neue Gebäudestufe frei (Banner, NEU-Schilder)
 
 # Wohnhäuser: Stufen und Bedürfnisse wie in der Browser-Version
 # Wohnhaus-Stufen: am Anfang genügsam, erst ab dem Fachwerkhaus anspruchsvoller
@@ -460,6 +461,9 @@ func finish_cycle(b: Dictionary) -> void:
 	b.cyc = int(b.get("cyc", 0)) + 1
 	var r: Array = b.cur
 	put_out(b, r[1], int(r[2]))
+	# kleine Meilensteine mit Namen („Anna Becker hat 100× Brot gemacht!“)
+	if int(b.get("owner", 0)) == 0 and String(b.get("wname", "")) != "" and b.cyc in [25, 100, 250, 500, 1000]:
+		message.emit(tr("MSG_P_MILESTONE") % [b.wname, b.cyc, tr("ITEM_" + String(r[1]).to_upper())])
 
 func _produce(b: Dictionary, dt: float) -> void:
 	if b.get("paused", false):
@@ -586,6 +590,14 @@ func stock_full(item) -> bool:
 		return false
 	return int(stock.get(item, 0)) >= limit_of(item)
 
+func types_of_tier(tier: int) -> Array:
+	var out: Array = []
+	for c in data.cats:
+		for t in c.types:
+			if int(data.unlock.get(t, 0)) == tier:
+				out.append(t)
+	return out
+
 func is_unlocked(t: String) -> bool:
 	if String(Session.cfg.get("unlock", "normal")) == "alle":
 		return true
@@ -646,7 +658,11 @@ func _house(b: Dictionary, dt: float) -> void:
 		b.miss = []
 		if b.lvl + 1 > unl:
 			unl = b.lvl + 1
-			message.emit(tr("MSG_UNLOCKED"))
+			if String(Session.cfg.get("unlock", "normal")) != "alle" and int(b.get("owner", 0)) == 0:
+				var names: Array = types_of_tier(unl).map(func(t): return tr("BLD_" + t.to_upper()))
+				if not names.is_empty():
+					message.emit(tr("MSG_UNLOCKED_LIST") % [tr("HOUSE_%d" % b.lvl), ", ".join(names)])
+				unlocked.emit(unl)
 		# Aufstieg
 		if b.lvl < 4 and b.sat >= 3:
 			var nx: Dictionary = HOUSE_LV[b.lvl + 1]
