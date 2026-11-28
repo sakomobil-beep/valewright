@@ -578,6 +578,8 @@ UI_HOUSE_NOW	Braucht jetzt	Needs now
 UI_HOUSE_UPNEEDS	Zusätzlich für %s	Additionally for %s
 UI_HOUSE_INSIDE	📦 Im Haus: %s	📦 Inside: %s
 UI_HOUSE_NEXTUSE	⏳ Nächster Verbrauch in %d s	⏳ Next use in %d s
+UI_HOUSE_NEXTUSE_T	⏳ Nächster Verbrauch:	⏳ Next use:
+UI_HOUSE_NEXTUSE_ROW	   %s %s: in %d:%02d Min.	   %s %s: in %d:%02d min
 UI_FOOD	Essen	Food
 TUT_2	Öffne unten „Baustoffe“ und baue einen Holzfäller nahe an Bäumen. Platz wählen, mit Mausrad drehen (der gelbe Pfeil ist der Eingang), dann klicken.\nSchau zu: Der Platz wird abgesteckt, Träger bringen das Material, der Baumeister kommt und das Haus wächst von unten nach oben.	Open “Building materials” at the bottom and build a woodcutter close to trees. Pick a spot, rotate with the mouse wheel (the yellow arrow is the entrance), then click.\nWatch: the plot is staked out, carriers bring the material, the builder arrives and the house rises from the bottom up.
 TUT_3	Der Holzfäller fällt Bäume und legt die Stämme vor sein Haus – Träger holen sie ab. Baue jetzt ein Sägewerk: Der Säger schiebt den Stamm mit dem Sägewagen durch die Säge, aus 1 Stamm werden 2 Bretter. Er trägt sie nach vorne zum Abholplatz – erst dann zählen sie.	The woodcutter fells trees and puts the logs in front of his house – carriers fetch them. Now build a sawmill: the sawyer pushes the log through the saw on the carriage, 1 log becomes 2 planks. He carries them to the pickup spot at the front – only then do they count.

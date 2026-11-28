@@ -1085,7 +1085,16 @@ func _house_panel(b: Dictionary) -> void:
 	_lbl(r2, "😊 " + tr("UI_SATISFACTION"), 14, C_DIM, 120)
 	_bar(r2, int(b.sat), 3, C_OK if int(b.sat) > 0 else C_BAD, 120)
 	_lbl(r2, "%d/3" % int(b.sat), 13, C_DIM)
-	_lbl(c1, tr("UI_HOUSE_NEXTUSE") % maxi(0, int(ceil(economy.HOUSE_TICK - float(b.get("ht", 0.0))))), 12, C_DIM)
+	# nächster Verbrauch je Ware (jede Ware hat ihren eigenen Takt)
+	_lbl(c1, tr("UI_HOUSE_NEXTUSE_T"), 12, C_DIM)
+	var tick_left: float = economy.HOUSE_TICK - float(b.get("ht", 0.0))
+	var un: Dictionary = b.get("use_n", {})
+	for k in economy.HOUSE_LV[clampi(lv, 0, 4)].needs:
+		var every: int = economy.USE_EVERY.get(k, 2)
+		var left: int = maxi(0, int(ceil(float(every - int(un.get(k, 0)) - 1) * economy.HOUSE_TICK + tick_left)))
+		var ic: String = {"*food": "🍞", "*fine": "🐟", "wasser": "💧", "bier": "🍺", "wein": "🍷", "kleidung": "👕", "schmuck": "💍", "kuchen": "🎂", "ziegel": "🧱"}.get(k, "•")
+		var nm: String = tr("GRP_ESSEN") if k == "*food" else tr("ITEM_" + String(k).trim_prefix("*").to_upper())
+		_lbl(c1, tr("UI_HOUSE_NEXTUSE_ROW") % [ic, nm, left / 60, left % 60], 12, C_DIM)
 	# braucht jetzt
 	var L: Dictionary = economy.HOUSE_LV[lv]
 	var all_ok := true
