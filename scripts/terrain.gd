@@ -202,6 +202,7 @@ func _ready() -> void:
 	_build_stumps()
 	_build_undergrowth()
 	_build_rocks()
+	_build_alpine()
 	_make_deposits()
 
 func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
@@ -214,12 +215,20 @@ func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
 	if h < WATER_Y + 0.9:
 		c = c.lerp(Color(0.8, 0.72, 0.52), clampf((WATER_Y + 0.9 - h) / 0.8, 0.0, 1.0))   # Sand am Ufer
 	var mh := mountain(x, z)
-	if mh > 2.0:
-		c = c.lerp(Color(0.5, 0.49, 0.42), clampf((mh - 2.0) / 6.0, 0.0, 1.0))   # Geröll/Almwiese
-	if mh > 8.0:
-		c = c.lerp(Color(0.55, 0.52, 0.48), clampf((mh - 8.0) / 5.0, 0.0, 1.0))  # Fels
+	# Höhenstufen am Berg: Bergwald → Almwiese (saftig) → Kalkfels mit Geröllrinnen
+	if mh > 1.5:
+		var alm := Color("5f9a3a").lerp(Color("7fae48"), v)
+		c = c.lerp(alm, clampf((mh - 1.5) / 2.0, 0.0, 1.0))
+	var kalk := Color(0.74, 0.73, 0.69).lerp(Color(0.84, 0.83, 0.79), v)
+	var rock_k := clampf((mh - 7.0) / 2.5, 0.0, 1.0)
+	rock_k = maxf(rock_k, smoothstep(0.45, 0.75, steep) * clampf((mh - 3.0) / 2.0, 0.0, 1.0))
+	# Geröllzungen: helle Streifen hangabwärts
+	var scree := detail.get_noise_2d(x * 0.35 + z * 0.9, z * 0.35 - x * 0.9) + 0.5
+	if mh > 3.0 and scree > 0.78:
+		rock_k = maxf(rock_k, clampf((scree - 0.78) * 6.0, 0.0, 0.85))
+	c = c.lerp(kalk, rock_k)
 	if mh > 4.0:
-		c = c.darkened(clampf((mh - 4.0) / 20.0, 0.0, 0.38))   # je höher, desto dunkler
+		c = c.darkened(clampf((mh - 4.0) / 30.0, 0.0, 0.18))   # leicht dunkler mit der Höhe
 	var snow_line := 23.0 + detail.get_noise_2d(x * 1.5, z * 1.5) * 3.0
 	if mh > snow_line and steep < 0.55:
 		c = c.lerp(Color(0.9, 0.92, 0.95), clampf((mh - snow_line) / 3.0, 0.0, 0.9))  # Schnee nur auf flacheren Kuppen
@@ -359,6 +368,8 @@ func _build_trees() -> void:
 		var dens := noise.get_noise_2d(x * 3.0 + 50.0, z * 3.0 - 20.0)
 		if dens < forest_k or not _free_spot(x, z):
 			continue
+		if mountain(x, z) > 6.5 + noise.get_noise_2d(x * 2.0, z * 2.0) * 1.5:
+			continue   # Baumgrenze: darüber nur Latschen, Almwiese und Fels
 		# Odenwald-Mischwald: Buche häufigste Art, dazu Eiche, Ahorn, Birke; Fichte und Kiefer v. a. am Berg
 		var conifer := mountain(x, z) > 1.5 or rng.randf() > 0.62
 		var sp: String
@@ -1278,3 +1289,112 @@ func grass_ok(x: float, z: float) -> bool:
 	if i < 0 or j < 0 or i > RES or j > RES:
 		return false
 	return gmask[j * (RES + 1) + i] == 1 and absf(x - river_x(z)) > 4.5
+
+
+# ── Alpenflora: Latschen, Alpenrosen, Blumen (Enzian, Arnika, Edelweiß, Küchenschelle), Geröll ──
+func _alp_mesh(parts: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in parts:
+		_add_ico(st, p[0], p[1])
+	var m := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/tree.gdshader")
+	m.surface_set_material(0, mat)
+	return m
+
+func _flower_mesh(bloom: Color, n: int, bs: float, rng: RandomNumberGenerator) -> ArrayMesh:
+	var parts: Array = []
+	for k in n:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(0.0, 0.35)
+		var hgt := rng.randf_range(0.12, 0.28)
+		var o := Vector3(cos(a) * r, 0, sin(a) * r)
+		parts.append([Transform3D(Basis().scaled(Vector3(0.06, 0.05, 0.06)), o + Vector3(0, 0.03, 0)), Color("4f8a34")])
+		parts.append([Transform3D(Basis().scaled(Vector3(0.012, hgt * 0.5, 0.012)), o + Vector3(0, hgt * 0.5, 0)), Color("4f8a34")])
+		parts.append([Transform3D(Basis().scaled(Vector3(bs, bs * 0.7, bs)), o + Vector3(0, hgt, 0)), bloom])
+	return _alp_mesh(parts)
+
+func _build_alpine() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 912
+	var meshes := {
+		"latsche": _alp_mesh([[Transform3D(Basis().scaled(Vector3(0.9, 0.38, 0.8)), Vector3(0, 0.25, 0)), Color("2f5a2c")],
+			[Transform3D(Basis().scaled(Vector3(0.6, 0.32, 0.6)), Vector3(0.55, 0.2, 0.3)), Color("355f2f")],
+			[Transform3D(Basis().scaled(Vector3(0.55, 0.3, 0.6)), Vector3(-0.5, 0.18, -0.25)), Color("29502a")]]),
+		"alpenrose": _alp_mesh([[Transform3D(Basis().scaled(Vector3(0.42, 0.3, 0.42)), Vector3(0, 0.22, 0)), Color("3e6a33")],
+			[Transform3D(Basis().scaled(Vector3.ONE * 0.07), Vector3(0.2, 0.45, 0.1)), Color("d8416a")],
+			[Transform3D(Basis().scaled(Vector3.ONE * 0.07), Vector3(-0.15, 0.44, -0.15)), Color("e0507a")],
+			[Transform3D(Basis().scaled(Vector3.ONE * 0.06), Vector3(0.0, 0.5, -0.05)), Color("cc3a60")],
+			[Transform3D(Basis().scaled(Vector3.ONE * 0.06), Vector3(-0.25, 0.36, 0.2)), Color("d8416a")]]),
+		"enzian": _flower_mesh(Color("2440c8"), 9, 0.1, rng),
+		"arnika": _flower_mesh(Color("f2b41c"), 8, 0.1, rng),
+		"edelweiss": _flower_mesh(Color("f4f2ea"), 8, 0.11, rng),
+		"schelle": _flower_mesh(Color("e9dde8"), 5, 0.13, rng),
+		"geroell": _alp_mesh([[Transform3D(Basis().scaled(Vector3(0.35, 0.14, 0.28)), Vector3(0, 0.05, 0)), Color("9a978f")],
+			[Transform3D(Basis().scaled(Vector3(0.22, 0.1, 0.25)), Vector3(0.4, 0.04, 0.2)), Color("b0ada4")],
+			[Transform3D(Basis().scaled(Vector3(0.18, 0.08, 0.16)), Vector3(-0.3, 0.03, 0.3)), Color("8c8a83")]]),
+	}
+	var lists := {}
+	for k in meshes:
+		lists[k] = []
+	var half := SIZE * 0.5 - 4.0
+	for m in mountains:
+		var rr: float = m.r * 1.6
+		var cnt := int(rr * rr * 0.9)
+		for i in cnt:
+			var a := rng.randf() * TAU
+			var d := sqrt(rng.randf()) * rr
+			var x: float = m.p.x + cos(a) * d
+			var z: float = m.p.y + sin(a) * d
+			if absf(x) > half or absf(z) > half:
+				continue
+			var mh := mountain(x, z)
+			if mh < 1.2:
+				continue
+			var y := height(x, z)
+			if y < WATER_Y + 0.6:
+				continue
+			var steep := clampf(Vector2(height(x + 0.6, z) - height(x - 0.6, z), height(x, z + 0.6) - height(x, z - 0.6)).length() / 1.2, 0.0, 2.0)
+			var patch := noise.get_noise_2d(x * 4.0 + 900.0, z * 4.0) + 0.5   # Pflanzen wachsen in Gruppen
+			var r := rng.randf()
+			var kind := ""
+			if steep > 0.9:
+				kind = "geroell" if r < 0.25 else ""
+			elif mh < 4.0:
+				if patch > 0.55 and r < 0.35: kind = "latsche"
+				elif r < 0.06: kind = "arnika"
+			elif mh < 7.5:
+				if patch > 0.6 and r < 0.4: kind = "latsche"
+				elif patch < 0.35 and r < 0.18: kind = "alpenrose"
+				elif r < 0.16: kind = ["enzian", "arnika", "schelle", "enzian"][rng.randi() % 4]
+				elif r < 0.19: kind = "geroell"
+			else:
+				if r < 0.12: kind = "geroell"
+				elif r < 0.17: kind = "edelweiss"
+				elif r < 0.20: kind = "enzian"
+				elif patch > 0.65 and r < 0.26: kind = "latsche"
+			if kind == "":
+				continue
+			var sc := rng.randf_range(0.75, 1.3)
+			lists[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.15), sc)), Vector3(x, y - 0.04, z)))
+	for k in meshes:
+		var list: Array = lists[k]
+		if list.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = meshes[k]
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+			var tint := rng.randf_range(0.88, 1.12)
+			mm.set_instance_color(i, Color(tint, tint, tint))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.name = "Alp_" + k
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == "latsche" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if k != "latsche":
+			mi.visibility_range_end = 90.0
+		add_child(mi)

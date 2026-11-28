@@ -2316,7 +2316,7 @@ func _new_tree_spot(b: Dictionary):
 			near_b.append(o)
 	for k in 24:
 		var a := randf() * TAU
-		var r := randf_range(5.0, 25.0)
+		var r := randf_range(5.0, 15.0)   # Förster-Umkreis kleiner (Kingman)
 		var x: float = b.pos.x + cos(a) * r
 		var z: float = b.pos.z + sin(a) * r
 		var ok := true

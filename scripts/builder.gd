@@ -523,6 +523,11 @@ func model(t: String, lvl := 0) -> Node3D:
 		wl.scale = Vector3.ONE * SCALE
 		_shadows(wl)
 		return wl
+	elif t == "wachstube":
+		var gh: Node3D = Guardhouse.build()   # Militärposten mit Palisade, Wachturm und Fahne (scripts/guardhouse.gd)
+		gh.scale = Vector3.ONE * SCALE
+		_shadows(gh)
+		return gh
 	elif t == "muehle":
 		var ml: Node3D = Mill.build()   # Mühle mit Windflügeln, Zahnrad, Mühlsteinen und Rutsche (scripts/mill.gd)
 		ml.scale = Vector3.ONE * SCALE
