@@ -54,7 +54,11 @@ static func _meshes(n: Node) -> Array:
 			out.append(c)
 	return out
 
-static func dress(root: Node3D) -> void:
+const SHIRTS := [Color("7a5a3a"), Color("8a3b2e"), Color("3e5a7a"), Color("4f6b3a"), Color("a08a5a"), Color("6a4a6a"), Color("b0a48a"), Color("5a6e6e")]
+const PANTS := [Color("5b4632"), Color("3f3a33"), Color("4a5260"), Color("6b5a3e"), Color("3a4a3a")]
+const HAIR := [Color("3a2818"), Color("6b4423"), Color("a8763e"), Color("2a2420"), Color("8a8580"), Color("b5562a")]
+
+static func dress(root: Node3D, look := -1) -> void:
 	var old: Node3D = root.find_child("worker", true, false)
 	if old == null or old.has_meta("figur"):
 		return
@@ -82,6 +86,14 @@ static func dress(root: Node3D) -> void:
 	var boots := _col(leg_m[1] if leg_m.size() > 1 else null, Color("3b2716"))
 	var sleeve := _col(arm_m[0] if arm_m.size() > 0 else null, shirt)
 	var fore := _col(arm_m[1] if arm_m.size() > 1 else null, sleeve)
+	var rng := RandomNumberGenerator.new()
+	if look >= 0:   # jeder Siedler sieht etwas anders aus: Hemd-, Hosenfarbe, Bart
+		rng.seed = look
+		var sc: Color = SHIRTS[rng.randi() % SHIRTS.size()]
+		shirt = shirt.lerp(sc, 0.55)
+		sleeve = sleeve.lerp(sc, 0.55)
+		fore = fore.lerp(sc, 0.4)
+		pants = pants.lerp(PANTS[rng.randi() % PANTS.size()], 0.45)
 
 	var w := Node3D.new()
 	w.name = "worker"
@@ -114,6 +126,12 @@ static func dress(root: Node3D) -> void:
 	# Kopf: der alte Kopf mit Gesicht, Haaren, Hut und Bart wird übernommen
 	o_head.reparent(up, false)
 	o_head.position = Vector3(0, SH_Y + 0.08 + HEAD_R, 0)
+	if look >= 0 and rng.randf() < 0.4:   # Vollbart oder Schnauzer
+		var hm := _mat(HAIR[rng.randi() % HAIR.size()])
+		if rng.randf() < 0.6:
+			_part(o_head, _sph(HEAD_R * 0.62), Vector3(0, -HEAD_R * 0.55, HEAD_R * 0.5), hm, Vector3.ZERO, Vector3(1.1, 0.8, 0.7))
+		else:
+			_part(o_head, _sph(HEAD_R * 0.3), Vector3(0, -HEAD_R * 0.18, HEAD_R * 0.92), hm, Vector3.ZERO, Vector3(1.8, 0.45, 0.6))
 	# Arme: Schultergelenk, Oberarm (Ärmel), Unterarm, Ärmelbund, Hand mit Daumen
 	var al := (SH_Y - HIP) * 0.95
 	for side in [-1, 1]:

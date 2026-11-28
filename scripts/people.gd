@@ -61,9 +61,9 @@ static func thought(w: Dictionary, eco) -> String:
 		if tt == "paper":
 			return tr_("THINK_PAPER")
 		return tr_("THINK_REST")
-	var c = w.get("carry")
-	if c != null and String(c) != "":
-		return tr_("THINK_CARRY") % TranslationServer.translate("ITEM_" + String(c).trim_suffix("2").to_upper())
+	var c := String(w.get("citem", ""))
+	if c != "" and c != "rod" and c != "karren":
+		return tr_("THINK_CARRY") % TranslationServer.translate("ITEM_" + c.trim_suffix("2").to_upper())
 	var b = w.get("home")
 	if b is Dictionary:
 		var st := String(b.get("status", ""))
@@ -84,6 +84,15 @@ static func thought(w: Dictionary, eco) -> String:
 	if String(w.get("role", "")) == "traeger":
 		return tr_("THINK_CARRIER_IDLE")
 	return tr_("THINK_IDLE")
+
+static func role_name(w: Dictionary) -> String:
+	var role := String(w.get("role", "traeger"))
+	match role:
+		"traeger": return tr_("UI_P_CARRIER")
+		"soldat": return tr_("UI_P_SOLDIER")
+		"baumeister": return tr_("UI_P_BUILDER")
+	var k := "BLD_" + role.to_upper()
+	return tr_(k) if tr_(k) != k else role.capitalize()
 
 static func tr_(k: String) -> String:
 	return TranslationServer.translate(k)

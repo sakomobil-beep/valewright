@@ -427,10 +427,7 @@ func _person_refresh() -> void:
 		person = null
 		return
 	_p_name.text = "👤 " + People.name_of(w)
-	var role := String(w.get("role", "traeger"))
-	var job_txt: String = tr("UI_P_CARRIER") if role == "traeger" else tr("BLD_" + role.to_upper())
-	if role == "baumeister" or String(w.get("job", "")) == "baumeister":
-		job_txt = tr("UI_P_BUILDER")
+	var job_txt: String = People.role_name(w)
 	var mins := int((Time.get_ticks_msec() - int(w.get("born", Time.get_ticks_msec()))) / 60000.0 * Engine.time_scale)
 	var t := "[color=#e8d9b0]%s[/color]  ·  %s\n" % [job_txt, tr("UI_P_SINCE") % maxi(1, mins)]
 	if w.get("home") is Dictionary:
@@ -441,6 +438,47 @@ func _person_refresh() -> void:
 		t += "📜 %s\n" % dd
 	t += "\n💭 [i]%s[/i]" % People.thought(w, economy)
 	_p_body.text = t
+
+# Sprechblase über dem Kopf: beim Drüberfahren mit der Maus und beim ausgewählten Siedler
+var _bubble: Label3D
+var _bubble_t := 0.0
+func _update_bubble() -> void:
+	if settlers == null or camera == null:
+		return
+	if _bubble == null:
+		_bubble = Label3D.new()
+		_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_bubble.no_depth_test = true
+		_bubble.fixed_size = true
+		_bubble.pixel_size = 0.0011
+		_bubble.font_size = 22
+		_bubble.outline_size = 10
+		_bubble.modulate = Color(1, 0.97, 0.88)
+		_bubble.outline_modulate = Color(0.12, 0.08, 0.04)
+		_bubble.width = 520
+		_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_bubble.visible = false
+		settlers.add_child(_bubble)
+	var w = null
+	if placing == "":
+		var mp := get_viewport().get_mouse_position()
+		var bd := 16.0
+		for x in settlers.workers:
+			var n: Node3D = x.node
+			if not is_instance_valid(n) or not n.visible or camera.is_position_behind(n.global_position):
+				continue
+			var dd := camera.unproject_position(n.global_position + Vector3(0, 0.5, 0)).distance_to(mp)
+			if dd < bd:
+				bd = dd
+				w = x
+	if w == null and person != null and person_panel.visible:
+		w = person
+	if w == null or not is_instance_valid(w.node):
+		_bubble.visible = false
+		return
+	_bubble.text = People.name_of(w) + "\n" + People.thought(w, economy)
+	_bubble.global_position = w.node.global_position + Vector3(0, 1.25, 0)
+	_bubble.visible = true
 
 var goal_lbl: Label
 func _update_goal() -> void:
@@ -916,6 +954,10 @@ func ground_point(screen: Vector2):
 	return null
 
 func _process(_dt: float) -> void:
+	_bubble_t += _dt
+	if _bubble_t > 0.2:
+		_bubble_t = 0.0
+		_update_bubble()
 	if person != null and person_panel.visible:
 		_p_t += _dt
 		if _p_t > 0.4:

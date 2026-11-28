@@ -606,7 +606,7 @@ func game_end(won: bool) -> void:
 	_button(vb, "MENU_MAIN", Session.to_menu)
 
 # ---------- Hilfe ----------
-const HELP_TOPICS := ["START", "CONTROLS", "BUILD", "INFO", "WORKERS", "CHAINS", "HOUSES", "MINING", "BRIDGE", "MILITARY", "MARKET", "WINDOWS", "GOALS", "SAVE", "TIPS"]
+const HELP_TOPICS := ["START", "CONTROLS", "BUILD", "INFO", "WORKERS", "CHAINS", "HOUSES", "UNLOCK", "PEOPLE", "MINING", "BRIDGE", "MILITARY", "MARKET", "WINDOWS", "GOALS", "SAVE", "TIPS"]
 
 func help_page(in_game: bool) -> void:
 	var vb := _window(760)

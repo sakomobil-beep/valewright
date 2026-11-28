@@ -100,9 +100,9 @@ func toggle(m := "stats") -> void:
 	tabs.name = "Tabs"
 	tabs.add_theme_constant_override("separation", 6)
 	head.add_child(tabs)
-	for i in 3:
+	for i in (5 if mode == "stats" else 3):
 		var b := Button.new()
-		b.text = tr({"stats": ["STW_OVERVIEW", "STW_GOODS", "STW_BUILDINGS"], "balance": ["BLW_TABLE", "BLW_BOTTLENECKS", "BLW_HISTORY"], "military": ["STW_OVERVIEW", "MLW_FIGHTERS", "MLW_TOWERS"]}[mode][i])
+		b.text = tr({"stats": ["STW_OVERVIEW", "STW_GOODS", "STW_BUILDINGS", "STW_UNLOCKS", "STW_PEOPLE"], "balance": ["BLW_TABLE", "BLW_BOTTLENECKS", "BLW_HISTORY"], "military": ["STW_OVERVIEW", "MLW_FIGHTERS", "MLW_TOWERS"]}[mode][i])
 		b.toggle_mode = true
 		b.button_pressed = i == tab
 		b.custom_minimum_size = Vector2(120, 34)
@@ -159,6 +159,8 @@ func _fill() -> void:
 			0: _overview()
 			1: _goods()
 			2: _buildings()
+			3: _unlocks()
+			4: _residents()
 	await get_tree().process_frame
 	if is_instance_valid(sc):
 		sc.scroll_vertical = keep
@@ -487,6 +489,94 @@ func _spark(d: Array) -> Control:
 	return c
 
 # ---------- Reiter: Gebäude ----------
+# ---------- Freischaltungen: alle Stufen, gesperrte als Schatten ----------
+func _unlocks() -> void:
+	var e: Node = main.economy
+	var all_free: bool = String(Session.cfg.get("unlock", "normal")) == "alle"
+	for tier in 6:
+		var ok: bool = all_free or tier <= int(e.unl)
+		var head_txt: String = tr("UNL_START") if tier == 0 else tr("LOCK_%d" % (tier - 1))
+		_section(("✅ " if ok else "🔒 ") + head_txt)
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 8)
+		flow.add_theme_constant_override("v_separation", 8)
+		_body.add_child(flow)
+		for t in e.types_of_tier(tier):
+			var vb := VBoxContainer.new()
+			vb.custom_minimum_size = Vector2(96, 0)
+			flow.add_child(vb)
+			var tr_ := TextureRect.new()
+			tr_.texture = UiIcons.bld_tex("lagerhaus" if t == "lager" else t)
+			tr_.custom_minimum_size = Vector2(64, 64)
+			tr_.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr_.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			if not ok:
+				tr_.modulate = Color(0.15, 0.13, 0.12, 0.85)   # Schatten
+			vb.add_child(tr_)
+			var l := _label(vb, tr("BLD_" + t.to_upper()) if ok else "?", 12, TEXT if ok else Color(0.6, 0.55, 0.5), 96, HORIZONTAL_ALIGNMENT_CENTER)
+			l.tooltip_text = e.tip_of(t) if ok else ""
+			l.mouse_filter = Control.MOUSE_FILTER_PASS
+
+# ---------- Bewohner: alle Siedler mit Namen, Favoriten oben ----------
+var favs := {}
+func _residents() -> void:
+	var st: Node3D = main.settlers
+	var list: Array = st.workers.filter(func(w): return is_instance_valid(w.node))
+	list.sort_custom(func(a, b):
+		var fa := favs.has(People.name_of(a))
+		var fb := favs.has(People.name_of(b))
+		if fa != fb:
+			return fa
+		return People.name_of(a) < People.name_of(b))
+	_label(_body, tr("STW_PEOPLE_HINT") % list.size(), 13, Color(0.8, 0.75, 0.65))
+	for w in list:
+		var nm := People.name_of(w)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		_body.add_child(hb)
+		var star := Button.new()
+		star.text = "⭐" if favs.has(nm) else "☆"
+		star.flat = true
+		star.custom_minimum_size = Vector2(30, 0)
+		star.pressed.connect(func():
+			if favs.has(nm): favs.erase(nm)
+			else: favs[nm] = true
+			_fav_star(w, favs.has(nm))
+			_fill())
+		hb.add_child(star)
+		var role := String(w.get("role", "traeger"))
+		_label(hb, nm, 14, GOLD if favs.has(nm) else TEXT, 200)
+		_label(hb, People.role_name(w), 13, TEXT, 150)
+		_label(hb, People.thought(w, main.economy), 12, Color(0.8, 0.75, 0.65), 330)
+		var go := Button.new()
+		go.text = "📍"
+		go.tooltip_text = tr("UI_P_FOLLOW")
+		go.pressed.connect(func():
+			var rig = main.get_node_or_null("Kamera")
+			if rig and "follow_node" in rig:
+				rig.follow_node = w.node
+			main.builder.person = w
+			main.builder._person_refresh()
+			main.builder.person_panel.visible = true
+			main.builder.info_panel.visible = false)
+		hb.add_child(go)
+
+# goldenes Sternchen über dem Kopf von Lieblings-Siedlern
+func _fav_star(w: Dictionary, on: bool) -> void:
+	var n: Node3D = w.node
+	var s: Label3D = n.get_node_or_null("Fav")
+	if on and s == null:
+		s = Label3D.new()
+		s.name = "Fav"
+		s.text = "⭐"
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		s.font_size = 64
+		s.pixel_size = 0.004
+		s.position = Vector3(0, 2.3, 0)
+		n.add_child(s)
+	elif not on and s:
+		s.queue_free()
+
 func _buildings() -> void:
 	var e: Node = main.economy
 	var own := _own_buildings()

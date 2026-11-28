@@ -590,6 +590,18 @@ func stock_full(item) -> bool:
 		return false
 	return int(stock.get(item, 0)) >= limit_of(item)
 
+func tip_of(t: String) -> String:
+	var k := "TIP_" + t.to_upper()
+	if tr(k) != k:
+		return tr(k)
+	if not data.io.has(t):
+		return tr(String(data.types[t].get("desc", ""))) if data.types.has(t) else ""
+	var ins: Array = data.io[t][0]
+	var outs: Array = data.io[t][1]
+	var a := " + ".join(ins.map(func(x): return " / ".join(Array(String(x).split("|")).map(func(y): return tr("ITEM_" + y.to_upper())))))
+	var o := ", ".join(outs.map(func(x): return tr("ITEM_" + String(x).to_upper())))
+	return (a + " → " + o) if a != "" else ("→ " + o)
+
 func types_of_tier(tier: int) -> Array:
 	var out: Array = []
 	for c in data.cats:
@@ -663,6 +675,8 @@ func _house(b: Dictionary, dt: float) -> void:
 				if not names.is_empty():
 					message.emit(tr("MSG_UNLOCKED_LIST") % [tr("HOUSE_%d" % b.lvl), ", ".join(names)])
 				unlocked.emit(unl)
+				for t in types_of_tier(unl):   # Tipp-Kärtchen: wofür ist das neue Gebäude da?
+					message.emit("💡 " + tr("BLD_" + t.to_upper()) + ": " + tip_of(t))
 		# Aufstieg
 		if b.lvl < 4 and b.sat >= 3:
 			var nx: Dictionary = HOUSE_LV[b.lvl + 1]
