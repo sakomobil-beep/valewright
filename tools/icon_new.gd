@@ -6,9 +6,15 @@ var f := 0
 var i := 0
 var holder: Node3D
 var B
-const T := ["wachstube"]
+var T: Array = []
 func _initialize():
 	B = load("res://scripts/builder.gd").new()
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/game.json"))
+	for c in d.cats:
+		for t in c.types:
+			if Workshops.has(t) and not t in ["saegewerk", "muehle", "brunnen", "wachstube"]:
+				T.append(t)
+	print("Icons: ", T)
 	vp = SubViewport.new()
 	vp.size = Vector2i(256, 256)
 	vp.transparent_bg = true
@@ -44,6 +50,10 @@ func _show():
 	var t: String = T[i]
 	var n: Node3D = B.model(t)
 	holder.add_child(n)
+	if Workshops.has(t):   # Werkstatt-Zubehör wie im Spiel (Fässer, Amboss, Stoffballen …)
+		var ws = Workshops.new()
+		holder.add_child(ws)
+		ws._setup({"type": t, "node": n})
 	if t in Farms.TYPES:
 		var pen: Node3D = Farms.pen(t, Farms.PEN_R)
 		pen.position = Vector3(0, 0, -Farms.PEN_BACK)
