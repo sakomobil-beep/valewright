@@ -1234,7 +1234,7 @@ func _hq_panel() -> void:
 		return
 	var g: Array = military.hq_guards()
 	var idle: int = military.soldiers.filter(func(x): return x.owner == 0 and x.state == "idle").size()
-	var sig := "HQ%s|%s|%d|%s|%d|%d|%s" % [_hq_tab, str(g.map(func(x): return [x.kind, x.rank])), idle, str(_stock_sections()) if _hq_tab == "lager" else "", military.wall, int(military.wall_t), str(military.wall_can_build())]
+	var sig := "HQ%s|%s|%d|%s|%d|%d|%s|%s" % [_hq_tab, str(g.map(func(x): return [x.kind, x.rank])), idle, str(_stock_sections()) if _hq_tab == "lager" else "", military.wall, int(military.wall_t), str(military.wall_can_build()), _limit_sig() if _hq_tab == "grenzen" else ""]
 	if sig == _chip_sig:
 		return
 	if _hq_tab == "lager":
@@ -1249,7 +1249,7 @@ func _hq_panel() -> void:
 	tabs.add_theme_constant_override("separation", 6)
 	info_chips.add_child(tabs)
 	info_chips.move_child(tabs, 0)
-	for tb in [["lager", "📦 " + tr("UI_HQ_TAB_STOCK")], ["wache", "🛡️ " + tr("UI_HQ_TAB_GUARD") + " %d/%d" % [g.size(), military.hq_slots()]], ["mauer", "🧱 " + tr("UI_HQ_TAB_WALL")]]:
+	for tb in [["lager", "📦 " + tr("UI_HQ_TAB_STOCK")], ["grenzen", "⚖️ " + tr("UI_HQ_TAB_LIMIT")], ["wache", "🛡️ " + tr("UI_HQ_TAB_GUARD") + " %d/%d" % [g.size(), military.hq_slots()]], ["mauer", "🧱 " + tr("UI_HQ_TAB_WALL")]]:
 		var b := Button.new()
 		b.text = tb[1]
 		b.toggle_mode = true
@@ -1264,6 +1264,9 @@ func _hq_panel() -> void:
 		return
 	if _hq_tab == "mauer":
 		_wall_panel()
+		return
+	if _hq_tab == "grenzen":
+		_limit_panel()
 		return
 	var c := _hpcard(info_chips, Color(0.1, 0.18, 0.3, 0.45))
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 8); c.add_child(hb)
@@ -1293,6 +1296,68 @@ func _hq_panel() -> void:
 		_chip_sig = "")
 	bh.add_child(dn)
 	_lbl(c, tr("UI_HQ_GUARD_HINT"), 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+# Waren, die im Spiel hergestellt werden (für die Lagergrenzen)
+func _limit_items() -> Array:
+	var seen := {}
+	var res: Array = []
+	for c in economy.data.cats:
+		for t in c.types:
+			for o in economy.outputs(t):
+				var k := String(o)
+				if not seen.has(k) and economy.stock.has(k) and k != "karren":
+					seen[k] = true
+					res.append(k)
+	return res
+
+func _limit_sig() -> String:
+	var a := ""
+	for k in _limit_items():
+		a += "%s%d/%d%s;" % [k, int(economy.stock.get(k, 0)), economy.limit_of(k), "m" if economy.stock_limit.has(k) else ""]
+	return a
+
+# Reiter „Grenzen“: ab welchem Vorrat pausieren die Betriebe? Automatisch nach Bedarf oder fest eingestellt
+func _limit_panel() -> void:
+	var c := _hpcard(info_chips, Color(0.12, 0.2, 0.12, 0.45))
+	var hint := _lbl(c, tr("UI_LIMIT_HINT"), 12, C_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for k in _limit_items():
+		var item: String = k
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 6)
+		c.add_child(hb)
+		var ic := TextureRect.new()
+		ic.texture = UiIcons.item_tex(item)
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hb.add_child(ic)
+		var have := int(economy.stock.get(item, 0))
+		var lim: int = economy.limit_of(item)
+		var manual: bool = economy.stock_limit.has(item)
+		_lbl(hb, tr("ITEM_" + item.to_upper()), 13, Color.WHITE, 110)
+		_bar(hb, have, lim, C_BAD if have >= lim else C_OK, 70)
+		_lbl(hb, "%d / %d" % [have, lim], 13, C_GOLD if manual else C_DIM, 70)
+		for d in [-10, 10]:
+			var bt := Button.new()
+			bt.text = ("−%d" if d < 0 else "+%d") % absi(d)
+			var dd: int = d
+			bt.pressed.connect(func():
+				economy.stock_limit[item] = clampi(economy.limit_of(item) + dd, 0, 999)
+				_chip_sig = "")
+			hb.add_child(bt)
+		var au := Button.new()
+		au.text = "Auto"
+		au.toggle_mode = true
+		au.button_pressed = not manual
+		au.tooltip_text = tr("UI_LIMIT_AUTO_TIP")
+		au.pressed.connect(func():
+			if economy.stock_limit.has(item):
+				economy.stock_limit.erase(item)
+			else:
+				economy.stock_limit[item] = economy.limit_of(item)
+			_chip_sig = "")
+		hb.add_child(au)
 
 func _wall_panel() -> void:
 	var W: Array = military.WALL

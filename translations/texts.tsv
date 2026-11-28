@@ -837,3 +837,6 @@ HK_RANKS	Zunft	Guild
 HK_RANKS_V	%d Meister · %d Gesellen · %d Lehrlinge	%d masters · %d journeymen · %d apprentices
 UI_HOUSE_NEED_ZIEGEL	⚠️ Keine %s im Lager – baue eine Lehmgrube und eine Töpferei	⚠️ No %s in stock – build a clay pit and a pottery
 UI_HOUSE_NEED_STOCK	⚠️ Keine %s im Lager	⚠️ No %s in stock
+UI_HQ_TAB_LIMIT	Grenzen	Limits
+UI_LIMIT_HINT	Ab diesem Vorrat im Lager pausieren die Betriebe (📦 ⏸ über dem Dach). „Auto“: Grundvorrat (Baustoffe 50, sonst 60) plus das, was offene Baustellen noch brauchen. Mit −/+ legst du eine eigene Grenze fest, „Auto“ schaltet zurück.	Above this stock the workshops pause (📦 ⏸ above the roof). “Auto”: base stock (building materials 50, others 60) plus what open construction sites still need. Use −/+ to set your own limit, “Auto” switches back.
+UI_LIMIT_AUTO_TIP	Automatisch nach Bedarf (an) oder feste Grenze (aus)	Automatic by demand (on) or fixed limit (off)

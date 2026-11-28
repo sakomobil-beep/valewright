@@ -428,7 +428,9 @@ func plan_rec(b: Dictionary):
 		return null
 	if stock_full(r[1]):
 		b.status = "ST_STOCK_FULL"   # genug im Lager – Arbeiter und Träger werden für anderes frei
+		_full_icon(b, true)
 		return null
+	_full_icon(b, false)
 	if int(b.out.get(r[1], 0)) >= 8:
 		b.status = "ST_OUT_FULL"
 		return null
@@ -566,11 +568,24 @@ func house_wants(b: Dictionary) -> Array:
 
 # ---------- Freischalten ----------
 # Lager-Obergrenze: ist genug da, pausiert der Erzeuger (sonst schleppen Träger nur noch Wasser & Co. ins Lager)
-const STOCK_CAP := {"stamm": 250, "bretter": 250, "stein": 250}
+# Lagergrenzen (Haupthaus/Lager): automatisch nach Bedarf – Grundvorrat + was offene Baustellen noch brauchen.
+# Im Haupthaus-Fenster (Reiter „Grenzen“) kann man je Ware eine eigene Grenze festlegen (stock_limit).
+const BUILD_GOODS := ["stamm", "bretter", "stein", "ziegel"]
+var stock_limit := {}   # Ware -> feste Grenze vom Spieler (fehlt = automatisch)
+func auto_limit(item: String) -> int:
+	var base := 50 if item in BUILD_GOODS else 60
+	var need := 0
+	if item in BUILD_GOODS:
+		for b in buildings:
+			if b.build < 1.0 and b.has("site_need") and int(b.get("owner", 0)) == 0:
+				need += maxi(0, int(b.site_need.get(item, 0)) - int(b.get("site_in", {}).get(item, 0)))
+	return base + need
+func limit_of(item: String) -> int:
+	return int(stock_limit[item]) if stock_limit.has(item) else auto_limit(item)
 func stock_full(item) -> bool:
 	if item == null or not (item is String) or not stock.has(item):
 		return false
-	return int(stock.get(item, 0)) >= int(STOCK_CAP.get(item, 60))
+	return int(stock.get(item, 0)) >= limit_of(item)
 
 func is_unlocked(t: String) -> bool:
 	if String(Session.cfg.get("unlock", "normal")) == "alle":
@@ -655,3 +670,27 @@ func _house(b: Dictionary, dt: float) -> void:
 		# Kein Abstieg mehr: ein unzufriedenes Haus behält seine Stufe,
 		# zahlt aber keine Steuern, bis wieder alle Waren da sind.
 	changed.emit()
+
+
+# kleines Schild über dem Dach, solange der Betrieb wegen vollem Lager pausiert
+func _full_icon(b: Dictionary, on: bool) -> void:
+	var n = b.get("node")
+	if n == null or not is_instance_valid(n):
+		return
+	var l: Label3D = n.get_node_or_null("LagerVoll")
+	if not on:
+		if l:
+			l.visible = false
+		return
+	if l == null:
+		l = Label3D.new()
+		l.name = "LagerVoll"
+		l.text = "📦 ⏸"
+		l.font_size = 64
+		l.pixel_size = 0.006
+		l.outline_size = 12
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.position = Vector3(0, 5.2, 0)
+		n.add_child(l)
+	l.visible = true
