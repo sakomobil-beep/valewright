@@ -518,6 +518,11 @@ func model(t: String, lvl := 0) -> Node3D:
 		ps = load("res://models/lagerhaus.tscn")
 	elif t == "handwerkskammer":
 		ps = load("res://models/handwerkskammer.tscn")
+	elif t == "brunnen":
+		var wl: Node3D = Well.build()   # Ziehbrunnen im Fachwerkstil mit Kurbel, Seil und Eimer (scripts/well.gd)
+		wl.scale = Vector3.ONE * SCALE
+		_shadows(wl)
+		return wl
 	elif t == "muehle":
 		var ml: Node3D = Mill.build()   # Mühle mit Windflügeln, Zahnrad, Mühlsteinen und Rutsche (scripts/mill.gd)
 		ml.scale = Vector3.ONE * SCALE
@@ -1103,6 +1108,11 @@ func _house_panel(b: Dictionary) -> void:
 			var have := int(b["in"].get(k, 0))
 			_bar(hb, mini(have, need), need, C_OK if have >= need else C_BAD, 70)
 			_lbl(hb, "%d/%d" % [mini(have, need), need], 13, C_DIM)
+			if have < need and int(economy.stock.get(k, 0)) == 0:
+				# deutlicher Hinweis, woher die Ausbau-Ware kommt
+				var src := "UI_HOUSE_NEED_ZIEGEL" if k == "ziegel" else "UI_HOUSE_NEED_STOCK"
+				var wl := _lbl(c3, tr(src) % tr("ITEM_" + String(k).to_upper()), 13, Color(1.0, 0.72, 0.35))
+				wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var hint := tr("UI_HOUSE_UP_HINT") % (3 - int(b.sat)) if int(b.sat) < 3 else (tr("UI_HOUSE_UP_READY") if b.get("miss", []).is_empty() else tr("UI_HOUSE_UP_WAIT"))
 		_lbl(c3, hint, 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 

@@ -299,7 +299,7 @@ func start(b: Dictionary, delivered := {}) -> void:
 			sp.texture = UiIcons.item_tex(k)
 			sp.pixel_size = 0.005
 			sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-			sp.position = Vector3(-FW / 2 + 0.4 + (i2 % 3) * 0.5, 0.25 + floor(i2 / 3.0) * 0.22, -(FD / 2 + 1.0))
+			sp.position = Vector3(-0.5 + (i2 % 3) * 0.5, 0.25 + floor(i2 / 3.0) * 0.22, FD / 2 + 1.0)   # vorne zwischen Bretter- und Steinstapel
 			sp.visible = false
 			site.add_child(sp)
 			pile.append({"n": sp, "k": k, "q": q, "of": of})
@@ -518,18 +518,18 @@ func _visual(b: Dictionary) -> void:
 	var nb: int = int(b.site_need.get("bretter", 0))
 	var s_left := 0.0
 	if ns > 0:
-		s_left = (float(b.site_in.get("stein", 0)) - ns * clampf(p / 0.30, 0.0, 1.0)) / ns
+		s_left = (float(b.site_in.get("stein", 0)) - ns * clampf(p / 0.6, 0.0, 1.0)) / ns   # Stein v. a. für den unteren Teil
 	var b_left := 0.0
 	if nb > 0:
-		b_left = (float(b.site_in.get("bretter", 0)) - nb * clampf((p - 0.30) / 0.68, 0.0, 1.0)) / nb
+		b_left = (float(b.site_in.get("bretter", 0)) - nb * clampf(p / 0.98, 0.0, 1.0)) / nb
 	for i in b.site_rocks.size():
-		b.site_rocks[i].visible = false and i < int(ceil(b.site_rocks.size() * s_left - 0.01))
+		b.site_rocks[i].visible = p < 0.995 and i < int(ceil(b.site_rocks.size() * s_left - 0.01))
 	for i in b.site_planks.size():
-		b.site_planks[i].visible = false and i < int(ceil(b.site_planks.size() * b_left - 0.01))
+		b.site_planks[i].visible = p < 0.995 and i < int(ceil(b.site_planks.size() * b_left - 0.01))
 	for e in b.site_pile:
 		var need: int = int(b.site_need.get(e.k, 1))
 		var got: float = minf(1.0, float(b.site_in.get(e.k, 0)) / need)
-		e.n.visible = false
+		e.n.visible = p < 0.995 and e.q < int(round(e.of * got)) - int(round(e.of * clampf(p / 0.98, 0.0, 1.0)))
 
 func _end(b: Dictionary) -> void:
 	for e in b.get("site_bits", []):

@@ -403,12 +403,20 @@ func _next_job(w: Dictionary) -> void:
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
 				return
 			b.status = "ST_DRAW_WATER"
+			var dur: float = 2.4 * 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
+			var wel: Node = b.node.find_child("Welle", true, false)
+			var wl: Node3D = wel.get_parent() if wel else null   # Brunnenmodell (scripts/well.gd)
+			var crank: Vector3 = wl.to_global(Vector3(1.55, 0, 0.35)) if wl else b.pos   # Platz an der Kurbel (Modell-Koordinaten)
+			crank.y = terrain.walk_height(crank.x, crank.z)
+			var hub: Vector3 = wl.to_global(Vector3(1.05, 0, 0)) if wl else b.pos
 			w.q = [
-				{"go": door_of(b)},
-				{"face": b.pos},
-				{"anim": "stoke", "wait": 2.4 * 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)},
-				{"fn": func(): _carry(w, "wasser")},
+				{"go": crank if wl else door_of(b)},
+				{"face": hub if wl else b.pos},
+				{"fn": func(): _well_turn(wl, 0.0, 1.0, dur)},   # Kurbel drehen, Eimer kommt hoch
+				{"anim": "stoke", "wait": dur},
+				{"fn": func(): _carry(w, "wasser"); _well_turn(wl, 1.0, 0.0, 1.6)},   # Eimer ausleeren, wieder hinablassen
 				{"wait": 0.6},
+				{"go": door_of(b)},
 				{"fn": func(): _carry(w, null); economy.put_out(b, "wasser", 2)},
 				{"fn": func(): _next_job(w)},
 			]
@@ -2287,3 +2295,11 @@ func _new_tree_spot(b: Dictionary):
 			continue
 		return terrain.new_tree(x, z)
 	return null
+
+
+# Brunnen: Eimer am Seil hoch- oder hinablassen, Welle und Kurbel drehen sich mit
+func _well_turn(wl, k0: float, k1: float, dur: float) -> void:
+	if wl == null or not is_instance_valid(wl):
+		return
+	var tw := create_tween()
+	tw.tween_method(func(k: float): Well.set_bucket(wl, k, -k * 14.0), k0, k1, maxf(0.2, dur))

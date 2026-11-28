@@ -835,3 +835,5 @@ DESC_UMSCHLAG	Teilt lange Trägerwege: Zunftträger legen hier ab, ein Träger a
 MSG_MASTER_CARRIER	🎖️ Ein Zunftträger ist jetzt Meister – er läuft schneller und trägt 3 Stück!	🎖️ A guild carrier is now a master – he walks faster and carries 3 items!
 HK_RANKS	Zunft	Guild
 HK_RANKS_V	%d Meister · %d Gesellen · %d Lehrlinge	%d masters · %d journeymen · %d apprentices
+UI_HOUSE_NEED_ZIEGEL	⚠️ Keine %s im Lager – baue eine Lehmgrube und eine Töpferei	⚠️ No %s in stock – build a clay pit and a pottery
+UI_HOUSE_NEED_STOCK	⚠️ Keine %s im Lager	⚠️ No %s in stock
