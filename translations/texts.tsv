@@ -909,3 +909,7 @@ TUTM_CH5	🧵 Kapitel 5: Handwerk und Soldaten	🧵 Chapter 5: Crafts and soldie
 TUTM_CH6	🏰 Kapitel 6: Das Herrenhaus	🏰 Chapter 6: The manor
 MENU_TEST	🧪 Testmodus	🧪 Test mode
 MSG_TESTMODE	🧪 Testmodus: alle Gebäude frei, 999 von jeder Ware, kein Nebel, keine Gebietsgrenze, keine Gegner.	🧪 Test mode: all buildings unlocked, 999 of every good, no fog, no borders, no enemies.
+UI_INSTANT	⚡ Sofort bauen	⚡ Instant build
+UI_INSTANT_TIP	Testmodus: neue und laufende Baustellen sind sofort fertig	Test mode: new and running construction sites finish instantly
+MSG_INSTANT_ON	⚡ Sofort bauen ist an – Baustellen sind sofort fertig.	⚡ Instant build is on – sites finish instantly.
+MSG_INSTANT_OFF	⚡ Sofort bauen ist aus – es wird wieder normal gebaut.	⚡ Instant build is off – normal construction again.

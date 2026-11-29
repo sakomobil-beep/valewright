@@ -74,6 +74,23 @@ func setup(l: CanvasLayer) -> void:
 	_bell = _icon_btn(hb, "🔔", func(): open_window("news"))
 	_bell.tooltip_text = tr("UI_NEWS")
 	_icon_btn(hb, "☰", func(): main.gameui.pause_menu()).tooltip_text = tr("UI_MENU_BTN")
+	if String(Session.cfg.get("mode", "")) == "test":
+		# 🧪 Testmodus: eigenes kleines Feld unter der Leiste – Baustellen auf Knopfdruck sofort fertig
+		var tp := PanelContainer.new()
+		_panel_style(tp, 6)
+		tp.position = Vector2(20, 96)
+		layer.add_child(tp)
+		var th := HBoxContainer.new()
+		th.add_theme_constant_override("separation", 8)
+		tp.add_child(th)
+		var tl := Label.new()
+		tl.text = tr("MENU_TEST")
+		tl.add_theme_font_size_override("font_size", 15)
+		tl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
+		th.add_child(tl)
+		_instant_btn = _icon_btn(th, tr("UI_INSTANT"), toggle_instant)
+		_instant_btn.add_theme_font_size_override("font_size", 15)
+		_instant_btn.tooltip_text = tr("UI_INSTANT_TIP")
 	main.economy.message.connect(_log_news)
 	set_speed(1.0)
 	_setup_minimap()
@@ -100,6 +117,12 @@ func _icon_btn(parent: Control, txt: String, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
+
+var _instant_btn: Button
+func toggle_instant() -> void:
+	main.economy.instant_build = not main.economy.instant_build
+	_instant_btn.modulate = Color(1, 0.85, 0.4) if main.economy.instant_build else Color.WHITE
+	main._toast(tr("MSG_INSTANT_ON") if main.economy.instant_build else tr("MSG_INSTANT_OFF"))
 
 func set_speed(v: float) -> void:
 	speed = v

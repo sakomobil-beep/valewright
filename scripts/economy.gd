@@ -583,7 +583,8 @@ func auto_limit(item: String) -> int:
 			if b.build < 1.0 and b.has("site_need") and int(b.get("owner", 0)) == 0:
 				need += maxi(0, int(b.site_need.get(item, 0)) - int(b.get("site_in", {}).get(item, 0)))
 	return base + need
-var test_mode := false   # Testmodus: keine Lagergrenzen (Betriebe pausieren nie wegen vollem Lager)
+var test_mode := false
+var instant_build := false   # Testmodus: Baustellen sofort fertig   # Testmodus: keine Lagergrenzen (Betriebe pausieren nie wegen vollem Lager)
 func limit_of(item: String) -> int:
 	if test_mode:
 		return 999999

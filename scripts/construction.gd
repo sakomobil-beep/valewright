@@ -402,8 +402,24 @@ func _process(dt: float) -> void:
 			_end(b)
 			_sites.erase(b)
 			continue
+		if economy.instant_build and int(b.get("owner", 0)) == 0:
+			_finish_now(b)
+			continue
 		_step(b, dt)
 		_pop(b, dt)
+
+# Testmodus „Sofort bauen“: Baustelle auf der Stelle fertigstellen (eben, alle Teile sichtbar, Arbeiter fangen an)
+func _finish_now(b: Dictionary) -> void:
+	b.site_level = 1.0
+	if b.get("flat"):
+		b.flat.k = 1.0
+		terrain.update_flat(b.flat)
+		b.node.position.y = b.flat.y
+	b.build = 1.0
+	_end(b)
+	_sites.erase(b)
+	b.status = "ST_BUILDING"
+	settlers._on_built(b)
 
 func _step(b: Dictionary, dt: float) -> void:
 	var w = b.site_builder
