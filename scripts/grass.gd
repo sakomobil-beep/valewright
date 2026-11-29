@@ -167,6 +167,7 @@ func _update_pushers() -> void:
 # Das alte Gras bleibt sichtbar, bis das neue fertig ist, dann wird in einem Schritt getauscht.
 # Gebäude mit rundem, gepflastertem Platz (Halbmesser in m): dort wächst kein Gras
 const PLAZA_R := {"markt": 3.8, "denkmal": 3.5}
+var extra_masks: Array = []   # zusätzliche Bodenmasken (siehe ground_mask)
 var extra_blocks: Array = []   # zusätzliche freie Flächen (Vector3 x, z, Halbmaß; negativ = Kreis), z. B. für Lexikon-Bilder
 const BUDGET_US := 7000   # höchstens ca. 7 ms Rechenzeit pro Bild (vorher 4 ms – Gras kam zu spät)
 var _job: Dictionary = {}
@@ -180,6 +181,7 @@ func _scatter() -> void:
 		return
 	# Gebäude in der Nähe (Gras dort aussparen)
 	var blocks: Array = []
+	var masks: Array = []
 	if economy:
 		for b in economy.buildings:
 			var p: Vector3 = b.pos
@@ -190,6 +192,9 @@ func _scatter() -> void:
 					var pc := _plaza_center(b)
 					blocks.append(Vector3(pc.x, pc.y, -PLAZA_R[b.type]))   # runder Platz: ganze Kreisfläche frei (negativ = Kreis)
 				blocks.append(Vector3(p.x, p.z, half))
+				var gm = ground_mask_of(b)
+				if gm:
+					masks.append(gm)   # alles, was vom Modell den Boden berührt (Böden, Plätze, Hof-Zubehör)
 				if is_instance_valid(b.get("node")):
 					var dp: Vector3 = p + Vector3(0, 0, half + 0.7).rotated(Vector3.UP, b.node.rotation.y)
 					blocks.append(Vector3(dp.x, dp.z, 0.6))
@@ -199,12 +204,13 @@ func _scatter() -> void:
 					var pc: Vector3 = Farms.pen_points(p, b.node.rotation.y)[0]
 					blocks.append(Vector3(pc.x, pc.z, 2.6))
 	blocks.append_array(extra_blocks)
+	masks.append_array(extra_masks)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_center.x * 7.0 + _center.y * 13.0)
 	var cs := sqrt(PI * RADIUS * RADIUS / (gn * 1.2))
 	_job = {"cs": cs, "ix0": int(floor((_center.x - RADIUS) / cs)), "ix1": int(ceil((_center.x + RADIUS) / cs)),
 		"iz": int(floor((_center.y - RADIUS) / cs)), "iz1": int(ceil((_center.y + RADIUS) / cs)),
-		"center": _center, "blocks": blocks, "rng": rng, "gn": gn, "fn": gn / 14, "cnmax": gn / 10, "enmax": gn / 40,
+		"center": _center, "blocks": blocks, "masks": masks, "rng": rng, "gn": gn, "fn": gn / 14, "cnmax": gn / 10, "enmax": gn / 40,
 		"g": PackedFloat32Array(), "f": PackedFloat32Array(), "c": PackedFloat32Array(), "e": PackedFloat32Array(),
 		"n": 0, "fi": 0, "cn": 0, "en": 0, "tries": 0}
 	_job.ix = _job.ix0
@@ -230,6 +236,59 @@ func _plaza_center(b: Dictionary) -> Vector2:
 			c = Vector2(bx.get_center().x, bx.get_center().z)
 			b.plaza_c = c
 	return c
+
+# Bodenmaske eines Gebäudes: Rasterzellen (25 cm), die ein Teil des Modells am Boden bedeckt –
+# Böden, Plätze, Podeste, Werkbänke, Stapel. Dort wächst kein Gras durch das Modell.
+const MASK_CELL := 0.25
+func ground_mask_of(b: Dictionary):
+	var n = b.get("node")
+	if not is_instance_valid(n) or not n.is_inside_tree():
+		return null
+	var key := "%d:%d:%.2f" % [n.get_instance_id(), int(b.get("lvl", 0)), float(b.get("build", 1.0))]
+	if b.get("gmask_key", "") == key:
+		return b.gmask
+	if float(b.get("build", 1.0)) < 1.0 and b.has("gmask"):
+		return b.gmask   # während des Baus nicht ständig neu rechnen
+	b.gmask = ground_mask(n)
+	b.gmask_key = key
+	return b.gmask
+
+static func ground_mask(n: Node3D):
+	var boxes: Array = []
+	var base := INF
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var a: AABB = mi.global_transform * mi.get_aabb()
+		boxes.append(a)
+		base = minf(base, a.position.y)
+	if boxes.is_empty():
+		return null
+	var x0 := INF
+	var z0 := INF
+	var x1 := -INF
+	var z1 := -INF
+	var low: Array = []
+	for a in boxes:
+		if a.position.y > base + 0.45 or a.size.x > 30.0 or a.size.z > 30.0:
+			continue   # schwebende Teile (Dach, Schilder) und Riesenflächen nicht
+		var g := 0.08
+		low.append(Rect2(a.position.x - g, a.position.z - g, a.size.x + g * 2.0, a.size.z + g * 2.0))
+		x0 = minf(x0, a.position.x - g)
+		z0 = minf(z0, a.position.z - g)
+		x1 = maxf(x1, a.end.x + g)
+		z1 = maxf(z1, a.end.z + g)
+	if low.is_empty():
+		return null
+	var w := int(ceil((x1 - x0) / MASK_CELL))
+	var h := int(ceil((z1 - z0) / MASK_CELL))
+	var bits := PackedByteArray()
+	bits.resize(w * h)
+	for r: Rect2 in low:
+		for cz in range(int((r.position.y - z0) / MASK_CELL), mini(h, int(ceil((r.end.y - z0) / MASK_CELL)))):
+			for cx in range(int((r.position.x - x0) / MASK_CELL), mini(w, int(ceil((r.end.x - x0) / MASK_CELL)))):
+				bits[cz * w + cx] = 1
+	return {"x0": x0, "z0": z0, "w": w, "h": h, "bits": bits}
 
 static func _put(buf: PackedFloat32Array, t: Transform3D, col: Color) -> void:
 	var b := t.basis
@@ -277,6 +336,14 @@ func _scatter_step() -> void:
 			elif absf(bl.x - x) < bl.z and absf(bl.y - z) < bl.z:
 				bad = true
 				break
+		if not bad:
+			for mk in J.masks:
+				if x >= mk.x0 and z >= mk.z0:
+					var cx := int((x - mk.x0) / MASK_CELL)
+					var cz := int((z - mk.z0) / MASK_CELL)
+					if cx < mk.w and cz < mk.h and mk.bits[cz * mk.w + cx] == 1:
+						bad = true
+						break
 		if bad:
 			continue
 		var y: float = terrain.fast_height(x, z)

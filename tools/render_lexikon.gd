@@ -98,6 +98,8 @@ func _show():
 	var job: Array = JOBS[i]
 	_plain(job[0] == "w")
 	if job[0] == "w":
+		m.get_node("Gras").extra_blocks = []
+		m.get_node("Gras").extra_masks = []
 		_size(480, 640)
 		var n: Node3D = load("res://models/w_%s.glb" % job[1]).instantiate()
 		Figure.dress(n, 7)
@@ -108,11 +110,20 @@ func _show():
 	var ty: String = "wohnhaus" if job[1].begins_with("wohnhaus") else job[1]
 	var n: Node3D = m.builder.model(ty, job[2])
 	holder.add_child(n)
+	# Gras genau wie im Spiel aussparen: Grundfläche, Trampelfleck, runde Plätze und Bodenmaske des Modells
 	var G = m.get_node("Gras")
-	var want: Array = [Vector3(spot.x, spot.z, -G.PLAZA_R[ty])] if G.PLAZA_R.has(ty) else []
-	if want != G.extra_blocks:
-		G.extra_blocks = want   # runde Plätze ohne Gras – wie im Spiel
-		G._nb = -1
+	var half: float = float(m.economy.data.types[ty].get("r", 2)) * 1.5 * 0.75
+	var want: Array = [Vector3(spot.x, spot.z, half), Vector3(spot.x, spot.z + half + 0.7, 0.6)]
+	if G.PLAZA_R.has(ty):
+		want.append(Vector3(spot.x, spot.z, -G.PLAZA_R[ty]))
+	G.extra_blocks = want
+	var gm = G.ground_mask(holder)
+	G.extra_masks = [gm] if gm else []
+	G._center = Vector2(spot.x, spot.z)
+	G._scatter()   # sofort komplett neu streuen (statt verteilt über viele Bilder)
+	if not G._job.is_empty():
+		G._job.first = true
+		G._scatter_step()
 	if Workshops.has(ty):
 		var ws = Workshops.new()
 		holder.add_child(ws)

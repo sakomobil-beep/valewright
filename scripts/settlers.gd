@@ -1597,10 +1597,10 @@ func _animate(w: Dictionary, dt: float) -> void:
 				# Zeitung mit beiden Händen in Brusthöhe, Kopf folgt den Zeilen, ab und zu umblättern / aufschauen
 				var cyc := fmod(t + float(w.get("ph", 0.0)) * 3.0, 16.0)
 				var look_up := cyc > 13.5
-				P.alx = -1.25 if not look_up else -0.8
-				P.arx = -1.25 if not look_up else -0.8
-				P.alz = -0.38
-				P.arz = 0.38
+				P.alx = -1.45 if not look_up else -0.9
+				P.arx = -1.45 if not look_up else -0.9
+				P.alz = -0.26
+				P.arz = 0.26
 				P.tx = 0.08
 				P.hx = 0.42 if not look_up else 0.05
 				P.hy = sin(t * 0.9) * 0.16 if not look_up else sin(t * 0.6) * 0.5
@@ -2482,7 +2482,7 @@ func _idle_props(w: Dictionary, act: String) -> void:
 			sheet.mesh = bm
 			sheet.material_override = paper
 			sheet.position = Vector3(side * 0.125, 0, 0)
-			sheet.rotation.y = -side * 0.18   # leichter Knick in der Mitte
+			sheet.rotation.y = side * 0.18   # leichter Knick: die Außenkanten kommen zum Leser hin (wie beim echten Lesen)
 			pg.add_child(sheet)
 			# Titelbalken + Textzeilen auf der Leserseite (zum Siedler hin)
 			var tb := MeshInstance3D.new()
@@ -2492,9 +2492,37 @@ func _idle_props(w: Dictionary, act: String) -> void:
 			tb.material_override = head_m
 			tb.position = Vector3(0, 0.12, -0.004)
 			sheet.add_child(tb)
-			var tb2 := tb.duplicate()
-			tb2.position.z = 0.004
-			sheet.add_child(tb2)
+			# Außenseite = Titelseite: großer Zeitungskopf, Bild und Spalten (so sieht man von vorn, dass er sie richtig hält)
+			var mast := MeshInstance3D.new()
+			var mm := BoxMesh.new()
+			mm.size = Vector3(0.21, 0.045, 0.002)
+			mast.mesh = mm
+			mast.material_override = head_m
+			mast.position = Vector3(0, 0.125, 0.004)
+			sheet.add_child(mast)
+			var pic := MeshInstance3D.new()
+			var pm2 := BoxMesh.new()
+			pm2.size = Vector3(0.1, 0.08, 0.002)
+			pic.mesh = pm2
+			pic.material_override = ink
+			pic.position = Vector3(-side * 0.045, 0.045, 0.004)
+			sheet.add_child(pic)
+			for i in 4:
+				var cl := MeshInstance3D.new()
+				var cm2 := BoxMesh.new()
+				cm2.size = Vector3(0.08, 0.008, 0.002)
+				cl.mesh = cm2
+				cl.material_override = ink
+				cl.position = Vector3(side * 0.055, 0.075 - i * 0.022, 0.004)
+				sheet.add_child(cl)
+			for i in 3:
+				var bl := MeshInstance3D.new()
+				var bm2 := BoxMesh.new()
+				bm2.size = Vector3(0.19, 0.008, 0.002)
+				bl.mesh = bm2
+				bl.material_override = ink
+				bl.position = Vector3(0, -0.03 - i * 0.03, 0.004)
+				sheet.add_child(bl)
 			for i in 8:
 				var ln := MeshInstance3D.new()
 				var lmesh := BoxMesh.new()
@@ -2503,9 +2531,6 @@ func _idle_props(w: Dictionary, act: String) -> void:
 				ln.material_override = ink
 				ln.position = Vector3(-0.005 if i % 3 else -0.03, 0.08 - i * 0.03, -0.004)
 				sheet.add_child(ln)
-				var ln2 := ln.duplicate()
-				ln2.position.z = 0.004
-				sheet.add_child(ln2)
 		n.add_child(z)
 	elif act == "sit_pipe" and n.get_node_or_null("Pfeife") == null:
 		var pf := Node3D.new()
