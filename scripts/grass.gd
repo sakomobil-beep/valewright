@@ -192,9 +192,13 @@ func _scatter() -> void:
 					blocks.append(Vector3(pc.x, pc.z, 2.6))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_center.x * 7.0 + _center.y * 13.0)
-	_job = {"center": _center, "blocks": blocks, "rng": rng, "gn": gn, "fn": gn / 14, "cnmax": gn / 10, "enmax": gn / 40,
+	var cs := sqrt(PI * RADIUS * RADIUS / (gn * 1.2))
+	_job = {"cs": cs, "ix0": int(floor((_center.x - RADIUS) / cs)), "ix1": int(ceil((_center.x + RADIUS) / cs)),
+		"iz": int(floor((_center.y - RADIUS) / cs)), "iz1": int(ceil((_center.y + RADIUS) / cs)),
+		"center": _center, "blocks": blocks, "rng": rng, "gn": gn, "fn": gn / 14, "cnmax": gn / 10, "enmax": gn / 40,
 		"g": PackedFloat32Array(), "f": PackedFloat32Array(), "c": PackedFloat32Array(), "e": PackedFloat32Array(),
 		"n": 0, "fi": 0, "cn": 0, "en": 0, "tries": 0}
+	_job.ix = _job.ix0
 	if _grass.multimesh.instance_count == 0:
 		_job.first = true   # allererstes Gras beim Start sofort komplett streuen
 
@@ -213,14 +217,27 @@ func _scatter_step() -> void:
 	var fn: int = J.fn
 	var t0 := Time.get_ticks_usec()
 	var fcols := [Color(1, 1, 1), Color(0.96, 0.82, 0.25), Color(0.69, 0.49, 0.85), Color(0.9, 0.3, 0.24), Color(0.5, 0.7, 0.94)]
-	while (J.n < gn or J.fi < fn) and J.tries < gn * 2:
+	# Weltfestes Raster: jeder Halm hat seinen festen Platz auf der Karte (Zufall aus der Zellen-Koordinate),
+	# damit beim Nachstreuen nichts umspringt – nur am Rand kommt neues Gras dazu.
+	var cs: float = J.cs
+	while J.iz <= J.iz1:   # keine Mengen-Obergrenze: sonst hinge die Verteilung von der Scan-Reihenfolge ab
+		if J.ix > J.ix1:
+			J.ix = J.ix0
+			J.iz += 1
+			continue
+		var ix: int = J.ix
+		var iz: int = J.iz
+		J.ix += 1
 		J.tries += 1
 		if J.tries % 256 == 0 and not J.get("first", false) and Time.get_ticks_usec() - t0 > BUDGET_US:
 			return   # weiter im nächsten Bild
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * RADIUS
-		var x := c.x + cos(a) * r
-		var z := c.y + sin(a) * r
+		rng.seed = hash(Vector2i(ix, iz))
+		var x := (ix + rng.randf()) * cs
+		var z := (iz + rng.randf()) * cs
+		var r := Vector2(x, z).distance_to(c)
+		if r > RADIUS:
+			continue
+		var edge := clampf((RADIUS - r) / 6.0, 0.15, 1.0)   # zum Rand hin kleiner → kein hartes Aufploppen
 		if not terrain.grass_ok(x, z):
 			continue
 		var bad := false
@@ -233,21 +250,21 @@ func _scatter_step() -> void:
 		var y: float = terrain.fast_height(x, z)
 		var forest: bool = terrain.noise.get_noise_2d(x * 3.0 + 50.0, z * 3.0 - 20.0) > terrain.forest_k - 0.02
 		var rr := rng.randf()
-		if forest and J.en < J.enmax and rr < 0.035:
+		if forest and rr < 0.035:
 			var fs := rng.randf_range(0.8, 1.4)
 			_put(J.e, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * fs), Vector3(x, y - 0.02, z)), Color.from_hsv(0.28 + rng.randf() * 0.04, 0.55, 0.58 + rng.randf() * 0.1).srgb_to_linear())
 			J.en += 1
 			continue
-		if not forest and J.cn < J.cnmax and rr < 0.07:
+		if not forest and rr < 0.07:
 			_put(J.c, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3)), Vector3(x, y - 0.01, z)), Color.from_hsv(0.29, 0.5, 0.6 + rng.randf() * 0.12).srgb_to_linear())
 			J.cn += 1
 			continue
-		if J.fi < fn and rng.randf() < 0.08:
+		if rng.randf() < 0.08:
 			var fc: Color = fcols[rng.randi() % fcols.size()]
 			_put(J.f, Transform3D(Basis.IDENTITY, Vector3(x, y, z)), fc.srgb_to_linear())
 			J.fi += 1
-		elif J.n < gn:
-			var sc := rng.randf_range(0.7, 1.35)
+		else:
+			var sc := rng.randf_range(0.7, 1.35) * edge
 			var tall := 1.0
 			for bl in blocks:   # direkt am Gebäude kurz (sticht nicht durch Wände), nach außen normal hoch
 				var dd: float = maxf(absf(bl.x - x), absf(bl.y - z)) - bl.z
