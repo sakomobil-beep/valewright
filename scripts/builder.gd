@@ -820,6 +820,8 @@ func model(t: String, lvl := 0) -> Node3D:
 	if t in ["flachsbauer", "winzer", "imker"]:
 		# großes Feld/Weinberg aus dem Modell raus – gearbeitet wird im kleinen Beet bzw. an 4 Rebstöcken (workshops.gd)
 		_strip_garden(n, 1.9)
+	if t == "flachsbauer":
+		_strip_side(n, -1.5)   # Flachsbündel an der Hauswand links weg
 	if t == "hopfenbauer":
 		# großer Hopfengarten aus dem Modell raus – der Hopfenbauer arbeitet an seinen 3–4 Stangen (workshops.gd)
 		for g in n.find_children("Node7", "", true, false):
@@ -836,6 +838,17 @@ func _strip_garden(n: Node3D, zmin: float) -> void:
 		var e: Array = todo.pop_back()
 		for c in e[0].get_children():
 			if c is Node3D and c.position.z > zmin and c != n:
+				c.get_parent().remove_child(c)
+				c.free()
+			elif c is Node3D and e[1] < 3:
+				todo.append([c, e[1] + 1])
+
+func _strip_side(n: Node3D, xmax: float) -> void:
+	var todo: Array = [[n, 0]]
+	while not todo.is_empty():
+		var e: Array = todo.pop_back()
+		for c in e[0].get_children():
+			if c is Node3D and c.position.x < xmax and c != n:
 				c.get_parent().remove_child(c)
 				c.free()
 			elif c is Node3D and e[1] < 3:
@@ -973,6 +986,8 @@ func can_place(p: Vector3) -> bool:
 		return false
 	if placing == "fischer" and not _water_near(p, 10.0):
 		return false
+	if placing == "winzer" and not slope_near(p):
+		return false   # Weinberg nur am Berghang
 	if Vector2(p.x, p.z).length() < 9.5:
 		return false   # Haupthaus
 	if placing in Farms.TYPES and ghost:
@@ -1002,6 +1017,18 @@ func _no_overlap(p: Vector3, r: float) -> bool:
 			if Vector2(c.x - p.x, c.z - p.z).length() < r + Farms.PEN_R:
 				return false
 	return true
+
+# Winzer: die Rebzeilen rechts hinten neben dem Haus müssen im Berghang liegen (Haus mit Mausrad/Q/E drehen)
+func slope_near(p: Vector3) -> bool:
+	if terrain.mountain(p.x, p.z) > 4.5:
+		return false
+	var rot: float = ghost.rotation.y if ghost else 0.0
+	var up := 0
+	for lp in [Vector3(2.6, 0, -0.5), Vector3(3.4, 0, -1.5), Vector3(2.2, 0, -1.9), Vector3(3.0, 0, -2.9)]:
+		var q: Vector3 = p + (lp * SCALE).rotated(Vector3.UP, rot)
+		if terrain.height(q.x, q.z) - p.y > 0.35 and terrain.mountain(q.x, q.z) > 0.3:
+			up += 1
+	return up >= 3
 
 func _water_near(p: Vector3, r: float) -> bool:
 	for a in 12:

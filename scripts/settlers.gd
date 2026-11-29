@@ -57,6 +57,44 @@ func door_of(b: Dictionary) -> Vector3:
 	p.y = terrain.height(p.x, p.z)
 	return p
 
+# Abholplatz für die fertige Ware: ein freier Fleck neben der Tür, der weder das Gebäude
+# noch Hof-Zubehör, Beete, Stangen oder den Schemel berührt (einmal je Gebäude gesucht)
+const PICK_CAND := [Vector2(2.2, 0.0), Vector2(2.2, 0.9), Vector2(1.6, 1.3), Vector2(2.9, 0.6), Vector2(0.0, 1.6),
+	Vector2(-2.6, 1.2), Vector2(3.4, -0.6), Vector2(-3.0, 0.0), Vector2(2.6, 2.0), Vector2(0.9, 2.2)]
+func pickup_of(b: Dictionary) -> Vector3:
+	var rot: float = b.node.rotation.y
+	var d := door_of(b)
+	if not b.has("pick_off") or (b.has("ws") and not b.get("pick_ws", false)):
+		var boxes: Array = []
+		var inv: Transform3D = b.node.global_transform.affine_inverse()
+		var sc: float = maxf(0.001, b.node.scale.x)
+		for mi in b.node.find_children("*", "MeshInstance3D", true, false):
+			if not mi.is_visible_in_tree():
+				continue
+			var a: AABB = inv * mi.global_transform * mi.get_aabb()
+			if a.position.y * sc > 1.6:
+				continue   # Dachüberstände u. Ä. stören am Boden nicht
+			boxes.append(Rect2(a.position.x * sc, a.position.z * sc, a.size.x * sc, a.size.z * sc).grow(0.15))
+		var best := Vector2(2.2, 0.0)
+		for c in PICK_CAND:
+			var lp: Vector2 = Vector2(0, 3.4) + c   # relativ zur Gebäudemitte (Tür bei z 3.4)
+			var foot := Rect2(lp.x - 0.65, lp.y - 0.55, 1.3, 1.1)
+			var ok := true
+			for r in boxes:
+				if r.intersects(foot):
+					ok = false
+					break
+			if ok and c.x < -1.0:
+				ok = c.x < -1.7 - 0.95 * 2.0 - 0.8   # links stehen die Schemel
+			if ok:
+				best = c
+				break
+		b.pick_off = best
+		b.pick_ws = b.has("ws")
+	var p: Vector3 = d + Vector3(b.pick_off.x, 0, b.pick_off.y).rotated(Vector3.UP, rot)
+	p.y = terrain.height(p.x, p.z)
+	return p
+
 func _ready() -> void:
 	_build_grid()
 	for i in 2:
@@ -1236,7 +1274,8 @@ func _start_carry(w: Dictionary, job: Dictionary) -> void:
 	if job.has("from"):
 		var f: Dictionary = job.from
 		f.out_res[item] = int(f.out_res.get(item, 0)) + n
-		q.append({"go": door_of(f)})
+		var at_pick: bool = not f.type in ["lager", "umschlag", "saegewerk", "muehle"] and f.has("node") and is_instance_valid(f.node) and f.node.get_parent() != null
+		q.append({"go": (pickup_of(f) + Vector3(0, 0, 0.9).rotated(Vector3.UP, f.node.rotation.y)) if at_pick else door_of(f)})   # Träger holt die Ware am Abholplatz
 		q.append({"wait": 0.4})
 		q.append({"fn": func():
 			f.out_res[item] = int(f.out_res.get(item, 0)) - n
@@ -2071,10 +2110,7 @@ func _update_piles() -> void:
 					holder.rotation.y = i * 0.4
 				pile.add_child(holder)
 			b.pile = pile
-		var d := door_of(b)
-		var side: Vector3 = Vector3(2.2, 0, 0).rotated(Vector3.UP, b.node.rotation.y)
-		var p := d + side
-		p.y = terrain.height(p.x, p.z)
+		var p := pickup_of(b)
 		pile.position = p
 		pile.rotation.y = b.node.rotation.y
 		pile.visible = true
@@ -2160,7 +2196,7 @@ func _seq_next(w: Dictionary) -> void:
 			pts.append(_local(b, st0.via))
 		pts.append(_local(b, st0.p))
 	if economy.sync_out(b.type) and not (b.type in ["saegewerk", "muehle"]):
-		pts.append(door_of(b) + Vector3(2.2, 0, 0).rotated(Vector3.UP, b.node.rotation.y))
+		pts.append(pickup_of(b))
 	var walk_len := 0.0
 	for pi in range(1, pts.size()):
 		walk_len += Vector2(pts[pi].x - pts[pi - 1].x, pts[pi].z - pts[pi - 1].z).length()
@@ -2190,12 +2226,11 @@ func _seq_next(w: Dictionary) -> void:
 		q.append({"anim": anim, "wait": dur})
 		if si == ci and economy.sync_out(b.type) and not own_pile and out != null:
 			# fertige Ware selbst zum Abholplatz vor dem Haus tragen und dort ablegen – erst dann zählt sie
-			var side: Vector3 = Vector3(2.2, 0, 0).rotated(Vector3.UP, b.node.rotation.y)
-			var fwd: Vector3 = Vector3(0, 0, 0.7).rotated(Vector3.UP, b.node.rotation.y)
-			var pp: Vector3 = door_of(b) + side
+			var fwd: Vector3 = Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)
+			var pp: Vector3 = pickup_of(b)
 			var o = out
 			q.append({"fn": func(): _carry(w, o)})
-			q.append({"walk": pp + fwd - side.normalized() * 0.5})
+			q.append({"walk": pp + fwd})
 			q.append({"face": pp})
 			q.append({"fn": func(): _carry(w, null); economy.finish_cycle(b)})
 			q.append({"anim": "push", "wait": 0.5})
