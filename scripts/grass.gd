@@ -129,6 +129,8 @@ func _process(_dt: float) -> void:
 	if economy:
 		for b in economy.buildings:
 			nb += b.get("plots", []).size() * 1000
+			if b.has("ws"):
+				nb += 100000   # fertig gebaut: Werkstatt-Beete/Zubehör sind dazugekommen → Gras neu aussparen
 	if c.distance_to(_center) > 6.0 or nb != _nb:   # früher nachstreuen, damit das neue Gras fertig ist, bevor man den Rand sieht
 		_center = c
 		_nb = nb
@@ -244,7 +246,7 @@ func ground_mask_of(b: Dictionary):
 	var n = b.get("node")
 	if not is_instance_valid(n) or not n.is_inside_tree():
 		return null
-	var key := "%d:%d:%.2f" % [n.get_instance_id(), int(b.get("lvl", 0)), float(b.get("build", 1.0))]
+	var key := "%d:%d:%.2f:%s" % [n.get_instance_id(), int(b.get("lvl", 0)), float(b.get("build", 1.0)), str(b.has("ws"))]   # Werkstatt-Zubehör (Beete) kommt erst nach dem Bau dazu
 	if b.get("gmask_key", "") == key:
 		return b.gmask
 	if float(b.get("build", 1.0)) < 1.0 and b.has("gmask"):

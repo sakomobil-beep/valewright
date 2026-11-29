@@ -160,3 +160,43 @@ static func dress(root: Node3D, look := -1) -> void:
 	old.get_parent().remove_child(old)
 	old.free()
 	w.name = "worker"
+
+# Imker: heller Schutzanzug mit Handschuhen und Stiefeln, Hut mit breiter Krempe und Schleier
+static func beekeeper(root: Node3D, head: Node3D) -> void:
+	if root == null or root.has_meta("imker"):
+		return
+	root.set_meta("imker", true)
+	var suit := _mat(Color(0.93, 0.9, 0.82), 0.95)
+	var boot := _mat(Color(0.85, 0.82, 0.74), 0.9)
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		if head and head.is_ancestor_of(mi):
+			continue
+		var y: float = (mi.global_transform.origin - root.global_transform.origin).y / maxf(0.001, root.scale.y)
+		mi.material_override = boot if y < 0.12 else suit
+	if head == null:
+		return
+	var bx := AABB()
+	var first := true
+	var inv := head.global_transform.affine_inverse()
+	for mi in head.find_children("*", "MeshInstance3D", true, false):
+		var a: AABB = inv * mi.global_transform * mi.get_aabb()
+		bx = a if first else bx.merge(a)
+		first = false
+		if mi.name.to_lower().contains("hut") or mi.name.to_lower().contains("hat"):
+			mi.visible = false
+	var c := bx.get_center() if not first else Vector3(0, HEAD_R, 0)
+	var top := (bx.end.y if not first else HEAD_R * 2.0)
+	var hat := Node3D.new()
+	hat.name = "Imkerhut"
+	head.add_child(hat)
+	var straw := _mat(Color(0.9, 0.84, 0.62), 0.9)
+	_part(hat, _cyl(HEAD_R * 2.0, HEAD_R * 2.0, 0.02), Vector3(c.x, top - 0.03, c.z), straw)          # Krempe
+	_part(hat, _cyl(HEAD_R * 0.95, HEAD_R * 1.1, 0.1), Vector3(c.x, top + 0.02, c.z), straw)         # Kopf
+	var veil := StandardMaterial3D.new()
+	veil.albedo_color = Color(0.95, 0.95, 0.95, 0.35)
+	veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	veil.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var vm := _cyl(HEAD_R * 1.9, HEAD_R * 1.25, (top - 0.04) - (bx.position.y - 0.05))
+	vm.cap_top = false
+	vm.cap_bottom = false
+	_part(hat, vm, Vector3(c.x, ((top - 0.04) + (bx.position.y - 0.05)) * 0.5, c.z), veil)         # Schleier

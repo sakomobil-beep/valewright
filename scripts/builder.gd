@@ -817,8 +817,29 @@ func model(t: String, lvl := 0) -> Node3D:
 	n.scale = Vector3.ONE * SCALE
 	if t == "saegewerk":
 		_sawmill_layout(n)
+	if t in ["flachsbauer", "winzer", "imker"]:
+		# großes Feld/Weinberg aus dem Modell raus – gearbeitet wird im kleinen Beet bzw. an 4 Rebstöcken (workshops.gd)
+		_strip_garden(n, 1.9)
+	if t == "hopfenbauer":
+		# großer Hopfengarten aus dem Modell raus – der Hopfenbauer arbeitet an seinen 3–4 Stangen (workshops.gd)
+		for g in n.find_children("Node7", "", true, false):
+			if g.find_children("*", "MeshInstance3D", true, false).size() > 40:
+				g.get_parent().remove_child(g)
+				g.free()
 	_shadows(n)
 	return n
+
+# Teile vor dem Haus (lokal z > zmin, bis 3 Ebenen tief) entfernen – dort liegt im Modell das große Feld
+func _strip_garden(n: Node3D, zmin: float) -> void:
+	var todo: Array = [[n, 0]]
+	while not todo.is_empty():
+		var e: Array = todo.pop_back()
+		for c in e[0].get_children():
+			if c is Node3D and c.position.z > zmin and c != n:
+				c.get_parent().remove_child(c)
+				c.free()
+			elif c is Node3D and e[1] < 3:
+				todo.append([c, e[1] + 1])
 
 # Sägewerk: Sägebank stand direkt vor der Tür – jetzt seitlich links am Haus (längs),
 # Stammstapel dahinter. So bleibt der Weg zur Tür frei, der Säger arbeitet neben dem Haus.

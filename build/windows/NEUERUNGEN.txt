@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• 29.11.2026 20:05 – Alpha 0.0.0.4.56: Rehe und Vögel detailgetreu; Hopfenbauer nur noch mit 4 Stangen (säen, wachsen, ernten, ablegen); Flachsbauer mit kleinem Beet (grün → blau blühend → goldgelb reif mit Kapseln, raufen, bündeln); Winzer mit 4 Rebstöcken am Hang (Trauben reifen von grün zu dunkelblau, Lese, Bütte); Imker mit drei bunten Bienenbeuten, Smoker, Schleuder und Schutzanzug mit Schleierhut.
 • 29.11.2026 19:45 – Alpha 0.0.0.4.55: Testmodus: Knopf „⚡ Sofort bauen“ – neue und laufende Baustellen sind auf der Stelle fertig, die Arbeiter legen sofort los.
 • 29.11.2026 19:30 – Alpha 0.0.0.4.54: 🧪 Testmodus im Hauptmenü (kleine Karte mit Berg, See und Fluss, alles frei, 999 Waren, kein Nebel, keine Gebietsgrenze, keine Gegner); alle Menüfenster passen jetzt auf jeden Bildschirm – „Über das Spiel“ scrollt, der Zurück-Knopf bleibt sichtbar.
 • 29.11.2026 18:35 – Alpha 0.0.0.4.53: Betriebe mit zwei Arbeitern: jeder hat seinen eigenen Schemel – vorher saßen beide übereinander auf einem (daher Zeitung und „z z“ gleichzeitig).

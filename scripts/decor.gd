@@ -1,17 +1,13 @@
 extends Node3D
 ## Sichtbares Leben an den Gebäuden (Etappe 4):
-## Felder wachsen beim Bauernhof, Flachs-, Hopfen- und Weinbauern; Tiere laufen bei den Zuchten.
+## Felder wachsen beim Bauernhof (Hopfen, Flachs und Wein nur im kleinen Beet bzw. an den Stöcken am Haus); Tiere laufen bei den Zuchten.
 
 const FIELDS := {
-	"flachsbauer": Color(0.45, 0.6, 0.85),   # blühender Flachs
-	"hopfenbauer": Color(0.35, 0.62, 0.25),  # Hopfen
-	"winzer": Color(0.45, 0.2, 0.45),        # Trauben
 }
 const ANIMALS := {
 	"schweinezucht": {"col": Color(0.94, 0.66, 0.66), "size": Vector3(0.55, 0.35, 0.3), "n": 4},
 	"kuhstall": {"col": Color(0.95, 0.95, 0.92), "size": Vector3(0.9, 0.55, 0.4), "n": 3, "spots": true},
 	"schaefer": {"col": Color(0.93, 0.92, 0.86), "size": Vector3(0.55, 0.42, 0.4), "n": 5},
-	"imker": {"col": Color(0.85, 0.65, 0.2), "size": Vector3(0.4, 0.5, 0.4), "n": 3, "hive": true},
 }
 
 var terrain: Node3D

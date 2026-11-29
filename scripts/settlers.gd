@@ -341,6 +341,8 @@ func _on_built(b: Dictionary) -> void:
 		w.role = b.type   # sonst hält ihn die Trägerverwaltung für einen freien Träger
 		w.home = b
 		b.worker = w
+		if b.type == "imker":
+			Figure.beekeeper(w.node, w.get("head"))   # Schutzanzug, Hut und Schleier
 		People.ensure(b)
 		w.q = [{"go": door_of(b)}, {"fn": func(): _next_job(w)}]
 

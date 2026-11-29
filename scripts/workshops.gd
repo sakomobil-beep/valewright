@@ -115,20 +115,25 @@ const STEPS := {
 		{"id": "rim", "p": [1.8, 1.5], "l": [1.8, 0.75], "a": "hammer", "t": 0.16},
 		{"id": "mount", "p": [2.1, 0.5], "l": [2.3, -0.2], "a": "push", "t": 0.16}],
 	"imker": [
-		{"id": "open", "p": [0.9, 2.6], "l": [1.5, 2.6], "a": "carve", "t": 0.2},
-		{"id": "extract", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.26},
-		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.14},
-		{"id": "dip", "p": [2.9, 0.4], "l": [2.9, -0.15], "a": "push", "t": 0.16}],
+		{"id": "smoke", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "push", "t": 0.14},
+		{"id": "open", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "carve", "t": 0.26},
+		{"id": "extract", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
+		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.18}],
 	"winzer": [
-		{"id": "tend", "p": [2.7, 1.8], "l": [2.7, 2.3], "a": "dig", "t": 0.36},
-		{"id": "harvest", "p": [2.7, 3.5], "l": [2.7, 3.0], "a": "reap", "t": 0.34}],
+		{"id": "tend", "p": [2.15, 2.15], "l": [2.15, 2.75], "a": "dig", "t": 0.26},
+		{"id": "tend2", "p": [3.25, 2.15], "l": [3.25, 2.75], "a": "dig", "t": 0.2},
+		{"id": "harvest", "p": [2.7, 2.15], "l": [2.7, 2.75], "a": "reap", "t": 0.34},
+		{"id": "put", "hw": "trauben", "p": [1.35, 2.05], "l": [1.35, 2.5], "a": "push", "t": 0.14}],
 	"hopfenbauer": [
-		{"id": "tend", "p": [2.3, 2.0], "l": [2.6, 2.5], "a": "dig", "t": 0.34},
-		{"id": "harvest", "p": [2.9, 2.95], "l": [3.2, 3.4], "a": "reap", "t": 0.36}],
+		{"id": "sow", "p": [2.3, 2.95], "l": [2.9, 2.95], "a": "sow", "t": 0.2},
+		{"id": "tend", "p": [3.75, 2.95], "l": [2.9, 2.95], "a": "dig", "t": 0.3},
+		{"id": "harvest", "p": [2.3, 2.95], "l": [2.9, 2.95], "a": "reap", "t": 0.32},
+		{"id": "put", "hw": "hopfen", "p": [1.8, 2.45], "l": [1.8, 3.0], "a": "push", "t": 0.14}],
 	"flachsbauer": [
-		{"id": "sow", "p": [1.6, 1.9], "l": [2.6, 1.9], "a": "sow", "t": 0.2},
-		{"id": "tend", "p": [1.6, 2.6], "l": [2.4, 2.6], "a": "dig", "t": 0.24},
-		{"id": "pull", "p": [3.2, 2.3], "l": [2.4, 2.3], "a": "reap", "t": 0.26}],
+		{"id": "sow", "p": [1.5, 2.3], "l": [2.4, 2.3], "a": "sow", "t": 0.18},
+		{"id": "tend", "p": [2.4, 1.45], "l": [2.4, 2.3], "a": "dig", "t": 0.3},
+		{"id": "pull", "p": [3.3, 2.3], "l": [2.4, 2.3], "a": "reap", "t": 0.26},
+		{"id": "bundle", "hw": "flachs", "p": [3.4, 1.45], "l": [3.5, 1.85], "a": "push", "t": 0.14}],
 	"lehmgrube": [
 		{"id": "dig", "p": [1.3, 1.85], "l": [1.3, 3.0], "a": "shovel", "t": 0.4},
 		{"id": "knead", "hw": "lehm", "p": [2.75, 1.55], "l": [2.9, 1.05], "a": "push", "t": 0.2},
@@ -1650,12 +1655,40 @@ func _a_wagner(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: 
 # IMKER: Beute öffnen, Waben schleudern, Honig abfüllen, Kerzen ziehen
 # =====================================================================
 func _b_imker(r: Node3D, P: Dictionary) -> void:
-	P.bees = fx(r, "bees", Vector3(1.6, 0.9, 3.1))
-	P.lid = pivot(r, Vector3(1.5, 0.95, 2.6))
-	box(P.lid, Vector3(0.5, 0.05, 0.5), Vector3(0, 0, 0), _mat(Color(0.6, 0.45, 0.25)))
-	P.frame = pivot(r, Vector3(1.5, 0.7, 2.6))
-	box(P.frame, Vector3(0.36, 0.26, 0.02), Vector3(0, 0, 0), _mat(Color(0.95, 0.72, 0.2), 0.3, 0.1, 0.3))
-	box(P.frame, Vector3(0.4, 0.03, 0.03), Vector3(0, 0.14, 0), _mat(WOOD))
+	# drei bunte Magazin-Beuten auf Füßen (gelb, hellblau, rot) mit Satteldach, Zargen und Flugbrett;
+	# die mittlere wird geöffnet, die Wabe herausgehoben und in der Honigschleuder geschleudert
+	var cols := [Color(0.93, 0.8, 0.25), Color(0.55, 0.72, 0.8), Color(0.82, 0.25, 0.2)]
+	var roofs := [Color(0.95, 0.85, 0.35), Color(0.25, 0.5, 0.75), Color(0.75, 0.2, 0.18)]
+	P.hives = []
+	for i in 3:
+		var hv := pivot(r, Vector3(0.15 + i * 0.85, 0.0, 2.8), Vector3(0, (i - 1) * 0.12, 0))
+		var m := _mat(cols[i])
+		var dk := _mat(Color(cols[i]).darkened(0.25))
+		for q in [[-0.2, -0.17], [0.2, -0.17], [-0.2, 0.17], [0.2, 0.17]]:
+			box(hv, Vector3(0.05, 0.3, 0.05), Vector3(q[0], 0.15, q[1]), dk)
+		box(hv, Vector3(0.5, 0.04, 0.44), Vector3(0, 0.31, 0), dk)                   # Boden
+		box(hv, Vector3(0.36, 0.025, 0.14), Vector3(0, 0.3, -0.29), dk, Vector3(-0.35, 0, 0))   # Flugbrett
+		box(hv, Vector3(0.46, 0.24, 0.4), Vector3(0, 0.45, 0), m)                    # Brutraum
+		box(hv, Vector3(0.2, 0.025, 0.01), Vector3(0, 0.35, -0.205), _mat(Color(0.08, 0.06, 0.05)))   # Flugloch
+		box(hv, Vector3(0.48, 0.02, 0.42), Vector3(0, 0.575, 0), dk)                 # Zargenkante
+		box(hv, Vector3(0.46, 0.22, 0.4), Vector3(0, 0.695, 0), m)                   # Honigraum
+		var lid := pivot(hv, Vector3(0, 0.81, 0.2))
+		var rm := _mat(roofs[i])
+		box(lid, Vector3(0.52, 0.03, 0.46), Vector3(0, 0.0, -0.2), dk)
+		for sx in [-1, 1]:
+			box(lid, Vector3(0.3, 0.025, 0.5), Vector3(sx * 0.12, 0.07, -0.2), rm, Vector3(0, 0, -sx * 0.5))
+		box(lid, Vector3(0.03, 0.08, 0.44), Vector3(0, 0.1, -0.2), rm)
+		P.hives.append({"lid": lid})
+	P.lid = P.hives[1].lid
+	P.bees = fx(r, "bees", Vector3(1.0, 0.6, 2.4))
+	P.frame = pivot(r, Vector3(1.0, 0.7, 2.8))
+	box(P.frame, Vector3(0.38, 0.22, 0.02), Vector3(0, 0, 0), _mat(Color(0.95, 0.72, 0.2), 0.3, 0.1, 0.3))
+	box(P.frame, Vector3(0.44, 0.03, 0.03), Vector3(0, 0.12, 0), _mat(WOOD))
+	# Rauchgerät (Smoker) auf dem Fass neben den Beuten
+	cyl(r, 0.12, 0.12, 0.3, Vector3(-0.55, 0.15, 2.4), _mat(Color(0.5, 0.36, 0.2)))
+	P.smoker = pivot(r, Vector3(-0.55, 0.3, 2.4))
+	cyl(P.smoker, 0.05, 0.05, 0.16, Vector3(0, 0.08, 0), _mat(Color(0.62, 0.62, 0.64), 0.0, 0.7, 0.4))
+	cyl(P.smoker, 0.015, 0.04, 0.06, Vector3(0, 0.19, 0), _mat(Color(0.62, 0.62, 0.64), 0.0, 0.7, 0.4))
 	# Honigschleuder
 	cyl(r, 0.22, 0.22, 0.55, Vector3(2.4, 0.42, 1.0), _mat(Color(0.75, 0.75, 0.78), 0.0, 0.7, 0.35), Vector3.ZERO, 16)
 	for a in [0.0, 2.1, 4.2]:
@@ -1667,101 +1700,119 @@ func _b_imker(r: Node3D, P: Dictionary) -> void:
 	P.jar = pivot(r, Vector3(2.4, 0.0, 1.32))
 	cyl(P.jar, 0.08, 0.08, 0.16, Vector3(0, 0.08, 0), _mat(Color(0.85, 0.85, 0.8)))
 	P.honey = cyl(P.jar, 0.075, 0.075, 0.14, Vector3(0, 0.07, 0), _mat(Color(0.95, 0.65, 0.1), 0.2, 0.0, 0.2))
-	# Kerzenziehen: Wachstopf und Kerzenstange
-	cyl(r, 0.15, 0.13, 0.25, Vector3(2.9, 0.42, -0.15), _mat(COPPER, 0.0, 0.7, 0.35))
-	box(r, Vector3(0.3, 0.3, 0.3), Vector3(2.9, 0.15, -0.15), _mat(STONE))
-	P.dip = pivot(r, Vector3(2.9, 0.85, -0.15))
-	cyl(P.dip, 0.01, 0.01, 0.5, Vector3(0, 0.15, 0), _mat(WOOD), Vector3(0, 0, PI / 2))
-	P.candles = []
-	for x in [-0.12, 0.0, 0.12]:
-		var cd := cyl(P.dip, 0.02, 0.025, 0.25, Vector3(x, 0.0, 0), _mat(Color(0.96, 0.9, 0.65)))
-		P.candles.append(cd)
 
 func _a_imker(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	P.bees.emitting = true
+	P.bees.amount = 22
 	var lid := 0.0
 	var frame := 0.0
 	var spin := 0.0
 	var jar := float(P.get("jarv", 0.0))
-	var dip := 0.0
-	var wax := float(P.get("wax", 0.3))
 	P.tap.visible = false
+	P.smoker.rotation.x = 0.0
 	match s:
+		"smoke":
+			P.smoker.rotation.x = sin(t * 8.0) * 0.25
+			P.bees.amount = 30
 		"open":
-			lid = ss(seg(f, 0.0, 0.3)) * (1.0 - ss(seg(f, 0.85, 1.0)))
-			frame = ss(seg(f, 0.3, 0.7)) * (1.0 - ss(seg(f, 0.75, 0.9)))
-			P.bees.amount = 34
+			lid = ss(seg(f, 0.0, 0.25)) * (1.0 - ss(seg(f, 0.85, 1.0)))
+			frame = ss(seg(f, 0.25, 0.6)) * (1.0 - ss(seg(f, 0.7, 0.85)))
+			P.bees.amount = 40
 			jar = 0.0
 		"extract":
 			spin = 8.0
 		"jar":
 			P.tap.visible = f < 0.85
 			jar = ss(f)
-		"dip":
-			var c := fmod(f * 3.0, 1.0)
-			dip = ss(seg(c, 0.0, 0.4)) * (1.0 - ss(seg(c, 0.5, 0.9)))
-			wax = lerpf(0.3, 1.0, f)
 		"out":
 			jar = 1.0 - ss(f)
-		"":
-			P.bees.amount = 22
 	P.jarv = jar
-	P.wax = wax if s != "fetch" else 0.3
-	P.lid.rotation.x = -lid * 1.1
-	P.frame.position.y = 0.7 + frame * 0.5
+	P.lid.rotation.x = lid * 1.3
+	P.frame.position.y = 0.7 + frame * 0.55
 	P.frame.visible = frame > 0.02
 	P.crank.rotation.y += dt * spin
-	P.honey.scale.y = maxf(0.02, jar)
-	P.honey.position.y = 0.07 * jar
-	P.dip.position.y = 0.85 - dip * 0.35
-	for c in P.candles:
-		c.scale = Vector3(lerpf(0.5, 1.2, wax), wax, lerpf(0.5, 1.2, wax))
+	P.honey.scale = Vector3(1, maxf(0.02, jar), 1)
+	P.honey.position.y = 0.07 * maxf(0.02, jar)
 
 # =====================================================================
 # WINZER: Rebzeilen pflegen, Trauben reifen sichtbar, Lese in die Kiepe
 # =====================================================================
 func _b_winzer(r: Node3D, P: Dictionary) -> void:
+	# 4 Rebstöcke in einer Zeile am kleinen Hang: schräge Holzpfähle, zwei Drähte, knorrige Stämme,
+	# Weinlaub (einige Blätter schon gelb) und Trauben, die von grün nach dunkelblau reifen
+	var slope := pivot(r, Vector3(2.7, 0.0, 2.75), Vector3(-0.16, 0, 0))   # Hang steigt nach hinten an
+	box(slope, Vector3(2.4, 0.18, 0.8), Vector3(0, 0.0, 0), _mat(Color(0.4, 0.29, 0.18)))
+	box(slope, Vector3(2.4, 0.02, 0.18), Vector3(0, 0.1, 0.0), _mat(Color(0.33, 0.24, 0.15)))
+	var post_m := _mat(Color(0.52, 0.42, 0.3))
+	var wire_m := _mat(Color(0.55, 0.55, 0.55), 0.0, 0.6, 0.4)
+	var bark := _mat(Color(0.33, 0.24, 0.17))
+	var leaf_ms := [_mat(Color(0.28, 0.5, 0.18)), _mat(Color(0.36, 0.58, 0.2)), _mat(Color(0.45, 0.62, 0.22)), _mat(Color(0.72, 0.66, 0.25))]
+	P.grape_m = _mat(Color(0.5, 0.68, 0.3), 0.0, 0.0, 0.45)
+	for x in [-1.1, 1.1]:
+		cyl(slope, 0.035, 0.045, 1.25, Vector3(x, 0.62, 0), post_m, Vector3(0, 0, -0.18 * signf(x)), 7)   # schräge Endpfähle
+	for y in [0.55, 0.85]:
+		cyl(slope, 0.006, 0.006, 2.2, Vector3(0, y, 0), wire_m, Vector3(0, 0, PI / 2), 4)
 	P.clusters = []
-	for row in 2:
-		var z := 2.3 + row * 0.7
-		for x in [2.3, 3.1]:
-			box(r, Vector3(0.05, 0.9, 0.05), Vector3(x, 0.45, z), _mat(DARK))
-		box(r, Vector3(0.85, 0.015, 0.015), Vector3(2.7, 0.8, z), _mat(Color(0.4, 0.4, 0.4)))
-		box(r, Vector3(0.85, 0.015, 0.015), Vector3(2.7, 0.55, z), _mat(Color(0.4, 0.4, 0.4)))
-		for i in 4:
-			var x2 := 2.4 + i * 0.2
-			cyl(r, 0.02, 0.03, 0.75, Vector3(x2, 0.37, z), _mat(Color(0.4, 0.28, 0.18)))
-			for k in 3:
-				ball(r, 0.09, Vector3(x2 + randf_range(-0.08, 0.08), 0.72 + randf_range(-0.1, 0.1), z + randf_range(-0.06, 0.06)), _mat(Color(0.3, 0.55, 0.2)), Vector3(1, 0.7, 0.6))
-			var cl := pivot(r, Vector3(x2 + 0.05, 0.5, z + 0.07))
-			for k in 6:
-				ball(cl, 0.03, Vector3(randf_range(-0.03, 0.03), -k * 0.022, randf_range(-0.03, 0.03)), _mat(Color(0.42, 0.14, 0.38)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	for i in 4:
+		var x := -0.81 + i * 0.54
+		cyl(slope, 0.02, 0.025, 1.0, Vector3(x + 0.09, 0.5, -0.04), post_m, Vector3(0, 0, 0.04), 6)   # Stützpfahl
+		var st := pivot(slope, Vector3(x, 0.08, 0))
+		cyl(st, 0.032, 0.045, 0.3, Vector3(0, 0.15, 0), bark, Vector3(0, 0, 0.12), 7)   # knorriger Stamm
+		cyl(st, 0.028, 0.032, 0.25, Vector3(0.02, 0.4, 0), bark, Vector3(0, 0, -0.15), 7)
+		ball(st, 0.04, Vector3(0.01, 0.53, 0), bark)
+		for sx in [-1, 1]:   # Bogrebe am Draht entlang
+			cyl(st, 0.012, 0.018, 0.27, Vector3(sx * 0.13, 0.5, 0), bark, Vector3(0, 0, sx * 1.4), 5)
+		for k in 11:   # Weinlaub
+			var lp := Vector3(rng.randf_range(-0.27, 0.27), rng.randf_range(0.5, 0.98), rng.randf_range(-0.11, 0.11))
+			var lm: Material = leaf_ms[3] if rng.randf() < 0.12 else leaf_ms[rng.randi() % 3]
+			ball(st, rng.randf_range(0.075, 0.1), lp, lm, Vector3(1.0, 0.85, 0.28)).rotation = Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-1.0, 1.0), rng.randf_range(-0.5, 0.5))
+		for c in 2:   # zwei Trauben je Stock, unten an der Laubwand
+			var cl := pivot(st, Vector3((c - 0.5) * 0.22, 0.46, 0.1))
+			cyl(cl, 0.004, 0.004, 0.06, Vector3(0, 0.0, 0), bark)
+			var n := 0
+			for row in 5:
+				var w := 3 - row / 2
+				for j in w:
+					var a := j * TAU / w + row * 0.6
+					ball(cl, 0.024, Vector3(cos(a) * 0.022 * (w - 1), -0.04 - row * 0.034, sin(a) * 0.022 * (w - 1)), P.grape_m)
+					n += 1
 			P.clusters.append(cl)
-	P.basket = pivot(r, Vector3(2.1, 0.0, 3.5))
-	cyl(P.basket, 0.17, 0.13, 0.3, Vector3(0, 0.15, 0), _mat(Color(0.65, 0.5, 0.3)))
-	P.fill = ball(P.basket, 0.15, Vector3(0, 0.28, 0), _mat(Color(0.42, 0.14, 0.38)), Vector3(1, 0.4, 1))
+	# Bütte für die Lese
+	P.basket = pivot(r, Vector3(1.35, 0.0, 2.55))
+	cyl(P.basket, 0.2, 0.16, 0.36, Vector3(0, 0.18, 0), _mat(Color(0.55, 0.38, 0.22)))
+	torus(P.basket, 0.19, 0.215, Vector3(0, 0.3, 0), _mat(Color(0.3, 0.3, 0.32)))
+	torus(P.basket, 0.17, 0.19, Vector3(0, 0.08, 0), _mat(Color(0.3, 0.3, 0.32)))
+	P.fill = ball(P.basket, 0.17, Vector3(0, 0.33, 0), _mat(Color(0.24, 0.22, 0.42), 0.0, 0.0, 0.45), Vector3(1, 0.4, 1))
 
 func _a_winzer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	var ripe := float(P.get("ripe", 0.4))
-	var picked := 0
+	# pflegen: Trauben wachsen und färben sich von grün nach dunkelblau · lesen: Traube für Traube abschneiden
+	# ablegen: Trauben in die Bütte
+	var ripe := float(P.get("ripe", 0.2))
+	var picked := int(P.get("picked", 0))
 	match s:
 		"tend":
-			ripe = lerpf(0.3, 1.0, ss(f))
+			picked = 0
+			ripe = lerpf(0.2, 0.6, ss(f))
+		"tend2":
+			picked = 0
+			ripe = lerpf(0.6, 1.0, ss(f))
 		"harvest":
 			ripe = 1.0
 			picked = int(f * P.clusters.size())
-		"out":
+		"put":
 			picked = P.clusters.size()
-			ripe = 0.2
-		"":
-			ripe = minf(1.0, ripe + dt * 0.01)
 	P.ripe = ripe
+	P.picked = picked
+	P.grape_m.albedo_color = Color(0.5, 0.68, 0.3).lerp(Color(0.22, 0.2, 0.4), clampf((ripe - 0.45) / 0.5, 0.0, 1.0))
 	for i in P.clusters.size():
 		var cl: Node3D = P.clusters[i]
-		cl.visible = i >= picked
-		cl.scale = Vector3.ONE * lerpf(0.3, 1.0, ripe)
-	P.fill.visible = s == "harvest" or s == "out"
-	P.fill.scale = Vector3(1, 0.4, 1) * (ss(f) if s == "harvest" else 1.0 - ss(f))
+		cl.visible = i >= picked and ripe > 0.25
+		cl.scale = Vector3.ONE * lerpf(0.45, 1.0, ripe)
+		cl.rotation.z = sin(t * 1.2 + i) * 0.04
+	P.fill.visible = s in ["harvest", "put"]
+	P.fill.scale = Vector3(1, 0.4, 1) * (ss(f) * 0.7 if s == "harvest" else 0.7 + 0.3 * ss(f))
 
 # =====================================================================
 # HOPFENBAUER: Ranken klettern an den Stangen hoch, Dolden werden geerntet
@@ -1786,67 +1837,119 @@ func _b_hopfenbauer(r: Node3D, P: Dictionary) -> void:
 	P.fill = ball(P.basket, 0.16, Vector3(0, 0.3, 0), _mat(Color(0.7, 0.85, 0.35)), Vector3(1, 0.4, 1))
 
 func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	var grow := float(P.get("grow", 0.3))
+	# säen: Setzlinge erscheinen nacheinander an den Stangen · pflegen: Ranken klettern hoch, Dolden reifen
+	# ernten: Ranke für Ranke abschneiden, Korb füllt sich · ablegen: Dolden in den Korb
+	var grow := float(P.get("grow", 0.0))
+	var planted := int(P.get("planted", 0))
 	var cut := 0
 	match s:
+		"sow":
+			planted = int(ceil(f * 4.0))
+			grow = 0.1
 		"tend":
-			grow = lerpf(0.25, 1.0, ss(f))
+			planted = 4
+			grow = lerpf(0.1, 1.0, ss(f))
 		"harvest":
+			planted = 4
 			grow = 1.0
 			cut = int(f * 4.0)
-		"out":
-			cut = 4
-			grow = 0.2
+		"put":
+			planted = 0
+			grow = 0.0
+		_:
+			if not working:
+				planted = int(P.get("planted", 0))
 	P.grow = grow
+	P.planted = planted
 	for i in 4:
 		var bn: Node3D = P.bines[i]
-		bn.scale = Vector3(1, maxf(0.05, grow) if i >= cut else 0.08, 1)
+		bn.visible = i < planted and i >= cut
+		bn.scale = Vector3(1, maxf(0.06, grow), 1)
 		bn.rotation.y = sin(t * 0.8 + i) * 0.05
-	P.fill.visible = s in ["harvest", "out"]
-	P.fill.scale = Vector3(1, 0.4, 1) * (ss(f) if s == "harvest" else 1.0 - ss(f))
+	P.fill.visible = s in ["harvest", "put", "out"]
+	P.fill.scale = Vector3(1, 0.4, 1) * (ss(f) * 0.7 if s == "harvest" else (0.7 + 0.3 * ss(f) if s == "put" else 1.0))
 
 # =====================================================================
 # FLACHSBAUER: Beet einsäen, Flachs wächst und blüht blau, raufen, bündeln
 # =====================================================================
 func _b_flachsbauer(r: Node3D, P: Dictionary) -> void:
-	box(r, Vector3(1.4, 0.04, 1.2), Vector3(2.4, 0.02, 2.3), _mat(Color(0.42, 0.3, 0.2)))
+	# kleines Flachsbeet: dünne Halme in Reihen, blühen hellblau, reifen goldgelb mit runden Samenkapseln
+	box(r, Vector3(1.45, 0.14, 1.25), Vector3(2.4, 0.02, 2.3), _mat(Color(0.42, 0.3, 0.2)))
+	for k in 5:   # Saatfurchen
+		box(r, Vector3(1.3, 0.02, 0.05), Vector3(2.4, 0.095, 1.82 + k * 0.24), _mat(Color(0.32, 0.22, 0.14)))
+	P.stem_m = _mat(Color(0.3, 0.55, 0.18))
+	P.flower_m = _mat(Color(0.25, 0.38, 0.95))
+	P.caps_m = _mat(Color(0.5, 0.68, 0.3))
 	P.stalks = []
-	for i in 42:
-		var sp := pivot(r, Vector3(1.8 + (i % 7) * 0.2 + randf_range(-0.04, 0.04), 0.04, 1.8 + (i / 7) * 0.2 + randf_range(-0.04, 0.04)))
-		cyl(sp, 0.006, 0.008, 0.6, Vector3(0, 0.3, 0), _mat(Color(0.45, 0.62, 0.28)))
-		ball(sp, 0.025, Vector3(0, 0.62, 0), _mat(Color(0.45, 0.6, 0.95)))
+	P.flowers = []
+	P.caps = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 50:
+		var row := i % 5
+		var sp := pivot(r, Vector3(1.78 + (i / 5) * 0.135 + rng.randf_range(-0.04, 0.04), 0.09, 1.82 + row * 0.24 + rng.randf_range(-0.05, 0.05)), Vector3(rng.randf_range(-0.08, 0.08), 0, rng.randf_range(-0.08, 0.08)))
+		var h := rng.randf_range(0.55, 0.75)
+		cyl(sp, 0.005, 0.008, h, Vector3(0, h * 0.5, 0), P.stem_m, Vector3.ZERO, 5)
+		cyl(sp, 0.003, 0.004, 0.16, Vector3(0.03, h * 0.78, 0), P.stem_m, Vector3(0, 0, -0.5), 4)   # Seitentrieb
+		var fl := ball(sp, 0.045, Vector3(0, h + 0.01, 0), P.flower_m, Vector3(1, 0.3, 1))   # Blüte (flach, fünfblättrig wirkend)
+		var cp := ball(sp, 0.022, Vector3(0.05, h * 0.78 + 0.07, 0), P.caps_m)   # Samenkapsel am Seitentrieb
+		var cp2 := ball(sp, 0.02, Vector3(0, h + 0.015, 0), P.caps_m)
 		P.stalks.append(sp)
+		P.flowers.append(fl)
+		P.caps.append([cp, cp2])
 	P.bundles = []
 	for i in 3:
-		var bd := pivot(r, Vector3(3.35, 0.0, 1.8 + i * 0.4), Vector3(0, 0, 0.1))
-		cyl(bd, 0.05, 0.07, 0.6, Vector3(0, 0.3, 0), _mat(Color(0.82, 0.74, 0.45)))
-		torus(bd, 0.04, 0.06, Vector3(0, 0.35, 0), _mat(Color(0.6, 0.5, 0.3)))
+		var bd := pivot(r, Vector3(3.5, 0.0, 1.85 + i * 0.32), Vector3(0, 0, 0.12))
+		cyl(bd, 0.05, 0.07, 0.6, Vector3(0, 0.3, 0), _mat(Color(0.82, 0.72, 0.42)))
+		torus(bd, 0.04, 0.06, Vector3(0, 0.33, 0), _mat(Color(0.6, 0.5, 0.3)))
+		for k in 4:
+			ball(bd, 0.025, Vector3(cos(k * 1.6) * 0.04, 0.62, sin(k * 1.6) * 0.04), _mat(Color(0.7, 0.58, 0.36)))
 		P.bundles.append(bd)
 	P.n_b = 1
 
 func _a_flachsbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	var g := float(P.get("g", 0.1))
-	var pulled := 0
+	# säen → wachsen (grün) → blühen (hellblau) → reifen (goldgelb, Kapseln) → raufen → bündeln und ablegen
+	var g := float(P.get("g", 0.0))
+	var stage := float(P.get("stage", 0.0))   # 0 grün · 1 Blüte · 2 reif
+	var pulled := int(P.get("pulled", 0))
 	match s:
 		"sow":
-			g = 0.05
+			g = 0.04 * ss(f)
+			stage = 0.0
+			pulled = 0
 			P.bundled = false
 		"tend":
-			g = lerpf(0.05, 1.0, ss(f))
+			g = lerpf(0.04, 1.0, ss(minf(1.0, f / 0.55)))
+			stage = clampf((f - 0.45) / 0.25, 0.0, 1.0) + clampf((f - 0.75) / 0.25, 0.0, 1.0)
+			pulled = 0
 		"pull":
 			g = 1.0
+			stage = 2.0
 			pulled = int(f * P.stalks.size())
-			if f > 0.8 and not P.get("bundled", false):
+		"bundle":
+			pulled = P.stalks.size()
+			if f > 0.6 and not P.get("bundled", false):
 				P.bundled = true
 				P.n_b = int(P.n_b) % 3 + 1
-		"out":
-			pulled = P.stalks.size()
 	P.g = g
+	P.stage = stage
+	P.pulled = pulled
+	var green := Color(0.3, 0.55, 0.18)
+	var gold := Color(0.78, 0.64, 0.32)
+	var k := clampf(stage - 1.0, 0.0, 1.0)
+	P.stem_m.albedo_color = green.lerp(gold, k)
+	P.caps_m.albedo_color = Color(0.5, 0.68, 0.3).lerp(Color(0.72, 0.6, 0.4), k)
+	var bloom := clampf(stage, 0.0, 1.0) * (1.0 - k)
 	for i in P.stalks.size():
 		var sp: Node3D = P.stalks[i]
-		sp.visible = i >= pulled
+		sp.visible = i >= pulled and g > 0.01
 		sp.scale = Vector3(1, maxf(0.03, g), 1)
 		sp.rotation.z = sin(t * 1.5 + i * 0.7) * 0.06 * g
+		P.flowers[i].visible = bloom > 0.1 and (i % 3 != 0 or bloom > 0.6)
+		P.flowers[i].scale = Vector3(1, 0.25, 1) * maxf(0.01, bloom) / maxf(0.03, g) * Vector3(1, 1, 1)
+		for c in P.caps[i]:
+			c.visible = stage > 0.8
+			c.scale = Vector3.ONE / Vector3(1, maxf(0.03, g), 1)
 	for i in 3:
 		P.bundles[i].visible = i < int(P.n_b)
 

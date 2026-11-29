@@ -134,49 +134,110 @@ func _spawn_all() -> void:
 			_deer.append(_make_deer(p, k == 0, rng))
 
 # ---------- Vögel ----------
+# Singvogel/Krähe: runder Körper, Kopf mit Schnabel und Augen, Flügel aus zwei Gliedern, Schwanzfächer (fliegt Richtung -z)
 func _make_bird(c: Vector3, rng: RandomNumberGenerator) -> Dictionary:
 	var n := Node3D.new()
 	add_child(n)
-	var col := Color(0.18, 0.16, 0.15) if rng.randf() < 0.7 else Color(0.55, 0.42, 0.3)
-	_box(n, Vector3(0.12, 0.1, 0.4), Vector3.ZERO, col)
-	var wl := Node3D.new()
-	var wr := Node3D.new()
-	n.add_child(wl)
-	n.add_child(wr)
-	_box(wl, Vector3(0.45, 0.03, 0.18), Vector3(0.24, 0, 0), col)
-	_box(wr, Vector3(0.45, 0.03, 0.18), Vector3(-0.24, 0, 0), col)
-	return {"node": n, "wl": wl, "wr": wr, "c": c, "r": rng.randf_range(6.0, 14.0), "h": rng.randf_range(14.0, 22.0),
+	var dark: bool = rng.randf() < 0.7
+	var col := Color(0.16, 0.15, 0.15) if dark else Color(0.5, 0.38, 0.27)
+	var belly := col.lightened(0.18) if dark else Color(0.82, 0.72, 0.58)
+	var fm := Farms._m(col, 0.7)
+	Farms._p(n, Farms._cap(0.07, 0.32), Vector3.ZERO, fm, Vector3(PI / 2, 0, 0))
+	Farms._p(n, Farms._sph(0.06, 8), Vector3(0, -0.025, -0.02), Farms._m(belly), Vector3.ZERO, Vector3(1, 0.8, 1.6))
+	Farms._p(n, Farms._sph(0.065, 10), Vector3(0, 0.035, -0.17), fm)
+	Farms._p(n, Farms._cyl(0.0, 0.022, 0.08, 6), Vector3(0, 0.03, -0.25), Farms._m(Color(0.25, 0.22, 0.18) if dark else Color(0.85, 0.65, 0.25)), Vector3(-PI / 2, 0, 0))
+	for sx in [-1, 1]:
+		Farms._p(n, Farms._sph(0.012, 6), Vector3(sx * 0.045, 0.05, -0.2), Farms._m(Color(0.05, 0.05, 0.05), 0.2))
+	Farms._p(n, Farms._box(0.12, 0.012, 0.14), Vector3(0, 0.0, 0.2), fm, Vector3(0.1, 0, 0))   # Schwanzfächer
+	var wings: Array = []
+	for sx in [-1, 1]:
+		var w := Node3D.new()
+		w.position = Vector3(sx * 0.05, 0.03, -0.03)
+		n.add_child(w)
+		Farms._p(w, Farms._sph(0.1, 8), Vector3(sx * 0.12, 0, 0.01), fm, Vector3.ZERO, Vector3(1.25, 0.12, 0.6))
+		var tip := Node3D.new()
+		tip.position = Vector3(sx * 0.24, 0, 0)
+		w.add_child(tip)
+		Farms._p(tip, Farms._sph(0.1, 8), Vector3(sx * 0.1, 0, 0.04), fm, Vector3(0, sx * 0.35, 0), Vector3(1.1, 0.1, 0.45))
+		wings.append([w, tip])
+	n.scale = Vector3.ONE * 1.15
+	return {"node": n, "wl": wings[1][0], "wr": wings[0][0], "tl": wings[1][1], "tr": wings[0][1], "c": c, "r": rng.randf_range(6.0, 14.0), "h": rng.randf_range(14.0, 22.0),
 		"a": rng.randf() * TAU, "sp": rng.randf_range(0.35, 0.6) * (1.0 if rng.randf() < 0.5 else -1.0), "ph": rng.randf() * 10.0}
 
 # ---------- Rehe ----------
+# Reh wie im Odenwald: schlanker rotbrauner Körper, heller Bauch, weißer Spiegel mit Wedel, langer Hals,
+# schmaler Kopf mit dunkler Nase, große Lauscher, Augen, Gelenkbeine mit Knie und schwarzen Hufen; Bock mit Gehörn
 func _make_deer(p: Vector3, buck: bool, rng: RandomNumberGenerator) -> Dictionary:
 	var n := Node3D.new()
 	add_child(n)
-	var fur := Color(0.62, 0.42, 0.24)
-	_box(n, Vector3(0.38, 0.38, 0.95), Vector3(0, 0.78, 0), fur)
-	_box(n, Vector3(0.3, 0.2, 0.2), Vector3(0, 0.84, -0.5), Color(0.92, 0.88, 0.8))   # heller Spiegel
+	var fur := Farms._m(Color(0.56, 0.32, 0.17).lerp(Color(0.5, 0.33, 0.2), rng.randf() * 0.5), 0.95)
+	var light := Farms._m(Color(0.86, 0.76, 0.6), 0.95)
+	var white := Farms._m(Color(0.96, 0.94, 0.9), 0.95)
+	var dark := Farms._m(Color(0.12, 0.09, 0.07), 0.4)
+	var hoof := Farms._m(Color(0.16, 0.12, 0.1), 0.5)
+	# Rumpf: Rücken leicht abfallend, Brust vorn, kräftige Keule hinten, heller Bauch
+	Farms._p(n, Farms._cap(0.155, 0.86), Vector3(0, 0.8, 0.0), fur, Vector3(PI / 2 - 0.06, 0, 0), Vector3(0.88, 1.0, 1.0))
+	Farms._p(n, Farms._sph(0.17, 12), Vector3(0, 0.82, 0.27), fur, Vector3.ZERO, Vector3(0.85, 1.0, 1.0))
+	Farms._p(n, Farms._sph(0.18, 12), Vector3(0, 0.79, -0.27), fur, Vector3.ZERO, Vector3(0.95, 1.0, 1.05))
+	Farms._p(n, Farms._cap(0.1, 0.55), Vector3(0, 0.68, 0.02), light, Vector3(PI / 2, 0, 0), Vector3(1.2, 1.0, 0.7))
+	Farms._p(n, Farms._sph(0.13, 10), Vector3(0, 0.82, -0.4), white, Vector3.ZERO, Vector3(1.0, 1.05, 0.4))   # Spiegel
+	var tail := Node3D.new()
+	tail.position = Vector3(0, 0.9, -0.44)
+	n.add_child(tail)
+	Farms._p(tail, Farms._sph(0.045, 8), Vector3(0, -0.03, -0.02), white, Vector3.ZERO, Vector3(1, 1.4, 0.8))
+	# Hals mit Kopf (dreht sich beim Äsen nach unten)
 	var neck := Node3D.new()
-	neck.position = Vector3(0, 0.92, 0.42)
+	neck.position = Vector3(0, 0.88, 0.36)
 	n.add_child(neck)
-	_box(neck, Vector3(0.16, 0.45, 0.16), Vector3(0, 0.2, 0.05), fur, Vector3(-0.35, 0, 0))
-	_box(neck, Vector3(0.17, 0.17, 0.32), Vector3(0, 0.42, 0.18), fur)
-	_box(neck, Vector3(0.06, 0.16, 0.04), Vector3(0.09, 0.56, 0.08), fur)
-	_box(neck, Vector3(0.06, 0.16, 0.04), Vector3(-0.09, 0.56, 0.08), fur)
-	if buck:
-		for sx in [-1, 1]:
-			_box(neck, Vector3(0.03, 0.3, 0.03), Vector3(0.07 * sx, 0.68, 0.12), Color(0.85, 0.78, 0.62), Vector3(0, 0, -0.3 * sx))
+	Farms._p(neck, Farms._cap(0.06, 0.44), Vector3(0, 0.16, 0.06), fur, Vector3(0.45, 0, 0))
+	Farms._p(neck, Farms._cap(0.05, 0.3), Vector3(0, 0.12, 0.1), light, Vector3(0.45, 0, 0), Vector3(1, 1, 0.6))
+	var head := Node3D.new()
+	head.position = Vector3(0, 0.36, 0.14)
+	head.scale = Vector3.ONE * 0.88
+	neck.add_child(head)
+	Farms._p(head, Farms._sph(0.085, 12), Vector3(0, 0, 0), fur, Vector3.ZERO, Vector3(0.95, 1.0, 1.1))
+	Farms._p(head, Farms._cap(0.055, 0.2), Vector3(0, -0.035, 0.1), fur, Vector3(PI / 2 + 0.25, 0, 0))   # Schnauze
+	Farms._p(head, Farms._sph(0.038, 8), Vector3(0, -0.06, 0.19), dark, Vector3.ZERO, Vector3(1.1, 0.8, 0.8))   # Nase
+	Farms._p(head, Farms._sph(0.035, 8), Vector3(0, -0.085, 0.15), white, Vector3.ZERO, Vector3(1.2, 0.6, 1.0))   # helles Kinn
+	for sx in [-1, 1]:
+		Farms._p(head, Farms._sph(0.019, 8), Vector3(sx * 0.062, 0.02, 0.06), dark)   # Augen
+		var ear := Node3D.new()
+		ear.position = Vector3(sx * 0.06, 0.07, -0.02)
+		ear.rotation = Vector3(-0.2, 0, -sx * 0.75)
+		head.add_child(ear)
+		Farms._p(ear, Farms._sph(0.06, 8), Vector3(0, 0.06, 0), fur, Vector3.ZERO, Vector3(0.6, 1.25, 0.22))
+		Farms._p(ear, Farms._sph(0.045, 8), Vector3(0, 0.06, 0.012), light, Vector3.ZERO, Vector3(0.55, 1.1, 0.12))
+		if buck:   # Gehörn mit drei Enden
+			var ant := Node3D.new()
+			ant.position = Vector3(sx * 0.035, 0.07, 0.01)
+			ant.rotation = Vector3(-0.15, 0, -sx * 0.18)
+			head.add_child(ant)
+			var bone := Farms._m(Color(0.78, 0.7, 0.55), 0.6)
+			Farms._p(ant, Farms._cyl(0.012, 0.02, 0.22, 6), Vector3(0, 0.11, 0), bone)
+			Farms._p(ant, Farms._cyl(0.006, 0.012, 0.08, 6), Vector3(0, 0.12, 0.04), bone, Vector3(0.9, 0, 0))
+			Farms._p(ant, Farms._cyl(0.005, 0.01, 0.07, 6), Vector3(0, 0.2, -0.03), bone, Vector3(-0.8, 0, 0))
+			Farms._p(ant, Farms._sph(0.024, 6), Vector3(0, 0.0, 0), bone, Vector3.ZERO, Vector3(1, 0.6, 1))   # Rose
+	# Läufe: Oberschenkel + Knie-Gelenk + schlanker Unterlauf + Huf
 	var legs: Array = []
-	for q in [[0.12, 0.35], [-0.12, 0.35], [0.12, -0.35], [-0.12, -0.35]]:
+	var knees: Array = []
+	for q in [[0.09, 0.3, true], [-0.09, 0.3, true], [0.09, -0.3, false], [-0.09, -0.3, false]]:
 		var lg := Node3D.new()
-		lg.position = Vector3(q[0], 0.62, q[1])
+		lg.position = Vector3(q[0], 0.74, q[1])
 		n.add_child(lg)
-		_box(lg, Vector3(0.07, 0.62, 0.07), Vector3(0, -0.31, 0), fur.darkened(0.2))
+		var front: bool = q[2]
+		Farms._p(lg, Farms._cap(0.045 if front else 0.065, 0.36), Vector3(0, -0.14, 0.0 if front else -0.02), fur)
+		var kn := Node3D.new()
+		kn.position = Vector3(0, -0.33, 0.0 if front else -0.03)
+		lg.add_child(kn)
+		Farms._p(kn, Farms._cyl(0.022, 0.03, 0.36, 8), Vector3(0, -0.18, 0), fur)
+		Farms._p(kn, Farms._cyl(0.026, 0.03, 0.05, 8), Vector3(0, -0.385, 0.01), hoof)
 		legs.append(lg)
+		knees.append(kn)
 	n.position = p
 	n.position.y = terrain.height(p.x, p.z)
 	n.rotation.y = rng.randf() * TAU
-	n.scale = Vector3.ONE * (1.25 if buck else 1.1)
-	return {"node": n, "neck": neck, "legs": legs, "home": p, "target": p, "state": "graze", "t": rng.randf_range(1, 5), "ph": rng.randf() * 5.0}
+	n.scale = Vector3.ONE * (1.2 if buck else 1.08)
+	return {"node": n, "neck": neck, "head": head, "tail": tail, "legs": legs, "knees": knees, "home": p, "target": p, "state": "graze", "t": rng.randf_range(1, 5), "ph": rng.randf() * 5.0}
 
 # ---------- Boote ----------
 # Ruderboot aus Planken: spitzer Bug, Spiegelheck, Spanten, Ruderbank, Dollborde
@@ -311,8 +372,11 @@ func _process(dt: float) -> void:
 		n.position = p
 		n.rotation.y = -b.a + (PI if b.sp > 0 else 0.0)
 		var f := sin(t * 11.0 + b.ph) * 0.7
+		var g := sin(t * 11.0 + b.ph - 0.8) * 0.45   # Handschwinge folgt etwas später – weicher Flügelschlag
 		b.wl.rotation.z = f
 		b.wr.rotation.z = -f
+		b.tl.rotation.z = g
+		b.tr.rotation.z = -g
 	# Rehe grasen, ziehen weiter und flüchten vor Menschen
 	for d in _deer:
 		_deer_step(d, dt, t)
@@ -354,12 +418,20 @@ func _deer_step(d: Dictionary, dt: float, t: float) -> void:
 			var k := sin(t * (14.0 if sp > 2.0 else 6.0) + d.ph) * (0.6 if sp > 2.0 else 0.35)
 			for i in 4:
 				d.legs[i].rotation.x = k if i % 3 == 0 else -k
+				# Knie knickt beim Vorschwingen ein (vorn nach hinten, hinten nach vorn)
+				var sw: float = d.legs[i].rotation.x
+				d.knees[i].rotation.x = (-maxf(0.0, -sw) * 1.4) if i < 2 else (maxf(0.0, sw) * 1.2)
 		if d.state == "flee" and to.length() < 1.0:
 			d.home = n.position
 	if d.state == "graze":
-		d.neck.rotation.x = lerpf(d.neck.rotation.x, 1.1 + sin(t * 1.5 + d.ph) * 0.08, dt * 3.0)
-		for lg in d.legs:
-			lg.rotation.x = lerpf(lg.rotation.x, 0.0, dt * 5.0)
+		# äsen: Kopf runter, ab und zu sichern (Kopf hoch, Lauscher drehen)
+		var alert: bool = fmod(t * 0.23 + d.ph, 3.0) > 2.55
+		d.neck.rotation.x = lerpf(d.neck.rotation.x, (0.05 if alert else 1.1 + sin(t * 1.5 + d.ph) * 0.08), dt * 3.0)
+		d.head.rotation.y = lerpf(d.head.rotation.y, sin(t * 0.9 + d.ph) * 0.5 if alert else 0.0, dt * 2.0)
+		for i in 4:
+			d.legs[i].rotation.x = lerpf(d.legs[i].rotation.x, 0.0, dt * 5.0)
+			d.knees[i].rotation.x = lerpf(d.knees[i].rotation.x, 0.0, dt * 5.0)
+		d.tail.rotation.x = sin(t * 7.0 + d.ph) * 0.25 if fmod(t + d.ph, 4.0) < 0.8 else 0.0
 	else:
 		d.neck.rotation.x = lerpf(d.neck.rotation.x, 0.0, dt * 4.0)
 	n.position.y = terrain.height(n.position.x, n.position.z)
