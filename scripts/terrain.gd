@@ -1187,7 +1187,7 @@ func _starter_deposits(rng: RandomNumberGenerator) -> void:
 	var m: Dictionary = mountains[ranges[best][0]]
 	var toward: float = (-m.p).angle()
 	var lim: float = 56.0 * maxf(1.0, SIZE / 360.0)   # Suchradius wächst mit der Kartengröße
-	for kind in ["stein", "kohle", "eisenerz", "eisenerz", "kohle"]:   # je 2× Eisen und Kohle sicher in Startnähe
+	for kind in ["stein", "kohle", "eisenerz", "eisenerz", "kohle", "gold"]:   # je 2× Eisen und Kohle + 1× Gold sicher in Startnähe (Münzen für die Beförderung)
 		var ok := false
 		for tries in 80:
 			var ang := toward + rng.randf_range(-1.0, 1.0)

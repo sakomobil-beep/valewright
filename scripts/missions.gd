@@ -67,11 +67,17 @@ func goals(id: int) -> Array:
 			]
 	return []
 
-# Tutorial: 12 Schritte in drei Kapiteln (ca. 20–25 Minuten)
+# Tutorial: 26 Schritte in sechs Kapiteln – kompletter Durchlauf von der Hütte bis zum Herrenhaus
 # Eintrag: [Text, Bedingung (null = „Weiter“-Knopf), Gebäude zum Hervorheben (in Reihenfolge)]
 func tutorial_steps() -> Array:
 	var e: Node = main.economy
-	var built := func(t: String): return e.buildings.filter(func(b): return b.type == t and b.build >= 1.0).size()
+	var built := func(t: String): return e.buildings.filter(func(b): return b.type == t and b.build >= 1.0 and int(b.get("owner", 0)) == 0).size()
+	var cyc := func(t: String):
+		var mx := 0
+		for b in e.buildings:
+			if b.type == t and int(b.get("owner", 0)) == 0:
+				mx = maxi(mx, int(b.get("cyc", 0)))
+		return mx
 	return [
 		["TUT_1", null, []],
 		["TUT_2", func(): return built.call("holzfaeller") >= 1, ["holzfaeller"]],
@@ -84,7 +90,25 @@ func tutorial_steps() -> Array:
 		["TUT_9", func(): return e.buildings.any(func(b): return b.type in ["wachstube", "wachturm"] and int(b.get("garrison", 0)) > 0), ["wachstube"]],
 		["TUT_10", func(): return built.call("rutengaenger") >= 1 and main.terrain.deposits.any(func(d): return d.found), ["rutengaenger"]],
 		["TUT_11", func(): return e.buildings.any(func(b): return b.type in ["kohlemine", "eisenmine", "steinmine", "goldmine"] and b.build >= 1.0), ["kohlemine"]],
-		["TUT_12", func(): return false, []],
+		# Kapitel 3 Abschluss → Übergang: erstes zufriedenes Bauernhaus
+		["TUT_12", func(): return e.unl >= 2, ["wohnhaus"]],
+		# Kapitel 4: Bier und Eisen
+		["TUT_13", func(): return built.call("hopfenbauer") >= 1 and built.call("brauerei") >= 1 and built.call("wirtshaus") >= 1, ["hopfenbauer", "brauerei", "wirtshaus"]],
+		["TUT_14", func(): return built.call("eisenmine") >= 1 and built.call("schmelze") >= 1, ["eisenmine", "schmelze"]],
+		["TUT_15", func(): return built.call("schmied") >= 1 and cyc.call("schmied") >= 1, ["schmied"]],
+		["TUT_16", func(): return e.unl >= 3, []],
+		# Kapitel 5: Handwerk und Soldaten
+		["TUT_17", func(): return built.call("schaefer") >= 1 and built.call("weberei") >= 1 and built.call("schneider") >= 1, ["schaefer", "weberei", "schneider"]],
+		["TUT_18", func(): return built.call("lehmgrube") >= 1 and built.call("toepfer") >= 1, ["lehmgrube", "toepfer"]],
+		["TUT_19", func(): return built.call("wagner") >= 1 and (cyc.call("wagner") >= 1 or int(e.stock.get("karren", 0)) > 0), ["wagner"]],
+		["TUT_20", func(): return built.call("goldmine") >= 1 and built.call("muenzpraege") >= 1 and built.call("kaserne") >= 1 and (cyc.call("muenzpraege") >= 1 or int(e.stock.get("muenzen", 0)) > 0), ["goldmine", "muenzpraege", "kaserne"]],
+		["TUT_21", func(): return e.unl >= 4, []],
+		# Kapitel 6: Das Herrenhaus
+		["TUT_22", func(): return built.call("winzer") >= 1 and built.call("kelterei") >= 1, ["winzer", "kelterei"]],
+		["TUT_23", func(): return built.call("kuhstall") >= 1 and built.call("imker") >= 1 and built.call("konditorei") >= 1, ["kuhstall", "imker", "konditorei"]],
+		["TUT_24", func(): return built.call("goldschmied") >= 1, ["goldschmied"]],
+		["TUT_25", func(): return e.unl >= 5, []],
+		["TUT_26", func(): return false, []],
 	]
 
 func setup(layer: CanvasLayer) -> void:
@@ -209,6 +233,11 @@ func _tut_target(i: int):
 		for d in main.terrain.deposits:
 			if Vector2(d.pos.x, d.pos.z).length() < 60.0 and (t == "rutengaenger" or d.found):
 				return d.pos + Vector3(0, 4.0, 0)
+	if t in ["eisenmine", "goldmine"]:   # Pfeil auf ein gefundenes Vorkommen der passenden Sorte
+		var want := "eisenerz" if t == "eisenmine" else "gold"
+		for d in main.terrain.deposits:
+			if d.found and String(d.kind) == want:
+				return d.pos + Vector3(0, 4.0, 0)
 	if i == 0:
 		return main.settlers.lager_door() + Vector3(0, 12.0, -2.0)
 	return null
@@ -273,5 +302,5 @@ func _tutorial() -> void:
 		close_btn.visible = last
 	_arrow_at = _tut_target(step)
 	_tut_arrow(_arrow_at)
-	var chap := 1 if step < 4 else (2 if step < 8 else 3)
+	var chap := 1 if step < 4 else (2 if step < 8 else (3 if step < 12 else (4 if step < 16 else (5 if step < 21 else 6))))
 	label.text = "🎓 %s  ·  %s %d  ·  %d / %d\n\n%s" % [tr("UI_TUTORIAL"), tr("TUT_CHAPTER"), chap, step + 1, steps.size(), tr(steps[step][0])]

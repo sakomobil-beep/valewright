@@ -551,7 +551,7 @@ func _next_job(w: Dictionary) -> void:
 				var rr := 6.0 + randf() * 40.0
 				var x: float = b.pos.x + cos(ang) * rr
 				var z: float = b.pos.z + sin(ang) * rr
-				if terrain.mountain(x, z) < 2.5 or (fog and not fog.is_explored(x, z)):
+				if terrain.mountain(x, z) < 1.2 or (fog and not fog.is_explored(x, z)):   # gleiche Schwelle wie beim Verteilen der Vorkommen (vorher 2.5 → flache Startvorkommen nie gefunden)
 					continue
 				if b.searched.any(func(q): return Vector2(q.x - x, q.y - z).length() < 5.0):
 					continue
