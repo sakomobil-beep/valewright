@@ -4,7 +4,11 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // (hellere Wellenkämme), Halme weichen Siedlern aus. Blumen nutzen denselben Shader.
 uniform float strength = 0.22;
 uniform bool gradient = true;
-uniform vec4 pushers[16];   // xz = Position, w = Radius (0 = leer)
+uniform vec4 pushers[16];
+// weiches Ausblenden um den aktuellen Kamera-Mittelpunkt (läuft jedes Bild mit → kein Nachladen am Rand)
+uniform vec2 fade_center = vec2(0.0);
+uniform float fade_near = 32.0;
+uniform float fade_far = 42.0;   // xz = Position, w = Radius (0 = leer)
 global uniform sampler2D fog_tex : filter_nearest;
 global uniform float fog_size;
 varying float fogv;
@@ -16,6 +20,9 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float k = max(VERTEX.y, 0.0);
 	hk = clamp(VERTEX.y / 0.45, 0.0, 1.0);
+	float fs = 1.0 - smoothstep(fade_near, fade_far, length(fo.xz - fade_center));
+	VERTEX *= fs;
+	k *= fs;
 	// große Böen-Wellen in Windrichtung + kleines Zittern
 	vec2 wd = normalize(vec2(1.0, 0.45));
 	float wave = sin(dot(fo.xz, wd) * 0.22 - TIME * 1.9) * 0.5 + 0.5;

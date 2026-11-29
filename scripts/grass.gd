@@ -123,11 +123,13 @@ func _process(_dt: float) -> void:
 		_push_t = 0.1
 		_update_pushers()
 	var c := Vector2(rig.target.x, rig.target.z)
+	for m in _pmats:
+		m.set_shader_parameter("fade_center", c)
 	var nb: int = economy.buildings.size() if economy else 0
 	if economy:
 		for b in economy.buildings:
 			nb += b.get("plots", []).size() * 1000
-	if c.distance_to(_center) > 9.0 or nb != _nb:   # früher nachstreuen, damit das neue Gras fertig ist, bevor man den Rand sieht
+	if c.distance_to(_center) > 6.0 or nb != _nb:   # früher nachstreuen, damit das neue Gras fertig ist, bevor man den Rand sieht
 		_center = c
 		_nb = nb
 		_scatter()
@@ -237,7 +239,6 @@ func _scatter_step() -> void:
 		var r := Vector2(x, z).distance_to(c)
 		if r > RADIUS:
 			continue
-		var edge := clampf((RADIUS - r) / 6.0, 0.15, 1.0)   # zum Rand hin kleiner → kein hartes Aufploppen
 		if not terrain.grass_ok(x, z):
 			continue
 		var bad := false
@@ -264,7 +265,7 @@ func _scatter_step() -> void:
 			_put(J.f, Transform3D(Basis.IDENTITY, Vector3(x, y, z)), fc.srgb_to_linear())
 			J.fi += 1
 		else:
-			var sc := rng.randf_range(0.7, 1.35) * edge
+			var sc := rng.randf_range(0.7, 1.35)
 			var tall := 1.0
 			for bl in blocks:   # direkt am Gebäude kurz (sticht nicht durch Wände), nach außen normal hoch
 				var dd: float = maxf(absf(bl.x - x), absf(bl.y - z)) - bl.z
