@@ -4,7 +4,7 @@ class_name Tools3D
 # Gruppe 1: Schmiede-Satz – Esse mit Blasebalg, Amboss, Löschtrog, Schleifstein, Werkzeugwand, Rennofen, Schmelztiegel, Prägestock.
 
 static var _cache: Dictionary = {}
-const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", "rennofen", "schmelztiegel", "praegestock"]
+const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", "rennofen", "schmelztiegel", "tiegelofen", "praegestock"]
 
 static func has(k: String) -> bool:
 	return k in KINDS
@@ -106,27 +106,29 @@ static func _esse(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		for sz in [-1, 1]:
 			K.add(_box(0.24, 0.13, 0.1), stones[(row + 1) % 3], Vector3(0, 2.55 + row * 0.14, -0.1 + sz * 0.16))
 	K.add(_box(0.48, 0.05, 0.5), stones[2], Vector3(0, 3.4, -0.1))
-	# Blasebalg links hinten: zwei birnenförmige Bretter, Lederfalten dazwischen, Düse zur Windform, Hebelbaum auf Bock
-	var bx := -0.95
-	var bz := -0.62
+	# Blasebalg hinter dem Herd: zwei birnenförmige Bretter, Lederfalten dazwischen, Düse zur Windform,
+	# Hebelbaum quer dahinter auf einem Drehpfosten
+	var bx := -0.1
+	var bz := -0.95
 	for k in 2:
 		var y := 0.62 + k * 0.32
-		K.add(_box(0.9, 0.04, 0.5), W[k], Vector3(bx, y, bz))
-		K.add(_cyl(0.25, 0.25, 0.04, 18), W[k], Vector3(bx - 0.45, y, bz))
+		K.add(_box(0.8, 0.04, 0.44), W[k], Vector3(bx, y, bz))
+		K.add(_cyl(0.22, 0.22, 0.04, 18), W[k], Vector3(bx - 0.4, y, bz))
 	for f in 5:   # Lederfalten
 		var y := 0.66 + f * 0.06
-		K.add(_box(0.92, 0.05, 0.52 + (2 - absf(f - 2)) * 0.04), leather if f % 2 else leather2, Vector3(bx, y, bz))
-		K.add(_cyl(0.27 + (2 - absf(f - 2)) * 0.02, 0.27 + (2 - absf(f - 2)) * 0.02, 0.05, 18), leather if f % 2 else leather2, Vector3(bx - 0.45, y, bz))
-	_rod(K, iron, Vector3(bx + 0.45, 0.77, bz), Vector3(0.05, 0.84, -0.52), 0.03, 8, 0.045)
-	for sx in [-0.3, 0.3]:   # Bock unter dem Balg
+		var g := (2 - absf(f - 2)) * 0.04
+		K.add(_box(0.82, 0.05, 0.46 + g), leather if f % 2 else leather2, Vector3(bx, y, bz))
+		K.add(_cyl(0.24 + g * 0.5, 0.24 + g * 0.5, 0.05, 18), leather if f % 2 else leather2, Vector3(bx - 0.4, y, bz))
+	_rod(K, iron, Vector3(bx + 0.4, 0.77, bz), Vector3(0.05, 0.84, -0.52), 0.03, 8, 0.045)
+	for sx in [-0.28, 0.28]:   # Bock unter dem Balg
 		_rod(K, W[1], Vector3(bx + sx, 0.0, bz), Vector3(bx + sx, 0.6, bz), 0.04, 6)
-	_rod(K, W[2], Vector3(bx - 1.0, 1.5, bz), Vector3(bx + 0.2, 1.25, bz), 0.035, 8)   # Hebelbaum
-	_rod(K, W[1], Vector3(bx - 0.2, 0.0, bz - 0.25), Vector3(bx - 0.2, 1.38, bz - 0.25), 0.045, 8)   # Drehpfosten
-	_rod(K, K.mat(Color(0.75, 0.66, 0.48), 0.95), Vector3(bx - 0.45, 1.33, bz), Vector3(bx - 0.45, 0.96, bz), 0.012, 5)   # Seil
-	_rod(K, K.mat(Color(0.75, 0.66, 0.48), 0.95), Vector3(bx - 0.98, 1.5, bz), Vector3(bx - 0.98, 1.0, bz), 0.012, 5)
-	K.add(_box(0.06, 0.08, 0.06), iron, Vector3(bx - 0.98, 0.98, bz))   # Zuggriff
+	_rod(K, W[1], Vector3(bx + 0.55, 0.0, bz - 0.25), Vector3(bx + 0.55, 1.38, bz - 0.25), 0.045, 8)   # Drehpfosten
+	_rod(K, W[2], Vector3(bx - 0.75, 1.28, bz - 0.25), Vector3(bx + 0.75, 1.45, bz - 0.25), 0.035, 8)   # Hebelbaum
+	_rod(K, K.mat(Color(0.75, 0.66, 0.48), 0.95), Vector3(bx - 0.4, 1.3, bz - 0.25), Vector3(bx - 0.4, 0.96, bz), 0.012, 5)   # Seil zum Balg
+	_rod(K, K.mat(Color(0.75, 0.66, 0.48), 0.95), Vector3(bx + 0.72, 1.44, bz - 0.25), Vector3(bx + 0.72, 1.0, bz - 0.25), 0.012, 5)
+	K.add(_box(0.06, 0.08, 0.06), iron, Vector3(bx + 0.72, 0.98, bz - 0.25))   # Zuggriff
 	# Kohlenkasten rechts mit Kohle und Schaufel, Schürhaken an der Herdkante
-	var cx := 0.98
+	var cx := 0.92
 	K.add(_box(0.46, 0.04, 0.42), W[1], Vector3(cx, 0.02, 0.15))
 	for sz in [-1, 1]:
 		K.add(_box(0.46, 0.3, 0.03), W[0], Vector3(cx, 0.17, 0.15 + sz * 0.2))
@@ -344,7 +346,13 @@ static func _rennofen(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		K.add(_sph(rng.randf_range(0.045, 0.07), 5), coal, Vector3(-0.95 + cos(a) * r, 0.04 + (0.3 - r) * 0.5, -0.4 + sin(a) * r), Vector3(rng.randf(), 0, rng.randf()))
 
 # Schmelztiegel: kleiner Tiegelofen aus Lehm mit Glut, Graphittiegel mit flüssigem Gold, Tiegelzange, Gießform (Ingot + Ringform)
+static func _tiegelofen(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	_tiegel(K, rng, false)
+
 static func _schmelztiegel(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	_tiegel(K, rng, true)
+
+static func _tiegel(K: Goods3D.Kit, rng: RandomNumberGenerator, with_cru: bool) -> void:
 	var clay := K.mat(Color(0.5, 0.36, 0.25), 0.95)
 	var burnt := K.mat(Color(0.28, 0.2, 0.15), 0.95)
 	var glow := K.mat(Color(1.0, 0.45, 0.08), 0.6, 0.0, 3.0)
@@ -357,10 +365,11 @@ static func _schmelztiegel(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 	K.add(_cyl(0.21, 0.21, 0.02, 16), glow, Vector3(0, 0.44, 0))
 	K.add(_box(0.14, 0.1, 0.06), burnt, Vector3(0, 0.1, 0.32))   # Luftloch
 	K.add(_box(0.1, 0.06, 0.02), glow, Vector3(0, 0.1, 0.35))
-	K.add(_cyl(0.085, 0.06, 0.16, 14), cruc, Vector3(0, 0.52, 0))   # Tiegel
-	K.add(_cyl(0.075, 0.075, 0.01, 14), gold, Vector3(0, 0.6, 0))
-	_rod(K, iron, Vector3(0.09, 0.56, 0), Vector3(0.6, 0.75, 0.05), 0.011, 6)   # Tiegelzange
-	_rod(K, iron, Vector3(0.09, 0.53, 0.02), Vector3(0.6, 0.72, 0.09), 0.011, 6)
+	if with_cru:
+		K.add(_cyl(0.085, 0.06, 0.16, 14), cruc, Vector3(0, 0.52, 0))   # Tiegel
+		K.add(_cyl(0.075, 0.075, 0.01, 14), gold, Vector3(0, 0.6, 0))
+	_rod(K, iron, Vector3(0.09, 0.56, 0) if with_cru else Vector3(0.32, 0.46, 0.05), Vector3(0.6, 0.75, 0.05), 0.011, 6)   # Tiegelzange
+	_rod(K, iron, Vector3(0.09, 0.53, 0.02) if with_cru else Vector3(0.32, 0.43, 0.09), Vector3(0.6, 0.72, 0.09), 0.011, 6)
 	# Gießbank mit Formen
 	K.add(_box(0.5, 0.05, 0.3), W[0], Vector3(0.65, 0.4, -0.25))
 	for sx in [-1, 1]:

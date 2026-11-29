@@ -95,6 +95,122 @@ func pickup_of(b: Dictionary) -> Vector3:
 	p.y = terrain.height(p.x, p.z)
 	return p
 
+# ---------- Bringplatz: hier legt der Träger die Ware ab, die der Betrieb braucht (Kingmans Ablauf) ----------
+const NO_DROP := ["lager", "umschlag", "wohnhaus", "kaserne", "denkmal", "markt", "handwerkskammer", "burg", "wirtshaus"]
+const DROP_CAND := [Vector2(3.3, 0.0), Vector2(3.1, 1.1), Vector2(1.7, 1.6), Vector2(-0.3, 1.7), Vector2(3.5, -1.1), Vector2(1.2, 2.4), Vector2(3.4, 2.0), Vector2(4.5, 0.4)]
+
+func uses_drop(b) -> bool:
+	return b != null and not b.get("removed", false) and float(b.get("build", 0.0)) >= 1.0 and not b.type in NO_DROP and economy.inputs(b.type).size() > 0
+
+# Bodenflächen der Hausteile (für freie Plätze vor dem Haus), relativ zur Hausmitte in Welt-Metern
+func _ground_rects(b: Dictionary) -> Array:
+	var boxes: Array = []
+	var inv: Transform3D = b.node.global_transform.affine_inverse()
+	var sc: float = maxf(0.001, b.node.scale.x)
+	for mi in b.node.find_children("*", "MeshInstance3D", true, false):
+		if not mi.is_visible_in_tree():
+			continue
+		var a: AABB = inv * mi.global_transform * mi.get_aabb()
+		if a.position.y * sc > 1.6:
+			continue
+		boxes.append(Rect2(a.position.x * sc, a.position.z * sc, a.size.x * sc, a.size.z * sc).grow(0.15))
+	return boxes
+
+func drop_of(b: Dictionary) -> Vector3:
+	var rot: float = b.node.rotation.y
+	var d := door_of(b)
+	pickup_of(b)
+	if not b.has("drop_off") or b.get("drop_pick") != b.pick_off:
+		var boxes := _ground_rects(b)
+		var best: Vector2 = b.pick_off + Vector2(1.6, 0.9)
+		for c in DROP_CAND:
+			if c.distance_to(b.pick_off) < 1.5:
+				continue   # nicht auf oder direkt neben dem Abholplatz
+			var lp: Vector2 = Vector2(0, 3.4) + c
+			var foot := Rect2(lp.x - 0.6, lp.y - 0.5, 1.2, 1.0)
+			var ok := true
+			for r in boxes:
+				if r.intersects(foot):
+					ok = false
+					break
+			if ok:
+				best = c
+				break
+		b.drop_off = best
+		b.drop_pick = b.pick_off
+	var p: Vector3 = d + Vector3(b.drop_off.x, 0, b.drop_off.y).rotated(Vector3.UP, rot)
+	p.y = terrain.height(p.x, p.z)
+	return p
+
+# Standplatz vor dem Bringplatz (zum Ablegen bzw. Aufnehmen)
+func drop_stand(b: Dictionary) -> Vector3:
+	var dp := drop_of(b)
+	var to_door: Vector3 = door_of(b) - dp
+	to_door.y = 0.0
+	var p: Vector3 = dp + (to_door.normalized() * 0.75 if to_door.length() > 0.1 else Vector3(0, 0, 0.75))
+	p.y = terrain.height(p.x, p.z)
+	return p
+
+# sichtbarer Vorrat auf dem Bringplatz: Holzpalette, darauf genau die gelieferten Waren (bis 6 je Sorte)
+func _update_drops() -> void:
+	for b in economy.buildings:
+		var node = b.get("dropn")
+		if not uses_drop(b):
+			if node != null and is_instance_valid(node):
+				node.queue_free()
+				b.erase("dropn")
+			continue
+		economy.bufs(b)
+		var sig := str(b["in"])
+		if node != null and is_instance_valid(node) and b.get("drop_sig", "") == sig:
+			continue
+		b.drop_sig = sig
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+		var n := Node3D.new()
+		n.name = "Bringplatz"
+		get_parent().add_child(n)
+		n.position = drop_of(b)
+		n.rotation.y = b.node.rotation.y
+		b.dropn = n
+		var wood := StandardMaterial3D.new()
+		wood.albedo_color = Color(0.55, 0.4, 0.24)
+		wood.roughness = 0.9
+		for k in 5:   # Palette aus Brettern auf zwei Kanthölzern
+			var pl := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(1.1, 0.03, 0.15)
+			pl.mesh = bm
+			pl.material_override = wood
+			pl.position = Vector3(0, 0.09, -0.36 + k * 0.18)
+			n.add_child(pl)
+		for x in [-0.42, 0.42]:
+			var rn := MeshInstance3D.new()
+			var bm2 := BoxMesh.new()
+			bm2.size = Vector3(0.1, 0.08, 0.86)
+			rn.mesh = bm2
+			rn.material_override = wood
+			rn.position = Vector3(x, 0.04, 0)
+			n.add_child(rn)
+		var col := 0
+		var keys: Array = b["in"].keys()
+		for k in keys:
+			var cnt: int = mini(int(b["in"][k]), 6)
+			if cnt <= 0 or not Items3D.has(String(k)):
+				continue
+			var am: ArrayMesh = Items3D.mesh(String(k))
+			var a: AABB = am.get_aabb()
+			var sc: float = clampf(0.36 / maxf(0.01, maxf(a.size.x, a.size.z)), 0.4, 1.0)
+			for j in cnt:
+				var mi := MeshInstance3D.new()
+				mi.mesh = am
+				var layer := j / 2
+				mi.scale = Vector3.ONE * sc
+				mi.rotation.y = 0.15 * ((j * 7 + col * 3) % 5 - 2)
+				mi.position = Vector3(-0.3 + col * 0.42 + (0.0 if keys.size() > 1 else 0.15), 0.105 - a.position.y * sc + layer * (a.size.y * sc + 0.02), -0.2 + (j % 2) * 0.4)
+				n.add_child(mi)
+			col += 1
+
 func _ready() -> void:
 	_build_grid()
 	for i in 2:
@@ -583,10 +699,12 @@ func _next_job(w: Dictionary) -> void:
 					{"fn": func(): _next_job(w)},
 				]
 			elif economy.has_in(b, {"getreide": 1, "wasser": 1}):
-				economy.take_in(b, {"getreide": 1, "wasser": 1})
 				b.status = "ST_FEED"
 				w.q = [
-					{"fn": func(): _carry(w, "getreide")},
+					{"go": drop_stand(b)},   # Getreide und Wasser vom Bringplatz holen
+					{"face": drop_of(b)},
+					{"anim": "push", "wait": 0.6},
+					{"fn": func(): economy.take_in(b, {"getreide": 1, "wasser": 1}); _carry(w, "getreide")},
 				] + _pen_in(b) + [
 					{"walk": trough + (b.pen_center - trough).normalized() * 0.8 if b.has("pen_center") else trough, "checked": true},
 					{"face": trough},
@@ -651,10 +769,12 @@ func _next_job(w: Dictionary) -> void:
 				b.missing = "getreide" if int(b["in"].get("getreide", 0)) <= 0 else "wasser"
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
 			elif float(b.get("feed", 0.0)) < 0.35:
-				economy.take_in(b, {"getreide": 1, "wasser": 1})
 				b.status = "ST_FEED_HERD"
 				w.q = [
-					{"fn": func(): _carry(w, "getreide")},
+					{"go": drop_stand(b)},   # Getreide und Wasser vom Bringplatz holen
+					{"face": drop_of(b)},
+					{"anim": "push", "wait": 0.6},
+					{"fn": func(): economy.take_in(b, {"getreide": 1, "wasser": 1}); _carry(w, "getreide")},
 				] + _pen_in(b) + [
 					{"walk": trough + (b.get("pen_center", b.pos) - trough).normalized() * 0.8, "checked": true},
 					{"face": trough},
@@ -1430,7 +1550,7 @@ func _start_carry(w: Dictionary, job: Dictionary) -> void:
 			return
 		var to = job.to
 		var ok: bool = to != null and not to.get("removed", false)
-		var dest: Vector3 = door_of(to) if ok else nearest_lager(w.node.position)
+		var dest: Vector3 = (drop_stand(to) if uses_drop(to) else door_of(to)) if ok else nearest_lager(w.node.position)
 		var u = job.get("via")
 		if u != null and not u.get("removed", false):
 			# Zwischenstation: am Umschlagplatz ablegen, das Ziel bleibt angekündigt
@@ -1462,6 +1582,9 @@ func _start_carry(w: Dictionary, job: Dictionary) -> void:
 			_gain_xp(w, int(st.n))
 		var steps: Array = [{"go": dest}]
 		if ok:
+			if uses_drop(to):   # auf den Bringplatz legen
+				steps.append({"face": drop_of(to)})
+				steps.append({"anim": "push", "wait": 0.5})
 			steps.append({"fn": drop})
 		else:
 			steps.append_array(_inside_steps(w, dest, [{"fn": drop}]))   # ins Lager hineintragen
@@ -1476,6 +1599,7 @@ func _process(dt: float) -> void:
 	if _pile_t <= 0.0:
 		_pile_t = 0.5
 		_update_piles()
+		_update_drops()
 		_carrier_spawn()
 	for w in workers.duplicate():
 		if w.get("dead", false):
@@ -2323,7 +2447,7 @@ func _seq_next(w: Dictionary) -> void:
 	for st0 in steps:
 		if st0.has("via"):
 			pts.append(_local(b, st0.via))
-		pts.append(_local(b, st0.p))
+		pts.append(drop_stand(b) if st0.get("id") == "fetch" and uses_drop(b) else _local(b, st0.p))
 	if economy.sync_out(b.type) and not (b.type in ["saegewerk", "muehle"]):
 		pts.append(pickup_of(b))
 	var walk_len := 0.0
@@ -2340,13 +2464,17 @@ func _seq_next(w: Dictionary) -> void:
 		if h == "IN": h = first
 		elif h == "OUT": h = out
 		var look := _local(b, st.l)
+		var at := _local(b, st.p)
+		if st.get("id") == "fetch" and uses_drop(b):   # Ware vom Bringplatz nehmen
+			at = drop_stand(b)
+			look = drop_of(b)
 		var anim: String = {"hammer": "build", "dig": "plant", "saw": "saw", "carve": "carve", "push": "push", "stoke": "stoke", "chop": "chop", "shoot": "shoot", "shovel": "shovel", "sow": "sow", "reap": "reap"}.get(String(st.get("a")) if st.get("a") != null else "", "push")
 		if st.has("hw"):
 			var hw = st.hw
 			q.append({"fn": func(): _carry(w, hw)})   # Ware auf dem Weg zur nächsten Station in der Hand
 		if st.has("via"):
 			q.append({"walk": _local(b, st.via)})   # Umweg, z. B. um die Sägebank herum
-		q.append({"walk": _local(b, st.p)})
+		q.append({"walk": at})
 		q.append({"face": look})
 		q.append({"fn": func(): _carry(w, h); _show_prop(b, st, out); b.ws_i = si; b.ws_el = 0.0; b.ws_d = dur})
 		var own_pile: bool = b.type in ["saegewerk", "muehle"]

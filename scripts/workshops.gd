@@ -30,24 +30,23 @@ const STEPS := {
 		{"id": "unload", "via": [-2.5, 1.9], "p": [-2.5, -0.85], "l": [-1.75, -0.85], "a": "push", "h": "bretter2", "t": 0.1},
 		{"id": "stack", "hw": "bretter2", "via": [-2.5, 2.1], "p": [1.3, 2.9], "l": [2.1, 2.55], "a": "push", "t": 0.14}],
 	"schmied": [
-		{"id": "heat", "p": [2.0, 0.55], "l": [2.3, -0.2], "a": "stoke", "t": 0.24},
-		{"id": "forge", "hw": "eisenbarren", "p": [1.8, 1.55], "l": [1.8, 0.8], "a": "hammer", "t": 0.34},
-		{"id": "quench", "hw": "eisenbarren", "p": [2.55, 1.55], "l": [2.5, 1.0], "a": "push", "t": 0.12},
-		{"id": "finish", "p": [1.8, 1.55], "l": [1.8, 0.8], "a": "carve", "t": 0.12}],
+		{"id": "heat", "p": [2.15, 0.4], "l": [2.15, -0.45], "a": "stoke", "t": 0.3},
+		{"id": "forge", "hw": "eisenbarren", "p": [1.72, 1.4], "l": [1.8, 0.8], "a": "hammer", "t": 0.5},
+		{"id": "finish", "p": [1.72, 1.4], "l": [1.8, 0.8], "a": "carve", "t": 0.14}],
 	"goldschmied": [
-		{"id": "melt", "p": [2.0, 0.6], "l": [2.35, -0.15], "a": "stoke", "t": 0.24},
-		{"id": "pour", "p": [2.0, 0.6], "l": [2.0, 0.45], "a": "push", "t": 0.14},
+		{"id": "melt", "p": [2.25, 0.4], "l": [2.25, -0.15], "a": "stoke", "t": 0.24},
+		{"id": "pour", "p": [2.55, 0.25], "l": [2.6, -0.3], "a": "push", "t": 0.14},
 		{"id": "craft", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.34},
 		{"id": "polish", "hw": "schmuck", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "push", "t": 0.12}],
 	"muenzpraege": [
-		{"id": "melt", "p": [2.0, 0.6], "l": [2.4, -0.2], "a": "stoke", "t": 0.22},
-		{"id": "cast", "p": [2.0, 0.6], "l": [2.0, 0.45], "a": "push", "t": 0.12},
-		{"id": "press", "p": [1.75, 1.6], "l": [1.75, 0.85], "a": "push", "t": 0.4},
-		{"id": "count", "hw": "muenzen", "p": [2.45, 1.6], "l": [2.5, 1.05], "a": "carve", "t": 0.1}],
+		{"id": "melt", "p": [2.4, 0.35], "l": [2.4, -0.2], "a": "stoke", "t": 0.24},
+		{"id": "cast", "p": [2.65, 0.25], "l": [2.75, -0.35], "a": "push", "t": 0.12},
+		{"id": "press", "p": [1.75, 1.45], "l": [1.75, 0.85], "a": "hammer", "t": 0.44},
+		{"id": "count", "hw": "muenzen", "p": [1.75, 1.45], "l": [1.75, 0.85], "a": "carve", "t": 0.1}],
 	"schmelze": [
 		{"id": "charge", "p": [0.0, 1.7], "l": [0.0, 0.85], "a": "stoke", "t": 0.26},
 		{"id": "tap", "p": [1.2, 2.25], "l": [1.7, 1.65], "a": "push", "t": 0.2},
-		{"id": "cool", "p": [1.2, 2.25], "l": [1.9, 1.65], "a": "carve", "t": 0.2}],
+		{"id": "cool", "hw": "eisenbarren", "p": [2.55, 2.2], "l": [2.6, 1.6], "a": "hammer", "t": 0.24}],
 	"koehler": [
 		{"id": "stack", "p": [0.4, 2.9], "l": [1.6, 2.9], "a": "carve", "t": 0.2},
 		{"id": "cover", "p": [0.5, 2.2], "l": [1.6, 2.9], "a": "shovel", "t": 0.16},
@@ -257,6 +256,16 @@ func pivot(par: Node3D, pos: Vector3, rot := Vector3.ZERO) -> Node3D:
 	par.add_child(n)
 	return n
 
+# detailliertes Arbeitsgerät aus dem Geräte-Baukasten (Tools3D, Maße in Metern) – auf Weltgröße umgerechnet
+func tool(par: Node3D, k: String, pos: Vector3, ry := 0.0, sc := 1.0) -> MeshInstance3D:
+	var mi := Tools3D.make(k)
+	var hs: float = maxf(0.001, par.get_parent().scale.x) if par.get_parent() else 1.0
+	mi.scale = Vector3.ONE * sc / hs
+	mi.position = pos
+	mi.rotation.y = ry
+	par.add_child(mi)
+	return mi
+
 func item(par: Node3D, k: String, pos: Vector3, sc := 1.0) -> Node3D:
 	var n: Node3D = Items3D.make(k) if Items3D.has(k) else null
 	if n == null:
@@ -452,36 +461,26 @@ func _clear_item(P: Dictionary, slot: String) -> void:
 # SCHMIED (auch Waffenschmied): Esse mit Blasebalg, Amboss, Löschtrog
 # =====================================================================
 func _b_schmied(r: Node3D, P: Dictionary) -> void:
-	# Esse: gemauerter Herd, Kohlebett, Rauchfang
-	box(r, Vector3(0.8, 0.62, 0.62), Vector3(2.3, 0.31, -0.2), _mat(STONE))
-	box(r, Vector3(0.84, 0.06, 0.66), Vector3(2.3, 0.63, -0.2), _mat(STONE.darkened(0.2)))
-	P.coal = box(r, Vector3(0.5, 0.07, 0.38), Vector3(2.3, 0.67, -0.2), _mat(Color(0.9, 0.3, 0.05), 0.6))
-	cyl(r, 0.14, 0.34, 0.45, Vector3(2.3, 1.15, -0.28), _mat(STONE.darkened(0.1)))
-	cyl(r, 0.1, 0.1, 0.9, Vector3(2.3, 1.75, -0.3), _mat(STONE.darkened(0.25)))
-	# Blasebalg links an der Esse
-	var bp := pivot(r, Vector3(1.78, 0.55, -0.3))
-	box(bp, Vector3(0.36, 0.04, 0.24), Vector3(0, 0, 0), _mat(DARK))
-	P.bellows_top = pivot(bp, Vector3(-0.18, 0.0, 0))
-	box(P.bellows_top, Vector3(0.36, 0.04, 0.24), Vector3(0.18, 0.0, 0), _mat(DARK))
-	P.bellows_bag = box(bp, Vector3(0.3, 0.1, 0.2), Vector3(0, 0.05, 0), _mat(Color(0.45, 0.3, 0.2)))
-	cyl(bp, 0.02, 0.03, 0.3, Vector3(0.3, 0.0, 0.05), _mat(IRON), Vector3(0, 0, PI / 2))
-	# Amboss auf Holzklotz
-	cyl(r, 0.19, 0.22, 0.42, Vector3(1.8, 0.21, 0.8), _mat(DARK))
-	box(r, Vector3(0.18, 0.16, 0.14), Vector3(1.8, 0.5, 0.8), _mat(IRON, 0.0, 0.6, 0.45))
-	box(r, Vector3(0.42, 0.08, 0.17), Vector3(1.8, 0.62, 0.8), _mat(IRON, 0.0, 0.6, 0.4))
-	cyl(r, 0.0, 0.07, 0.16, Vector3(2.08, 0.62, 0.8), _mat(IRON, 0.0, 0.6, 0.4), Vector3(0, 0, -PI / 2))
-	# Löschtrog
-	box(r, Vector3(0.5, 0.3, 0.32), Vector3(2.5, 0.15, 1.0), _mat(WOOD))
-	P.water = box(r, Vector3(0.44, 0.02, 0.26), Vector3(2.5, 0.29, 1.0), _mat(WATER, 0.0, 0.2, 0.1))
-	# Werkstück, Zange, Funken, Dampf
-	P.bar = box(r, Vector3(0.36, 0.05, 0.06), Vector3(2.3, 0.72, -0.2), _mat(IRON, 0.01))
+	# Geräte-Baukasten (Schmiede-Satz): Esse mit Blasebalg, Amboss, Löschtrog, Schleifstein, Werkzeugwand mit Werkbank
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.85 / hs   # Meter → Modellmaß (Geräte etwas kompakter, damit alles in den Hof passt)
+	tool(r, "esse", Vector3(2.15, 0, -0.45), 0.0, 0.85)
+	tool(r, "amboss", Vector3(1.8, 0, 0.8), 0.3, 1.0)
+	tool(r, "loeschtrog", Vector3(2.6, 0, 1.05), PI / 2, 0.8)
+	tool(r, "werkzeugwand", Vector3(3.05, 0, 0.35), -PI / 2, 0.75)
+	tool(r, "schleifstein", Vector3(1.6, 0, -0.55), PI / 2, 0.8)
+	# bewegliche Teile: Glut in der Feuermulde, Werkstück, Funken, Dampf
+	P.coal = cyl(r, 0.15 * k, 0.15 * k, 0.03, Vector3(2.15 + 0.05 * k, 0.83 * k, -0.45 + 0.05 * k), _mat(Color(0.9, 0.3, 0.05), 0.6))
+	P.bar = box(r, Vector3(0.3, 0.045, 0.05), Vector3(2.15, 0.88 * k, -0.42), _mat(IRON, 0.01))
 	P.bar.visible = false
-	P.sparks = fx(r, "sparks", Vector3(1.8, 0.7, 0.8))
-	P.steam = fx(r, "steam", Vector3(2.5, 0.35, 1.0))
-	# Werkzeugwand
-	box(r, Vector3(0.06, 0.5, 0.5), Vector3(2.72, 0.75, 0.2), _mat(WOOD))
-	for i in 3:
-		box(r, Vector3(0.03, 0.28, 0.05), Vector3(2.68, 0.8, 0.05 + i * 0.15), _mat(IRON, 0.0, 0.5, 0.5))
+	P.anvil_y = 0.8 / hs + 0.03
+	P.water_y = 0.5 * 0.8 / hs
+	P.sparks = fx(r, "sparks", Vector3(1.8, 0.85 / hs, 0.8))
+	P.steam = fx(r, "steam", Vector3(2.6, 0.45 * 0.8 / hs, 1.05))
+	# Blasebalg-Bewegung über unsichtbare Platzhalter (Gerät ist Teil der Esse)
+	P.bellows_top = pivot(r, Vector3(2.1, 0.7 * k, -0.45 - 0.95 * k))
+	P.bellows_bag = MeshInstance3D.new()
+	r.add_child(P.bellows_bag)
 
 func _a_schmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var fire := 0.35 + 0.08 * sin(t * 7.0) + 0.05 * sin(t * 13.0)
@@ -492,14 +491,14 @@ func _a_schmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t:
 	match s:
 		"heat":
 			bar.visible = true
-			bar.position = Vector3(2.3, 0.72, -0.2)
+			bar.position = Vector3(2.15, P.coal.position.y + 0.04, -0.42)
 			bar.scale = Vector3.ONE
 			pump = absf(sin(t * 3.2))
 			fire = 0.7 + pump * 0.5
 			glow(bar, ss(seg(f, 0.15, 1.0)))
 		"forge":
 			bar.visible = true
-			bar.position = Vector3(1.8, 0.69, 0.8)
+			bar.position = Vector3(1.8, float(P.anvil_y), 0.8)
 			var flat := ss(f)
 			bar.scale = Vector3(1.0 + flat * 0.35, 1.0 - flat * 0.45, 1.0 + flat * 0.6)
 			glow(bar, 1.0 - f * 0.45)
@@ -508,12 +507,12 @@ func _a_schmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t:
 		"quench":
 			bar.visible = true
 			var dip := ss(seg(f, 0.0, 0.35))
-			bar.position = Vector3(2.5, lerpf(0.55, 0.24, dip), 1.0)
+			bar.position = Vector3(2.6, lerpf(float(P.water_y) + 0.3, float(P.water_y) - 0.06, dip), 1.05)
 			glow(bar, (1.0 - dip) * 0.55)
 			P.steam.emitting = dip > 0.6 and f < 0.85
 		"finish":
 			bar.visible = false
-			_set_item(P, "prod", P.root, _out_item(b), Vector3(1.8, 0.7, 0.8), 0.9, Vector3(0, 0.4, 0))
+			_set_item(P, "prod", P.root, _out_item(b), Vector3(1.8, float(P.anvil_y) + 0.03, 0.8), 0.9, Vector3(0, 0.4, 0))
 		"out", "fetch", "":
 			bar.visible = false
 			if s != "finish":
@@ -526,18 +525,22 @@ func _a_schmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t:
 # GOLDSCHMIED: kleiner Schmelzofen mit Tiegel, Gussform, Feinwerkbank
 # =====================================================================
 func _b_goldschmied(r: Node3D, P: Dictionary) -> void:
-	box(r, Vector3(0.6, 0.55, 0.55), Vector3(2.35, 0.27, -0.15), _mat(STONE))
-	P.coal = box(r, Vector3(0.36, 0.05, 0.3), Vector3(2.35, 0.57, -0.15), _mat(Color(0.9, 0.3, 0.05), 0.6))
-	P.cru = pivot(r, Vector3(2.35, 0.62, -0.15))
-	cyl(P.cru, 0.1, 0.07, 0.16, Vector3(0, 0.08, 0), _mat(Color(0.45, 0.4, 0.38)))
+	# Geräte-Baukasten: Tiegelofen mit Gießbank (Barren- und Ringform); Tiegel selbst ist beweglich
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.9 / hs
+	tool(r, "tiegelofen", Vector3(2.25, 0, -0.15), 0.0, 0.9)
+	tool(r, "werkzeugwand", Vector3(3.05, 0, 0.75), -PI / 2, 0.7)
+	P.coal = cyl(r, 0.2 * k, 0.2 * k, 0.012, Vector3(2.25, 0.445 * k, -0.15), _mat(Color(0.9, 0.3, 0.05), 0.6))
+	P.cru_home = Vector3(2.25, 0.45 * k, -0.15)
+	P.cru = pivot(r, P.cru_home)
+	P.cru.scale = Vector3.ONE * 0.6
+	cyl(P.cru, 0.1, 0.07, 0.16, Vector3(0, 0.08, 0), _mat(Color(0.25, 0.23, 0.23)))
 	P.melt = cyl(P.cru, 0.08, 0.08, 0.02, Vector3(0, 0.15, 0), _mat(Color(1, 0.75, 0.2), 0.01))
-	P.nug = ball(P.cru, 0.06, Vector3(0, 0.18, 0), _mat(Color(0.85, 0.68, 0.2), 0.0, 0.9, 0.3))
-	P.stream = cyl(r, 0.012, 0.012, 0.3, Vector3(2.08, 0.6, 0.25), _mat(Color(1, 0.7, 0.15), 2.5))
+	P.nug = ball(P.cru, 0.06, Vector3(0, 0.18, 0), _mat(Color(0.85, 0.68, 0.2), 0.0, 0.3, 0.3))
+	P.mould_pos = Vector3(2.25 + 0.78 * k, 0.478 * k, -0.15 - 0.25 * k)   # Ringform auf der Gießbank
+	P.stream = cyl(r, 0.008, 0.008, 0.14, P.mould_pos + Vector3(-0.03, 0.08, 0), _mat(Color(1, 0.7, 0.15), 2.5))
 	P.stream.visible = false
-	# Gussform auf Steinplatte
-	box(r, Vector3(0.36, 0.06, 0.28), Vector3(2.0, 0.44, 0.45), _mat(STONE.darkened(0.15)))
-	box(r, Vector3(0.24, 0.38, 0.2), Vector3(2.0, 0.19, 0.45), _mat(STONE))
-	P.mould = box(r, Vector3(0.14, 0.02, 0.06), Vector3(2.0, 0.475, 0.45), _mat(Color(1, 0.7, 0.15), 0.01))
+	P.mould = cyl(r, 0.03 * k, 0.03 * k, 0.006, P.mould_pos, _mat(Color(1, 0.7, 0.15), 0.01))
 	# Feinwerkbank mit Lupe und Lampe
 	box(r, Vector3(0.8, 0.06, 0.42), Vector3(1.8, 0.78, 0.85), _mat(WOOD))
 	for x in [-0.34, 0.34]:
@@ -558,7 +561,7 @@ func _a_goldschmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 	P.stream.visible = false
 	P.sparks.emitting = false
 	P.cru.rotation.z = 0.0
-	P.cru.position = Vector3(2.35, 0.62, -0.15)
+	P.cru.position = P.cru_home
 	match s:
 		"melt":
 			fire = 0.85 + 0.15 * sin(t * 6.0)
@@ -570,7 +573,7 @@ func _a_goldschmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 		"pour":
 			P.nug.visible = false
 			var lift := ss(seg(f, 0.0, 0.3))
-			P.cru.position = Vector3(2.35, 0.62, -0.15).lerp(Vector3(2.1, 0.75, 0.3), lift)
+			P.cru.position = (P.cru_home as Vector3).lerp((P.mould_pos as Vector3) + Vector3(-0.08, 0.2, 0), lift)
 			P.cru.rotation.z = ss(seg(f, 0.3, 0.55)) * 1.3
 			P.stream.visible = f > 0.45 and f < 0.85
 			glow(P.mould, ss(seg(f, 0.45, 0.85)), Color(1, 0.7, 0.15), Color(0.3, 0.28, 0.25))
@@ -595,31 +598,28 @@ func _a_goldschmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 # MÜNZPRÄGE: Schmelzofen, Streifenguss, Spindelpresse, Münzstapel
 # =====================================================================
 func _b_muenzpraege(r: Node3D, P: Dictionary) -> void:
-	box(r, Vector3(0.62, 0.6, 0.55), Vector3(2.4, 0.3, -0.2), _mat(STONE))
-	P.coal = box(r, Vector3(0.36, 0.05, 0.3), Vector3(2.4, 0.62, -0.2), _mat(Color(0.9, 0.3, 0.05), 0.6))
-	P.pot = cyl(r, 0.1, 0.08, 0.16, Vector3(2.4, 0.72, -0.2), _mat(Color(0.4, 0.37, 0.35)))
-	P.strip = box(r, Vector3(0.4, 0.02, 0.07), Vector3(2.0, 0.47, 0.45), _mat(Color(1, 0.75, 0.2), 0.01))
-	box(r, Vector3(0.5, 0.44, 0.24), Vector3(2.0, 0.22, 0.45), _mat(STONE.darkened(0.1)))
-	# Spindelpresse: zwei Säulen, Querhaupt, Spindel mit Schwungarm
-	box(r, Vector3(0.5, 0.5, 0.34), Vector3(1.75, 0.25, 0.85), _mat(DARK))
-	for x in [-0.18, 0.18]:
-		box(r, Vector3(0.07, 0.75, 0.07), Vector3(1.75 + x, 0.87, 0.85), _mat(IRON, 0.0, 0.6, 0.45))
-	box(r, Vector3(0.48, 0.1, 0.12), Vector3(1.75, 1.27, 0.85), _mat(IRON, 0.0, 0.6, 0.45))
-	P.screw = pivot(r, Vector3(1.75, 1.0, 0.85))
-	cyl(P.screw, 0.035, 0.035, 0.6, Vector3(0, 0.2, 0), _mat(IRON, 0.0, 0.7, 0.35))
-	cyl(P.screw, 0.015, 0.015, 0.9, Vector3(0, 0.42, 0), _mat(IRON, 0.0, 0.7, 0.35), Vector3(0, 0, PI / 2))
-	ball(P.screw, 0.05, Vector3(0.45, 0.42, 0), _mat(IRON, 0.0, 0.7, 0.35))
-	ball(P.screw, 0.05, Vector3(-0.45, 0.42, 0), _mat(IRON, 0.0, 0.7, 0.35))
-	box(P.screw, Vector3(0.1, 0.06, 0.1), Vector3(0, -0.12, 0), _mat(IRON, 0.0, 0.7, 0.35))
-	P.blank = cyl(r, 0.04, 0.04, 0.012, Vector3(1.75, 0.51, 0.85), _mat(Color(0.95, 0.78, 0.25), 0.0, 1.0, 0.25))
+	# Geräte-Baukasten: Tiegelofen (Rohlinge gießen) und Prägestock mit Hammer
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.9 / hs
+	tool(r, "tiegelofen", Vector3(2.4, 0, -0.2), 0.0, 0.9)
+	tool(r, "praegestock", Vector3(1.75, 0, 0.85), PI, 1.0)
+	P.coal = cyl(r, 0.2 * k, 0.2 * k, 0.012, Vector3(2.4, 0.445 * k, -0.2), _mat(Color(0.9, 0.3, 0.05), 0.6))
+	P.pot = cyl(r, 0.06, 0.045, 0.1, Vector3(2.4, 0.45 * k + 0.05, -0.2), _mat(Color(0.25, 0.23, 0.23)))
+	P.strip = box(r, Vector3(0.09, 0.012, 0.03), Vector3(2.4 + 0.58 * k, 0.478 * k, -0.2 - 0.25 * k), _mat(Color(1, 0.75, 0.2), 0.01))
+	# Prägehammer: dreht um den Griff in der Hand des Münzers, Kopf schlägt auf den Oberstempel
+	var top := 0.94 / hs
+	P.screw = pivot(r, Vector3(1.75, top + 0.02, 0.85 + 0.3))
+	cyl(P.screw, 0.012, 0.012, 0.3, Vector3(0, 0, -0.15), _mat(Color(0.62, 0.47, 0.3)), Vector3(PI / 2, 0, 0))
+	box(P.screw, Vector3(0.06, 0.1, 0.06), Vector3(0, 0.02, -0.3), _mat(IRON, 0.0, 0.35, 0.45))
+	P.blank = cyl(r, 0.018, 0.018, 0.006, Vector3(1.75, 0.765 / hs, 0.85), _mat(Color(0.95, 0.78, 0.25), 0.0, 0.3, 0.25))
 	# Zählbrett mit Münzstapeln
 	box(r, Vector3(0.44, 0.05, 0.3), Vector3(2.5, 0.62, 1.05), _mat(WOOD))
 	box(r, Vector3(0.36, 0.6, 0.22), Vector3(2.5, 0.3, 1.05), _mat(DARK))
 	P.stacks = []
 	for i in 3:
 		var st := pivot(r, Vector3(2.38 + i * 0.12, 0.645, 1.05))
-		for k in 8:
-			cyl(st, 0.04, 0.04, 0.012, Vector3(0, k * 0.014, 0), _mat(Color(0.95, 0.78, 0.25), 0.0, 1.0, 0.25))
+		for j in 8:
+			cyl(st, 0.04, 0.04, 0.012, Vector3(0, j * 0.014, 0), _mat(Color(0.95, 0.78, 0.25), 0.0, 0.3, 0.25))
 		P.stacks.append(st)
 	P.sparks = fx(r, "sparks", Vector3(1.75, 0.55, 0.85))
 	P.sparks.amount = 10
@@ -650,8 +650,7 @@ func _a_muenzpraege(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 			coins = 1.0
 		_:
 			coins = 1.0 if s == "out" else 0.0
-	P.screw.position.y = 1.0 - down * 0.32
-	P.screw.rotation.y = down * 3.2
+	P.screw.rotation.x = (1.0 - down) * 0.9   # Hammer hoch – und auf den Stempel
 	P.blank.visible = s == "press"
 	for i in 3:
 		var st: Node3D = P.stacks[i]
@@ -685,11 +684,15 @@ func _b_schmelze(r: Node3D, P: Dictionary) -> void:
 		ball(P.ore, 0.06, Vector3(randf_range(-0.08, 0.08), 0.24, randf_range(-0.08, 0.08)), _mat(Color(0.45, 0.3, 0.25)))
 	P.sparks = fx(r, "sparks", Vector3(0.0, 0.5, 1.0))
 	P.steam = fx(r, "steam", Vector3(1.9, 0.15, 1.6))
+	# Geräte-Baukasten: Amboss neben dem Gussbett – hier wird die Luppe zum Barren geschlagen
+	tool(r, "amboss", Vector3(2.6, 0, 1.6), -0.4, 1.0)
+	P.sparks2 = fx(r, "sparks", Vector3(2.6, 0.85 / maxf(0.001, r.get_parent().scale.x), 1.6))
 
 func _a_schmelze(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var heat := 0.45 + 0.1 * sin(t * 5.0) if working else 0.15
 	P.sparks.emitting = false
 	P.steam.emitting = false
+	P.sparks2.emitting = false
 	var flow := -1.0
 	var barglow := 0.0
 	match s:
@@ -704,7 +707,8 @@ func _a_schmelze(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 		"cool":
 			flow = 1.0 - ss(seg(f, 0.0, 0.4)) * 2.0
 			barglow = 1.0 - ss(f)
-			P.steam.emitting = f < 0.7
+			P.steam.emitting = f < 0.4
+			P.sparks2.emitting = fmod(t * 1.8, 1.0) > 0.72   # Schläge auf dem Amboss
 		_:
 			P.ore.scale = Vector3.ONE
 	for i in P.channel.size():
