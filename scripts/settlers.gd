@@ -2381,34 +2381,48 @@ func _well_turn(wl, k0: float, k1: float, dur: float) -> void:
 
 
 # ---------- Pause vor dem Haus: Schemel, Zeitung, Pfeife, Dösen ----------
-func _stool_pos(b: Dictionary) -> Vector3:
-	var side: Vector3 = Vector3(-1.7, 0, 0.2).rotated(Vector3.UP, b.node.rotation.y)
+# Jeder Arbeiter eines Betriebs hat seinen eigenen Schemel (nebeneinander links der Tür)
+func _seat_of(w: Dictionary, b: Dictionary) -> int:
+	var i := 0
+	for o in workers:
+		if o == w:
+			return i
+		if o.get("home") == b:
+			i += 1
+	return 0
+
+func _stool_pos(b: Dictionary, seat: int = 0) -> Vector3:
+	var side: Vector3 = Vector3(-1.7 - seat * 0.95, 0, 0.2).rotated(Vector3.UP, b.node.rotation.y)
 	var p: Vector3 = door_of(b) + side
 	p.y = terrain.height(p.x, p.z)
 	return p
 
 const SEAT_Y := 0.42   # Höhe der Sitzfläche des Schemels
 
-func ensure_stool(b: Dictionary) -> void:
-	if b.has("stool") and is_instance_valid(b.stool):
+func ensure_stool(b: Dictionary, seat: int = 0) -> void:
+	if seat == 0 and b.has("stool") and is_instance_valid(b.stool):
 		return
+	if seat > 0:
+		var sts: Array = b.get("stools", [])
+		if sts.size() > seat and is_instance_valid(sts[seat]):
+			return
 	var r := Node3D.new()
 	r.name = "Schemel"
-	r.position = _stool_pos(b)
+	r.position = _stool_pos(b, seat)
 	r.rotation.y = b.node.rotation.y
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.5, 0.33, 0.18)
 	wood.roughness = 0.9
-	var seat := MeshInstance3D.new()
+	var plate := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.24
 	cm.bottom_radius = 0.24
 	cm.height = 0.06
 	cm.radial_segments = 10
-	seat.mesh = cm
-	seat.material_override = wood
-	seat.position.y = SEAT_Y - 0.03
-	r.add_child(seat)
+	plate.mesh = cm
+	plate.material_override = wood
+	plate.position.y = SEAT_Y - 0.03
+	r.add_child(plate)
 	for i in 3:
 		var a := i * TAU / 3.0
 		var leg := MeshInstance3D.new()
@@ -2423,10 +2437,18 @@ func ensure_stool(b: Dictionary) -> void:
 		leg.rotation = Vector3(sin(a) * 0.12, 0, -cos(a) * 0.12)
 		r.add_child(leg)
 	get_parent().add_child(r)
-	b.stool = r
+	if seat == 0:
+		b.stool = r
+	else:
+		if not b.has("stools"):
+			b.stools = []
+		while b.stools.size() <= seat:
+			b.stools.append(null)
+		b.stools[seat] = r
 
 func _sit_q(w: Dictionary, b: Dictionary) -> Array:
-	ensure_stool(b)
+	var seat := _seat_of(w, b)
+	ensure_stool(b, seat)
 	var acts := ["sit_read", "sit_pipe", "sit_doze"]
 	var act: String = acts[int(economy.gtime / 14.0 + float(w.get("ph", 0.0)) * 3.0) % 3]
 	if w.get("sitting", false):
@@ -2434,7 +2456,7 @@ func _sit_q(w: Dictionary, b: Dictionary) -> Array:
 	if not w.node.visible:
 		w.node.position = door_of(b)
 		w.node.visible = true
-	var sp := _stool_pos(b)
+	var sp := _stool_pos(b, seat)
 	var out: Vector3 = sp + Vector3(0, 0, 3.0).rotated(Vector3.UP, b.node.rotation.y)
 	return [{"fn": func(): _carry(w, null)}, {"walk": sp + Vector3(0, 0, 0.45).rotated(Vector3.UP, b.node.rotation.y)}, {"face": out},
 		{"fn": func():

@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• 29.11.2026 18:35 – Alpha 0.0.0.4.53: Betriebe mit zwei Arbeitern: jeder hat seinen eigenen Schemel – vorher saßen beide übereinander auf einem (daher Zeitung und „z z“ gleichzeitig).
 • 29.11.2026 17:55 – Alpha 0.0.0.4.52: Zeitung wird richtig herum gehalten (Knick zum Leser, Titelseite außen, Hände an den Rändern); bei allen Gebäuden wächst kein Gras mehr durch Böden, Plätze und Hof-Zubehör.
 • 29.11.2026 15:20 – Alpha 0.0.0.4.51: Marktplatz und Denkmal: auf dem runden Platz und Steinweg wächst kein Gras mehr; Büsche und Farne verschwinden unter jedem Bauplatz.
 • 29.11.2026 14:00 – Alpha 0.0.0.4.50: Tutorial-Kapitel 4, 5 und 6 einzeln starten.
