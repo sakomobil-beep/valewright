@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Valewright-Wappen: ein Tal (Vale) als „V“ zwischen zwei Berghängen, Fluss, Fachwerkhaus, Abendsonne -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f5d8a"/>
+      <stop offset=".55" stop-color="#e9a65a"/>
+      <stop offset="1" stop-color="#f6d58b"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff4c8"/>
+      <stop offset=".6" stop-color="#ffd36b"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbe39a"/>
+      <stop offset=".45" stop-color="#d9a441"/>
+      <stop offset="1" stop-color="#8a5a1c"/>
+    </linearGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe6ff"/>
+      <stop offset="1" stop-color="#3f8fd1"/>
+    </linearGradient>
+    <clipPath id="shield">
+      <path d="M256 40 L440 92 L440 250 C440 360 360 430 256 474 C152 430 72 360 72 250 L72 92 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Schild-Rand (Gold) -->
+  <path d="M256 22 L458 78 L458 252 C458 372 372 448 256 496 C140 448 54 372 54 252 L54 78 Z" fill="url(#gold)"/>
+  <path d="M256 34 L446 87 L446 251 C446 365 364 437 256 482 C148 437 66 365 66 251 L66 87 Z" fill="#3a2414"/>
+
+  <g clip-path="url(#shield)">
+    <rect x="0" y="0" width="512" height="512" fill="url(#sky)"/>
+    <circle cx="256" cy="178" r="78" fill="url(#sun)"/>
+    <!-- ferne Berge -->
+    <path d="M60 230 L140 150 L190 195 L250 120 L320 190 L370 145 L460 230 Z" fill="#6f7f9a" opacity=".85"/>
+    <path d="M232 140 L250 120 L268 140 L258 136 L250 146 L242 136 Z" fill="#f2f2f2"/>
+    <!-- zwei Talhänge bilden ein V -->
+    <path d="M40 200 L256 420 L40 520 Z" fill="#3f7d34"/>
+    <path d="M472 200 L256 420 L472 520 Z" fill="#356d2c"/>
+    <path d="M40 260 L230 400 L40 470 Z" fill="#4f9440" opacity=".7"/>
+    <path d="M472 260 L282 400 L472 470 Z" fill="#41813a" opacity=".7"/>
+    <!-- Tannen auf den Hängen -->
+    <g fill="#1f4a24">
+      <path d="M110 250 l14 -38 l14 38 z"/><path d="M140 285 l12 -32 l12 32 z"/><path d="M96 300 l13 -34 l13 34 z"/>
+      <path d="M402 250 l-14 -38 l-14 38 z"/><path d="M372 285 l-12 -32 l-12 32 z"/><path d="M416 300 l-13 -34 l-13 34 z"/>
+    </g>
+    <!-- Fluss im Tal -->
+    <path d="M250 300 C238 330 276 350 258 380 C246 400 262 412 256 440 L272 440 C280 412 266 398 276 380 C294 350 258 330 266 300 Z" fill="url(#river)"/>
+    <!-- Talboden -->
+    <path d="M170 330 L256 420 L342 330 Q256 300 170 330 Z" fill="#7fb24a" opacity=".55"/>
+    <!-- Fachwerkhaus -->
+    <g transform="translate(256 286)">
+      <rect x="-46" y="-20" width="92" height="64" fill="#f3e6c8" stroke="#3a2414" stroke-width="6"/>
+      <path d="M-46 -20 L46 44 M46 -20 L-46 44" stroke="#5a2f17" stroke-width="5"/>
+      <path d="M0 -20 L0 44 M-46 12 L46 12" stroke="#5a2f17" stroke-width="5"/>
+      <rect x="-10" y="16" width="20" height="28" fill="#6b3c1c" stroke="#3a2414" stroke-width="3"/>
+      <path d="M-62 -16 L0 -70 L62 -16 Z" fill="#c9442a" stroke="#3a2414" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M-40 -34 L40 -34 M-24 -48 L24 -48" stroke="#9e2f1c" stroke-width="4"/>
+      <rect x="22" y="-70" width="14" height="26" fill="#a55a2e" stroke="#3a2414" stroke-width="4"/>
+    </g>
+  </g>
+
+  <!-- Spruchband --><g id="band">
+  <path d="M96 398 L416 398 L432 424 L416 450 L96 450 L80 424 Z" fill="#3a2414" stroke="url(#gold)" stroke-width="6"/>
+  <text x="256" y="436" text-anchor="middle" font-family="DejaVu Serif" font-weight="bold" font-size="34" fill="#f3d488" letter-spacing="1">VALEWRIGHT</text></g>
+</svg>

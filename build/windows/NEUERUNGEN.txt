@@ -1,0 +1,14 @@
+﻿Valewright – Neuerungen
+========================
+
+• 29.11.2026 09:50 – Alpha 0.0.0.4.45: Gras weltfest gestreut (kein Umspringen).
+• 29.11.2026 01:10 – Alpha 0.0.0.4.44: Werkstatt-Icons mit Zubehör neu (tools/icon_new.gd rendert alle Workshops).
+• 29.11.2026 00:50 – Alpha 0.0.0.4.43: Gras bis an Gebäude, Menü-/Text-Check.
+• 29.11.2026 00:20 – Alpha 0.0.0.4.42: Sprechblase klein, Sitzen mit Knie, Zeitung neu, UI weicht Minikarte aus.
+• 29.11.2026 00:50 – Alpha 0.0.0.4.41: Tipp-Kärtchen, Reiter Freischaltungen/Bewohner, Favoriten, Sprechblasen, Aussehen-Varianten, Hilfeseiten.
+• 29.11.2026 00:05 – Alpha 0.0.0.4.40: Freischalt-Stufen neu + Ausblenden/Banner/NEU/Ziel; Siedler mit Namen (scripts/people.gd, Klick-Fenster, Folgen). Konzepte im Projekt.
+• 28.11.2026 23:25 – Alpha 0.0.0.4.39: Räucherei/Räucherfisch raus (im Hinterkopf).
+• 28.11.2026 23:20 – Alpha 0.0.0.4.38: Baumenü-Bild Wachstube neu.
+• 28.11.2026 23:10 – Alpha 0.0.0.4.37: Alpenflora an Bergen, Förster-Umkreis 15 m, Wachstube neu (scripts/guardhouse.gd).
+• 28.11.2026 22:35 – Alpha 0.0.0.4.36: Nächster Verbrauch je Ware im Hausfenster.
+• 28.11.2026 22:25 – Alpha 0.0.0.4.35: Wurst raus (Metzger nur Schinken), im Hinterkopf behalten.
