@@ -24,6 +24,10 @@ static func mesh(k: String) -> ArrayMesh:
 	if _cache.has(k):
 		return _cache[k]
 	if not _data.has(k):
+		if Goods3D.has(k):   # Ware ohne altes Modell (z. B. Karren): neues Modell in Standardgröße
+			var gm := Goods3D.mesh(k, AABB(Vector3(-0.3, -0.15, -0.2), Vector3(0.6, 0.3, 0.4)))
+			_cache[k] = gm
+			return gm
 		return null
 	var am := ArrayMesh.new()
 	for part in _data[k]:

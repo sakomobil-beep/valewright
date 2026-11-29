@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• 29.11.2026 23:10 – Alpha 0.0.0.4.60: Die letzten 11 Waren mit neuen, detaillierten Modellen und Bildern – Eisenerz, Kohle im Korb, Golderz mit Nuggets, Sehne auf dem Wickelbrett, Schwert, bemalter Rundschild, Langbogen, Köcher mit Pfeilen, Handkarren, Kampfstock und Werkzeugkiste. Damit haben alle Waren im Spiel neue Modelle.
 • 29.11.2026 22:50 – Alpha 0.0.0.4.59: 11 weitere Waren mit neuen, detaillierten Modellen und Bildern – Bierfass mit Krug, Honigglas mit Stoffdeckel, Lehmklumpen, Räucherfisch an der Stange, Milcheimer, Käselaib mit Keil, Sahnetorte, Weinflasche mit Becher, Mauer- und Dachziegel, Leinenrolle und Kleidung mit Schuhen.
 • 29.11.2026 22:30 – Alpha 0.0.0.4.58: Hopfengarten mit Gerüsten und Steigdrähten, Flachs-Äcker doppelt so groß, Bienen über den Beuten, Tierhöfe mit Futtertrog (Füttern, Melken, Scheren), Lehmgrube und Ziegelmacher (früher Töpferei) neu, Wirtshaus mit Gästen beim Bier, Münze und Goldring als Waren, 17 Waren mit neuen, detaillierten Bildern, Arbeitsschritte im Infofenster verständlich beschrieben.
 • 29.11.2026 20:45 – Alpha 0.0.0.4.57: Flachsbauer mit 4 kleinen Beeten und Hopfenbauer mit 4 Stangen, locker ums Haus verteilt – nacheinander säen, reifen lassen, ernten, Bündel zum Abholplatz. Winzer nur noch am Berghang, 4 Rebzeilen rechts hinten im Hang. Jedes Gebäude hat einen freien Abholplatz, an dem die fertige Ware sichtbar liegt und vom Träger geholt wird.

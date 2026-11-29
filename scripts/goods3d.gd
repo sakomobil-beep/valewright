@@ -5,7 +5,7 @@ class_name Goods3D
 # Genutzt von Items3D.mesh() (Tragen, Stapel, Umschlagplatz) und tools/render_goods.gd (Symbole in den Menüs).
 
 static var _cache: Dictionary = {}
-const KINDS := ["stamm", "bretter", "stein", "getreide", "mehl", "wasser", "brot", "fisch", "schwein", "hopfen", "wolle", "eisenbarren", "schinken", "flachs", "trauben", "muenzen", "schmuck", "bier", "honig", "lehm", "raeucherfisch", "milch", "kaese", "kuchen", "wein", "ziegel", "stoff", "kleidung"]
+const KINDS := ["stamm", "bretter", "stein", "getreide", "mehl", "wasser", "brot", "fisch", "schwein", "hopfen", "wolle", "eisenbarren", "schinken", "flachs", "trauben", "muenzen", "schmuck", "bier", "honig", "lehm", "raeucherfisch", "milch", "kaese", "kuchen", "wein", "ziegel", "stoff", "kleidung", "eisenerz", "kohle", "golderz", "sehne", "schwert", "schild", "bogen", "pfeile", "karren", "kampfstock", "werkzeug"]
 
 static func has(k: String) -> bool:
 	return k in KINDS
@@ -704,3 +704,228 @@ static func _kleidung(K: Kit, rng: RandomNumberGenerator) -> void:
 		K.add(cyl(0.045, 0.05, 0.06, 12), leather, p + Vector3(0, 0.03, -0.05), Vector3(0, sx * 0.2, 0))
 		K.add(box(0.1, 0.012, 0.2), leather2, p + Vector3(0, -0.03, 0), Vector3(0, sx * 0.2, 0))
 		K.add(tor(0.03, 0.036, 10), leather2, p + Vector3(0, 0.06, -0.05), Vector3(0, sx * 0.2, 0), Vector3(1, 0.5, 1))
+
+# ===================== Gruppe 4: Rohstoffe, Werkzeug und Militär =====================
+# Erzhaufen-Helfer: kantige Brocken (niedrig aufgelöste Kugeln, zufällig gedreht) zu einem Haufen
+static func _rocks(K: Kit, rng: RandomNumberGenerator, mats: Array, n: int, spread: float, size: float) -> void:
+	for i in n:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * spread
+		var y := (spread - r) * 0.55 + rng.randf_range(-0.02, 0.02)
+		var s := rng.randf_range(size * 0.7, size * 1.25)
+		K.add(sph(s, 5), mats[i % mats.size()], Vector3(cos(a) * r, y - 0.08, sin(a) * r), Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU), Vector3(1.0, rng.randf_range(0.6, 0.9), rng.randf_range(0.75, 1.0)))
+
+# Eisenerz: Haufen grau-rötlicher Gesteinsbrocken mit rostbraunen Adern und metallisch glänzenden Einschlüssen
+static func _eisenerz(K: Kit, rng: RandomNumberGenerator) -> void:
+	var rock := [K.mat(Color(0.42, 0.36, 0.33), 0.9), K.mat(Color(0.5, 0.34, 0.26), 0.9), K.mat(Color(0.36, 0.31, 0.29), 0.9)]
+	var rust := K.mat(Color(0.6, 0.3, 0.16), 0.85)
+	var shine := K.mat(Color(0.62, 0.62, 0.66), 0.35, 0.3)
+	_rocks(K, rng, rock, 14, 0.2, 0.075)
+	for i in 10:
+		var p := Vector3(rng.randf_range(-0.16, 0.16), rng.randf_range(-0.04, 0.08), rng.randf_range(-0.16, 0.16))
+		K.add(sph(0.025, 4), rust if i % 2 else shine, p, Vector3(rng.randf(), rng.randf(), rng.randf()), Vector3(1.6, 0.4, 1.0))
+
+# Kohle: Haufen tiefschwarzer, glänzender Kohlestücke in einem flachen Weidenkorb
+static func _kohle(K: Kit, rng: RandomNumberGenerator) -> void:
+	var coal := [K.mat(Color(0.09, 0.09, 0.1), 0.35, 0.1), K.mat(Color(0.14, 0.14, 0.15), 0.4, 0.1), K.mat(Color(0.05, 0.05, 0.06), 0.3, 0.15)]
+	var wick := K.mat(Color(0.6, 0.45, 0.27), 0.9)
+	var wick2 := K.mat(Color(0.5, 0.36, 0.2), 0.9)
+	K.add(cyl(0.25, 0.2, 0.03, 20), wick2, Vector3(0, -0.12, 0))
+	for j in 3:
+		K.add(tor(0.21 + j * 0.018, 0.235 + j * 0.018, 24), wick if j % 2 else wick2, Vector3(0, -0.1 + j * 0.03, 0), Vector3.ZERO, Vector3(1, 1.3, 1))
+	for i in 20:
+		var a := i * TAU / 20.0
+		K.add(cyl(0.006, 0.006, 0.1, 4), wick2, Vector3(cos(a) * 0.23, -0.07, sin(a) * 0.23), Vector3(sin(a) * 0.35, 0, -cos(a) * 0.35))
+	_rocks(K, rng, coal, 22, 0.21, 0.06)
+	for i in 6:   # Glanzpunkte
+		K.add(sph(0.012, 4), K.mat(Color(0.35, 0.36, 0.4), 0.15, 0.3), Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.0, 0.1), rng.randf_range(-0.12, 0.12)), Vector3.ZERO, Vector3(1.5, 0.3, 1))
+
+# Golderz: heller Quarz-Gesteinshaufen mit eingeschlossenen Goldadern und Nuggets
+static func _golderz(K: Kit, rng: RandomNumberGenerator) -> void:
+	var rock := [K.mat(Color(0.78, 0.74, 0.68), 0.8), K.mat(Color(0.62, 0.58, 0.52), 0.85), K.mat(Color(0.7, 0.66, 0.6), 0.8)]
+	var gold := K.mat(Color(0.98, 0.76, 0.22), 0.3, 0.3)
+	_rocks(K, rng, rock, 13, 0.2, 0.075)
+	for i in 14:
+		var p := Vector3(rng.randf_range(-0.16, 0.16), rng.randf_range(-0.05, 0.08), rng.randf_range(-0.16, 0.16))
+		K.add(sph(rng.randf_range(0.012, 0.03), 5), gold, p, Vector3(rng.randf(), rng.randf(), rng.randf()), Vector3(1.5, 0.6, 1.0))
+	for i in 3:   # Goldader
+		K.add(box(0.12, 0.012, 0.014), gold, Vector3(-0.05 + i * 0.05, 0.03 + i * 0.02, 0.1 - i * 0.05), Vector3(rng.randf(), rng.randf(), rng.randf()))
+
+# Sehne: aufgewickelte Bogensehne (gedrehte Tiersehne, hell) um ein Holzbrettchen, loses Ende mit Schlaufe
+static func _sehne(K: Kit, rng: RandomNumberGenerator) -> void:
+	var sinew := K.mat(Color(0.9, 0.84, 0.68), 0.6)
+	var sinew2 := K.mat(Color(0.8, 0.72, 0.55), 0.6)
+	var wood := K.mat(Color(0.55, 0.4, 0.24), 0.85)
+	K.add(box(0.36, 0.03, 0.12), wood, Vector3.ZERO)
+	for sx in [-1, 1]:
+		K.add(box(0.03, 0.035, 0.18), wood, Vector3(sx * 0.18, 0, 0))
+	for i in 18:   # Wicklungen
+		K.add(tor(0.048, 0.056, 10), sinew if i % 2 else sinew2, Vector3(-0.14 + i * 0.0165, 0, 0), Vector3(0, 0, PI / 2), Vector3(1, 1.0, 1.4))
+	# loses Ende mit Schlaufe
+	K.add(cyl(0.005, 0.005, 0.2, 5), sinew, Vector3(0.1, -0.012, 0.13), Vector3(PI / 2, 0.6, 0))
+	K.add(tor(0.025, 0.033, 10), sinew, Vector3(0.18, -0.015, 0.21), Vector3(0, 0, 0), Vector3(1, 0.4, 1))
+
+# Schwert: Langschwert flach liegend – blanke Klinge mit Hohlkehle, Parierstange, lederumwickelter Griff, Knauf
+static func _schwert(K: Kit, rng: RandomNumberGenerator) -> void:
+	var steel := K.mat(Color(0.78, 0.8, 0.84), 0.25, 0.3)
+	var steel2 := K.mat(Color(0.58, 0.6, 0.64), 0.3, 0.3)
+	var brass := K.mat(Color(0.75, 0.58, 0.28), 0.4, 0.3)
+	var leather := K.mat(Color(0.35, 0.2, 0.11), 0.75)
+	K.add(box(0.7, 0.012, 0.06), steel, Vector3(0.12, 0, 0))   # Klinge
+	K.add(prism(0.06, 0.1, 0.012), steel, Vector3(0.52, 0, 0), Vector3(PI / 2, 0, -PI / 2))   # Spitze
+	K.add(box(0.55, 0.014, 0.012), steel2, Vector3(0.07, 0, 0))   # Hohlkehle
+	K.add(box(0.035, 0.03, 0.22), brass, Vector3(-0.245, 0, 0))   # Parierstange
+	for sz in [-1, 1]:
+		K.add(sph(0.02, 8), brass, Vector3(-0.245, 0, sz * 0.115))
+	K.add(cyl(0.018, 0.018, 0.16, 10), leather, Vector3(-0.34, 0, 0), Vector3(0, 0, PI / 2))   # Griff
+	for i in 6:
+		K.add(tor(0.016, 0.021, 10), K.mat(Color(0.28, 0.16, 0.08), 0.75), Vector3(-0.28 - i * 0.024, 0, 0), Vector3(0, 0, PI / 2), Vector3(1, 0.6, 1))
+	K.add(sph(0.032, 10), brass, Vector3(-0.44, 0, 0), Vector3.ZERO, Vector3(1, 0.8, 1))   # Knauf
+
+# Schild: runder Holzschild aus Planken, Eisenrand, bemalt (Wappen), Buckel in der Mitte, Nieten
+static func _schild(K: Kit, rng: RandomNumberGenerator) -> void:
+	var cols := [Color(0.62, 0.44, 0.26), Color(0.56, 0.39, 0.22), Color(0.66, 0.47, 0.28)]
+	var iron := K.mat(Color(0.38, 0.38, 0.4), 0.45, 0.3)
+	var red := K.mat(Color(0.65, 0.14, 0.12), 0.8)
+	var yel := K.mat(Color(0.92, 0.75, 0.3), 0.8)
+	K.add(cyl(0.29, 0.29, 0.032, 32), K.mat(cols[0], 0.9), Vector3.ZERO)
+	K.add(cyl(0.27, 0.27, 0.034, 32), red, Vector3.ZERO)   # Bemalung
+	for k in 4:   # gelbe Viertel (Wappen)
+		if k % 2 == 0:
+			K.add(cyl(0.0, 0.27, 0.036, 2), yel, Vector3.ZERO, Vector3(0, k * PI / 2 + PI / 4, 0), Vector3(1, 1, 1))
+	K.add(box(0.54, 0.037, 0.06), yel, Vector3.ZERO)
+	K.add(box(0.06, 0.037, 0.54), yel, Vector3.ZERO)
+	K.add(tor(0.28, 0.31, 32), iron, Vector3(0, 0, 0), Vector3.ZERO, Vector3(1, 1.2, 1))   # Rand
+	K.add(sph(0.08, 14), iron, Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1, 0.55, 1))   # Buckel
+	K.add(tor(0.075, 0.09, 18), iron, Vector3(0, 0.02, 0), Vector3.ZERO, Vector3(1, 0.5, 1))
+	for i in 12:
+		var a := i * TAU / 12.0
+		K.add(sph(0.011, 6), iron, Vector3(cos(a) * 0.255, 0.02, sin(a) * 0.255))
+	for i in 5:   # Plankenfugen
+		K.add(box(0.004, 0.035, 2.0 * sqrt(0.27 * 0.27 - pow(-0.2 + i * 0.1, 2))), K.mat(Color(0.4, 0.1, 0.08), 0.8), Vector3(-0.2 + i * 0.1, 0.001, 0))
+
+# Bogen: Langbogen aus Eibe (helles Splintholz innen, dunkles Kernholz außen), Griffwicklung, gespannte Sehne
+static func _bogen(K: Kit, rng: RandomNumberGenerator) -> void:
+	var yew := K.mat(Color(0.62, 0.36, 0.18), 0.6)
+	var yew2 := K.mat(Color(0.86, 0.7, 0.45), 0.6)
+	var grip := K.mat(Color(0.28, 0.16, 0.08), 0.8)
+	var str := K.mat(Color(0.92, 0.88, 0.76), 0.7)
+	var n := 16
+	var R := 0.75
+	var span := 1.0
+	var pts: Array[Vector3] = []
+	for i in n + 1:
+		var t := -span * 0.5 + span * i / n
+		pts.append(Vector3(sin(t) * R, 0, (cos(t) - cos(span * 0.5)) * R))
+	for i in n:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var v := b - a
+		var mid := (a + b) * 0.5
+		var w := 0.016 - absf(i - n / 2.0) / n * 0.012
+		K.add(cyl(w, w, v.length() * 1.05, 8), yew, mid, Vector3(0, -atan2(v.z, v.x), PI / 2))
+		K.add(cyl(w * 0.8, w * 0.8, v.length() * 1.05, 8), yew2, mid + Vector3(0, 0, -0.006), Vector3(0, -atan2(v.z, v.x), PI / 2))
+	K.add(cyl(0.022, 0.022, 0.1, 10), grip, pts[n / 2], Vector3(0, 0, PI / 2))   # Griff
+	for e in [0, n]:
+		K.add(sph(0.012, 6), K.mat(Color(0.85, 0.8, 0.68), 0.6), pts[e])   # Hornspitzen
+	var ends: Vector3 = pts[n] - pts[0]
+	K.add(cyl(0.003, 0.003, ends.length(), 4), str, (pts[0] + pts[n]) * 0.5, Vector3(0, 0, PI / 2))   # Sehne
+
+# Pfeile: Bündel Pfeile im Lederköcher – Schäfte mit Federn (rot/weiß) oben, Köcher mit Riemen
+static func _pfeile(K: Kit, rng: RandomNumberGenerator) -> void:
+	var leather := K.mat(Color(0.5, 0.3, 0.16), 0.75)
+	var leather2 := K.mat(Color(0.38, 0.22, 0.11), 0.75)
+	var shaft := K.mat(Color(0.78, 0.62, 0.4), 0.8)
+	var feath := [K.mat(Color(0.8, 0.2, 0.15), 0.9), K.mat(Color(0.96, 0.94, 0.9), 0.9)]
+	var tip := K.mat(Color(0.5, 0.5, 0.54), 0.4, 0.3)
+	K.add(cyl(0.065, 0.055, 0.42, 16), leather, Vector3(0, -0.06, 0))
+	K.add(cyl(0.057, 0.057, 0.02, 16), leather2, Vector3(0, -0.28, 0))
+	for y in [-0.2, 0.08]:
+		K.add(tor(0.06, 0.072, 16), leather2, Vector3(0, y, 0), Vector3.ZERO, Vector3(1, 1.4, 1))
+	K.add(box(0.03, 0.42, 0.008), leather2, Vector3(0, -0.06, -0.066), Vector3(0, 0, 0.1))   # Riemen
+	for i in 9:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * 0.04
+		var lean := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
+		var b := Basis.from_euler(lean)
+		var base := Vector3(cos(a) * r, 0.05, sin(a) * r)
+		K.add(cyl(0.004, 0.004, 0.32, 5), shaft, base + b * Vector3(0, 0.06, 0), lean)
+		for f in 3:
+			var fa := f * TAU / 3.0 + a
+			K.add(box(0.002, 0.07, 0.016), feath[(f + i) % 2], base + b * Vector3(cos(fa) * 0.01, 0.17, sin(fa) * 0.01), lean + Vector3(0, -fa, 0))
+		K.add(cyl(0.006, 0.006, 0.006, 5), shaft, base + b * Vector3(0, 0.22, 0), lean)   # Nocke
+	# ein Pfeil liegt davor
+	K.add(cyl(0.004, 0.004, 0.42, 5), shaft, Vector3(0.05, -0.27, 0.12), Vector3(0, 0.3, PI / 2))
+	K.add(prism(0.025, 0.04, 0.004), tip, Vector3(0.25, -0.27, 0.06), Vector3(PI / 2, 0, -PI / 2 + 0.3))
+	for f in 2:
+		K.add(box(0.07, 0.002, 0.016), feath[f], Vector3(-0.13, -0.27 + f * 0.006, 0.18), Vector3(0, 0.3, 0))
+
+# Karren: zweirädriger Handkarren aus Holz – Kasten mit Seitenbrettern, Speichenräder mit Eisenreifen, zwei Holme
+static func _karren(K: Kit, rng: RandomNumberGenerator) -> void:
+	var wood := K.mat(Color(0.62, 0.45, 0.27), 0.88)
+	var wood2 := K.mat(Color(0.5, 0.35, 0.2), 0.88)
+	var iron := K.mat(Color(0.32, 0.32, 0.34), 0.5, 0.3)
+	K.add(box(0.5, 0.03, 0.36), wood, Vector3(0, 0.02, 0))   # Boden
+	for sz in [-1, 1]:
+		for k in 2:
+			K.add(box(0.5, 0.05, 0.02), wood if k else wood2, Vector3(0, 0.07 + k * 0.055, sz * 0.18))
+		K.add(box(0.02, 0.15, 0.02), wood2, Vector3(0.24, 0.09, sz * 0.18))
+		K.add(box(0.02, 0.15, 0.02), wood2, Vector3(-0.24, 0.09, sz * 0.18))
+	for sx in [-1, 1]:
+		K.add(box(0.02, 0.1, 0.36), wood2, Vector3(sx * 0.25, 0.07, 0))
+	for sz in [-1, 1]:   # Holme
+		K.add(cyl(0.015, 0.015, 0.5, 8), wood2, Vector3(0.45, 0.0, sz * 0.14), Vector3(0, 0, PI / 2 + 0.12))
+	K.add(cyl(0.018, 0.018, 0.48, 8), iron, Vector3(-0.05, -0.06, 0), Vector3(PI / 2, 0, 0))   # Achse
+	for sz in [-1, 1]:   # Räder
+		var c := Vector3(-0.05, -0.06, sz * 0.23)
+		K.add(tor(0.13, 0.152, 24), wood, c, Vector3(PI / 2, 0, 0), Vector3(1, 1, 1.4))
+		K.add(tor(0.15, 0.163, 24), iron, c, Vector3(PI / 2, 0, 0), Vector3(1, 1, 1.6))
+		K.add(cyl(0.035, 0.035, 0.06, 10), wood2, c, Vector3(PI / 2, 0, 0))
+		for i in 8:
+			K.add(box(0.016, 0.13, 0.016), wood, c, Vector3(0, 0, i * TAU / 8.0))
+	K.add(box(0.02, 0.12, 0.02), wood2, Vector3(0.3, -0.07, 0.0))   # Stütze
+
+# Kampfstock: langer Kampfstab aus Eschenholz mit Eisenbeschlägen an beiden Enden und Griffwicklung in der Mitte
+static func _kampfstock(K: Kit, rng: RandomNumberGenerator) -> void:
+	var ash := K.mat(Color(0.74, 0.58, 0.38), 0.75)
+	var ash2 := K.mat(Color(0.62, 0.47, 0.29), 0.75)
+	var iron := K.mat(Color(0.36, 0.36, 0.38), 0.45, 0.3)
+	var leather := K.mat(Color(0.36, 0.2, 0.1), 0.8)
+	K.add(cyl(0.022, 0.022, 1.0, 10), ash, Vector3.ZERO, Vector3(0, 0, PI / 2))
+	for i in 6:   # Maserung
+		K.add(box(rng.randf_range(0.2, 0.4), 0.003, 0.004), ash2, Vector3(rng.randf_range(-0.3, 0.3), 0.021, rng.randf_range(-0.01, 0.01)))
+	for sx in [-1, 1]:
+		K.add(cyl(0.026, 0.026, 0.08, 10), iron, Vector3(sx * 0.46, 0, 0), Vector3(0, 0, PI / 2))
+		K.add(sph(0.026, 10), iron, Vector3(sx * 0.5, 0, 0))
+		for k in 3:
+			K.add(sph(0.007, 5), iron, Vector3(sx * (0.44 + k * 0.02), 0.026, 0))
+	for i in 8:
+		K.add(tor(0.021, 0.027, 10), leather, Vector3(-0.08 + i * 0.022, 0, 0), Vector3(0, 0, PI / 2), Vector3(1, 0.7, 1))
+
+# Werkzeug: Werkzeugkiste aus Holz mit Tragegriff, darin Hammer, Zange und Säge; Axt liegt quer davor
+static func _werkzeug(K: Kit, rng: RandomNumberGenerator) -> void:
+	var wood := K.mat(Color(0.62, 0.45, 0.27), 0.88)
+	var wood2 := K.mat(Color(0.5, 0.35, 0.2), 0.88)
+	var handle := K.mat(Color(0.72, 0.55, 0.34), 0.8)
+	var iron := K.mat(Color(0.5, 0.5, 0.54), 0.4, 0.3)
+	var iron2 := K.mat(Color(0.7, 0.72, 0.76), 0.3, 0.3)
+	K.add(box(0.44, 0.02, 0.22), wood2, Vector3(0, -0.1, 0))   # Kiste
+	for sz in [-1, 1]:
+		K.add(box(0.44, 0.11, 0.02), wood, Vector3(0, -0.045, sz * 0.11))
+	for sx in [-1, 1]:
+		K.add(box(0.02, 0.13, 0.22), wood, Vector3(sx * 0.22, -0.045, 0))
+		K.add(box(0.02, 0.08, 0.04), wood, Vector3(sx * 0.22, 0.14, 0))   # Griffpfosten
+	K.add(cyl(0.015, 0.015, 0.44, 8), handle, Vector3(0, 0.17, 0), Vector3(0, 0, PI / 2))   # Tragegriff
+	# Hammer
+	K.add(cyl(0.01, 0.01, 0.22, 6), handle, Vector3(-0.08, 0.02, 0.05), Vector3(0, 0, PI / 2 - 0.25))
+	K.add(box(0.03, 0.07, 0.03), iron, Vector3(-0.19, 0.05, 0.05), Vector3(0, 0, -0.25))
+	# Zange
+	for s in [-1, 1]:
+		K.add(box(0.2, 0.012, 0.012), iron, Vector3(0.08, 0.04, -0.04 + s * 0.012), Vector3(0, s * 0.12, -0.3))
+	# Säge
+	K.add(box(0.26, 0.06, 0.004), iron2, Vector3(0.04, 0.01, -0.07), Vector3(0, 0, 0.2))
+	K.add(box(0.06, 0.06, 0.02), handle, Vector3(-0.12, -0.02, -0.07), Vector3(0, 0, 0.2))
+	# Axt quer davor
+	K.add(cyl(0.012, 0.014, 0.42, 8), handle, Vector3(0.0, -0.1, 0.19), Vector3(0, 0, PI / 2))
+	K.add(box(0.05, 0.02, 0.09), iron, Vector3(0.19, -0.1, 0.22))
+	K.add(prism(0.05, 0.05, 0.02), iron2, Vector3(0.19, -0.1, 0.285), Vector3(PI / 2, 0, PI))
