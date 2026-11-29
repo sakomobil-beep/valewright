@@ -5,7 +5,7 @@ class_name Goods3D
 # Genutzt von Items3D.mesh() (Tragen, Stapel, Umschlagplatz) und tools/render_goods.gd (Symbole in den Menüs).
 
 static var _cache: Dictionary = {}
-const KINDS := ["stamm", "bretter", "stein", "getreide", "mehl", "wasser", "brot", "fisch", "schwein", "hopfen", "wolle", "eisenbarren", "schinken", "flachs", "trauben", "muenzen", "schmuck"]
+const KINDS := ["stamm", "bretter", "stein", "getreide", "mehl", "wasser", "brot", "fisch", "schwein", "hopfen", "wolle", "eisenbarren", "schinken", "flachs", "trauben", "muenzen", "schmuck", "bier", "honig", "lehm", "raeucherfisch", "milch", "kaese", "kuchen", "wein", "ziegel", "stoff", "kleidung"]
 
 static func has(k: String) -> bool:
 	return k in KINDS
@@ -422,3 +422,285 @@ static func _muenzen(K: Kit, rng: RandomNumberGenerator) -> void:
 static func _schmuck(K: Kit, rng: RandomNumberGenerator) -> void:
 	var gold := K.mat(Color(0.98, 0.78, 0.28), 0.3, 0.3)
 	K.add(tor(0.13, 0.18, 40), gold, Vector3.ZERO, Vector3(PI / 2 - 0.5, 0.3, 0), Vector3(1, 1.6, 1))
+
+# ===================== Gruppe 3: Lebensmittel und Handwerk =====================
+# Bier: Holzfass mit Dauben, zwei Eisenreifen, Zapfhahn und Spund, daneben ein schäumender Holzkrug
+static func _bier(K: Kit, rng: RandomNumberGenerator) -> void:
+	var cols := [Color(0.58, 0.38, 0.2), Color(0.5, 0.32, 0.17), Color(0.63, 0.42, 0.23)]
+	var iron := K.mat(Color(0.3, 0.3, 0.32), 0.5, 0.3)
+	var top := K.mat(Color(0.48, 0.31, 0.16), 0.9)
+	var brass := K.mat(Color(0.78, 0.6, 0.3), 0.4, 0.3)
+	var foam := K.mat(Color(0.98, 0.96, 0.9), 1.0)
+	for i in 16:   # bauchige Dauben
+		var a := i * TAU / 16.0
+		for s in [-1, 0, 1]:
+			var r: float = 0.17 if s == 0 else 0.155
+			K.add(box(0.068, 0.13, 0.02), K.mat(cols[i % 3], 0.9), Vector3(sin(a) * r - 0.06, s * 0.12, cos(a) * r), Vector3(-s * 0.12, a, 0))
+	for y in [-0.2, 0.2]:
+		K.add(cyl(0.145, 0.145, 0.015, 18), top, Vector3(-0.06, y * 0.95, 0))
+	for y in [-0.15, -0.06, 0.06, 0.15]:
+		var r: float = 0.172 - absf(y) * 0.12
+		K.add(tor(r - 0.004, r + 0.008, 24), iron, Vector3(-0.06, y, 0), Vector3.ZERO, Vector3(1, 1.5, 1))
+	K.add(cyl(0.012, 0.012, 0.07, 8), brass, Vector3(-0.06, -0.05, 0.2), Vector3(PI / 2, 0, 0))   # Zapfhahn
+	K.add(box(0.02, 0.04, 0.012), brass, Vector3(-0.06, -0.03, 0.235))
+	K.add(cyl(0.02, 0.02, 0.012, 8), top, Vector3(-0.06, 0.196, 0.06))   # Spund
+	# Bierkrug daneben
+	var mug := K.mat(Color(0.66, 0.46, 0.26), 0.85)
+	K.add(cyl(0.065, 0.07, 0.16, 14), mug, Vector3(0.2, -0.13, 0.05))
+	for y in [-0.18, -0.08]:
+		K.add(tor(0.066, 0.076, 16), iron, Vector3(0.2, y, 0.05), Vector3.ZERO, Vector3(1, 1.2, 1))
+	K.add(tor(0.035, 0.05, 12), mug, Vector3(0.28, -0.13, 0.05), Vector3(PI / 2, 0, 0), Vector3(1, 1, 1.3))
+	K.add(cyl(0.062, 0.062, 0.01, 14), K.mat(Color(0.82, 0.55, 0.15), 0.3), Vector3(0.2, -0.05, 0.05))
+	for i in 7:
+		var a := i * TAU / 7.0
+		K.add(sph(0.028, 7), foam, Vector3(0.2 + cos(a) * 0.04, -0.04 + rng.randf_range(0, 0.015), 0.05 + sin(a) * 0.04))
+	K.add(sph(0.035, 7), foam, Vector3(0.2, -0.025, 0.05))
+
+# Honig: bauchiges Glas mit goldenem Honig, Stoffdeckel mit Kordel, Holzlöffel (Honigdipper) davor
+static func _honig(K: Kit, rng: RandomNumberGenerator) -> void:
+	var glass := K.mat(Color(0.85, 0.9, 0.92), 0.1)
+	var hon := K.mat(Color(0.93, 0.62, 0.12), 0.2)
+	var hon2 := K.mat(Color(0.98, 0.75, 0.25), 0.15)
+	var cloth := K.mat(Color(0.8, 0.25, 0.2), 0.95)
+	var dots := K.mat(Color(0.97, 0.94, 0.88), 0.95)
+	var cord := K.mat(Color(0.85, 0.75, 0.5), 0.9)
+	var wood := K.mat(Color(0.74, 0.56, 0.34), 0.85)
+	K.add(cyl(0.11, 0.1, 0.2, 18), hon, Vector3(0, -0.02, 0))
+	K.add(sph(0.112, 16), hon, Vector3(0, 0.06, 0), Vector3.ZERO, Vector3(1, 0.35, 1))
+	K.add(cyl(0.104, 0.104, 0.012, 18), glass, Vector3(0, -0.125, 0))   # Glasboden
+	K.add(box(0.025, 0.15, 0.01), K.mat(Color(1.0, 0.92, 0.7), 0.05), Vector3(0.05, -0.01, 0.095), Vector3(0, -0.5, 0))   # Glanzstreifen
+	K.add(box(0.012, 0.1, 0.01), K.mat(Color(1.0, 0.92, 0.7), 0.05), Vector3(-0.06, 0.0, 0.088), Vector3(0, 0.6, 0))
+	K.add(sph(0.03, 8), hon2, Vector3(0.0, -0.03, 0.09), Vector3.ZERO, Vector3(1.2, 2.2, 0.3))
+	K.add(cyl(0.085, 0.09, 0.03, 16), glass, Vector3(0, 0.115, 0))   # Hals
+	K.add(cyl(0.15, 0.11, 0.035, 8), cloth, Vector3(0, 0.14, 0))   # Stoffdeckel mit Zipfeln
+	for i in 8:
+		var a := i * TAU / 8.0
+		K.add(prism(0.05, 0.06, 0.004), cloth, Vector3(cos(a) * 0.12, 0.11, sin(a) * 0.12), Vector3(0, -a + PI / 2, PI))
+		K.add(sph(0.008, 5), dots, Vector3(cos(a + 0.4) * 0.07, 0.159, sin(a + 0.4) * 0.07), Vector3.ZERO, Vector3(1, 0.2, 1))
+	K.add(tor(0.09, 0.1, 18), cord, Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+	# Honigdipper
+	K.add(cyl(0.008, 0.008, 0.22, 6), wood, Vector3(0.17, -0.1, 0.05), Vector3(0, 0, 1.3))
+	for i in 4:
+		K.add(cyl(0.025 - absf(i - 1.5) * 0.004, 0.025 - absf(i - 1.5) * 0.004, 0.012, 10), wood, Vector3(0.06 + i * 0.016, -0.125 - i * 0.004, 0.05), Vector3(0, 0, 1.3))
+	K.add(sph(0.03, 8), hon, Vector3(0.07, -0.14, 0.05), Vector3.ZERO, Vector3(1.4, 0.4, 1.2))
+
+# Lehm: feuchter Lehmklumpen, rötlich-braun, mit Fingerdrücken und Spatenstich, auf einem Brett
+static func _lehm(K: Kit, rng: RandomNumberGenerator) -> void:
+	var clay := K.mat(Color(0.62, 0.36, 0.22), 0.55)
+	var clay2 := K.mat(Color(0.52, 0.29, 0.17), 0.6)
+	var wet := K.mat(Color(0.48, 0.26, 0.15), 0.25)
+	var board := K.mat(Color(0.6, 0.44, 0.27), 0.9)
+	K.add(box(0.46, 0.03, 0.34), board, Vector3(0, -0.12, 0))
+	for x in [-0.15, 0.0, 0.15]:
+		K.add(box(0.004, 0.031, 0.34), K.mat(Color(0.45, 0.32, 0.18), 0.9), Vector3(x + 0.07, -0.12, 0))
+	K.add(sph(0.16, 16), clay, Vector3(0, -0.02, 0), Vector3.ZERO, Vector3(1.25, 0.65, 0.95))
+	for i in 9:   # Brocken obenauf
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(0.03, 0.12)
+		K.add(sph(rng.randf_range(0.04, 0.07), 9), clay if i % 2 else clay2, Vector3(cos(a) * r, 0.05 + rng.randf_range(0, 0.04), sin(a) * r * 0.8), Vector3(rng.randf(), rng.randf(), 0), Vector3(1.3, 0.7, 1))
+	for i in 4:   # Fingerdrücke
+		K.add(cap(0.012, 0.06, 6), wet, Vector3(-0.06 + i * 0.035, 0.085, 0.04), Vector3(PI / 2, 0, 0.2), Vector3(1, 1, 0.4))
+	K.add(box(0.14, 0.09, 0.005), clay2, Vector3(0.12, 0.02, 0.0), Vector3(0, 0.4, 0.2))   # Spatenstich (glatte Fläche)
+	for i in 5:
+		K.add(sph(0.015, 6), wet, Vector3(rng.randf_range(-0.2, 0.2), -0.1, rng.randf_range(-0.15, 0.15)), Vector3.ZERO, Vector3(1.4, 0.3, 1.2))
+
+# Räucherfisch: zwei goldbraun geräucherte Forellen an einer Schnur über einem Holzstab
+static func _raeucherfisch(K: Kit, rng: RandomNumberGenerator) -> void:
+	var skin := K.mat(Color(0.72, 0.46, 0.18), 0.45, 0.1)
+	var skin2 := K.mat(Color(0.55, 0.32, 0.12), 0.5)
+	var belly := K.mat(Color(0.88, 0.7, 0.4), 0.5)
+	var fin := K.mat(Color(0.45, 0.28, 0.12), 0.6)
+	var stick := K.mat(Color(0.5, 0.36, 0.2), 0.9)
+	var cord := K.mat(Color(0.82, 0.76, 0.62), 0.9)
+	K.add(cyl(0.012, 0.012, 0.42, 6), stick, Vector3(0, 0.28, 0), Vector3(0, 0, PI / 2))
+	for f in 2:
+		var x := -0.08 + f * 0.16
+		var zz := f * 0.02
+		# Fisch hängt am Schwanz, Kopf nach unten
+		K.add(sph(0.08, 14), skin, Vector3(x, 0.0, zz), Vector3.ZERO, Vector3(0.5, 2.6, 0.38))
+		K.add(sph(0.075, 14), skin2, Vector3(x - 0.012, 0.0, zz), Vector3.ZERO, Vector3(0.38, 2.5, 0.36))   # dunkler Rücken
+		K.add(sph(0.07, 14), belly, Vector3(x + 0.015, -0.01, zz), Vector3.ZERO, Vector3(0.3, 2.2, 0.35))
+		K.add(sph(0.055, 12), skin, Vector3(x, -0.2, zz), Vector3.ZERO, Vector3(0.65, 1.1, 0.48))   # Kopf
+		K.add(sph(0.01, 6), K.mat(Color(0.95, 0.9, 0.7), 0.3), Vector3(x + 0.015, -0.21, zz + 0.026))
+		K.add(cyl(0.012, 0.03, 0.06, 8), skin2, Vector3(x, 0.21, zz), Vector3.ZERO, Vector3(1, 1, 0.5))   # Schwanzstiel
+		K.add(prism(0.09, 0.07, 0.008), fin, Vector3(x, 0.26, zz), Vector3(0, 0, PI))
+		K.add(prism(0.05, 0.035, 0.006), fin, Vector3(x - 0.04, 0.03, zz), Vector3(0, 0, PI / 2))
+		K.add(cyl(0.003, 0.003, 0.05, 3), cord, Vector3(x, 0.265, zz + 0.005))
+		K.add(tor(0.012, 0.018, 8), cord, Vector3(x, 0.28, zz), Vector3(0, 0, PI / 2))
+		for i in 6:   # Räucherfalten
+			K.add(box(0.03, 0.004, 0.06), skin2, Vector3(x, -0.12 + i * 0.045, zz), Vector3(0, 0, 0.3))
+
+# Milch: Holzeimer-Kanne aus Dauben mit Eisenreifen, randvoll mit weißer Milch und etwas Schaum, Holzschöpfer
+static func _milch(K: Kit, rng: RandomNumberGenerator) -> void:
+	var cols := [Color(0.72, 0.56, 0.36), Color(0.66, 0.5, 0.31), Color(0.76, 0.6, 0.4)]
+	var iron := K.mat(Color(0.32, 0.32, 0.34), 0.5, 0.3)
+	var milk := K.mat(Color(0.97, 0.96, 0.92), 0.4)
+	var foam := K.mat(Color(1.0, 1.0, 0.98), 0.9)
+	for i in 14:
+		var a := i * TAU / 14.0
+		K.add(box(0.07, 0.36, 0.018), K.mat(cols[i % 3], 0.9), Vector3(sin(a) * 0.14, 0, cos(a) * 0.14), Vector3(0.07, a, 0))
+	K.add(cyl(0.155, 0.155, 0.012, 18), milk, Vector3(0, 0.16, 0))
+	for i in 6:
+		K.add(sph(0.02, 6), foam, Vector3(rng.randf_range(-0.1, 0.1), 0.165, rng.randf_range(-0.1, 0.1)), Vector3.ZERO, Vector3(1.5, 0.35, 1.3))
+	for y in [-0.12, 0.1]:
+		var r: float = 0.14 + y * 0.07
+		K.add(tor(r - 0.004, r + 0.01, 22), iron, Vector3(0, y, 0), Vector3.ZERO, Vector3(1, 1.6, 1))
+	for sz in [-1, 1]:   # Grifflaschen (zwei verlängerte Dauben mit Loch)
+		K.add(box(0.07, 0.09, 0.02), K.mat(cols[0], 0.9), Vector3(0, 0.22, sz * 0.165))
+		K.add(cyl(0.015, 0.015, 0.03, 8), K.mat(Color(0.25, 0.18, 0.1), 0.9), Vector3(0, 0.235, sz * 0.165), Vector3(PI / 2, 0, 0))
+	# Schöpfer
+	var wood := K.mat(Color(0.6, 0.44, 0.27), 0.85)
+	K.add(cyl(0.01, 0.01, 0.26, 6), wood, Vector3(0.06, 0.26, 0.0), Vector3(0, 0, -0.5))
+	K.add(sph(0.045, 10), wood, Vector3(-0.0, 0.15, 0.0), Vector3.ZERO, Vector3(1, 0.5, 1))
+
+# Käse: großer Käselaib mit Wachsrinde, ein Keil herausgeschnitten (Löcher sichtbar), daneben der Keil
+static func _kaese(K: Kit, rng: RandomNumberGenerator) -> void:
+	var rind := K.mat(Color(0.86, 0.6, 0.18), 0.6)
+	var cheese := K.mat(Color(0.98, 0.86, 0.45), 0.7)
+	var hole := K.mat(Color(0.82, 0.68, 0.3), 0.8)
+	var board := K.mat(Color(0.62, 0.45, 0.27), 0.9)
+	K.add(cyl(0.3, 0.3, 0.03, 24), board, Vector3(0, -0.12, 0))
+	K.add(cyl(0.23, 0.23, 0.16, 28), rind, Vector3(-0.04, -0.03, -0.04))
+	K.add(cyl(0.232, 0.232, 0.03, 28), K.mat(Color(0.78, 0.52, 0.14), 0.6), Vector3(-0.04, 0.04, -0.04))   # Rindenkante oben
+	K.add(cyl(0.21, 0.21, 0.005, 28), K.mat(Color(0.93, 0.72, 0.3), 0.6), Vector3(-0.04, 0.052, -0.04))   # Oberseite
+	K.add(box(0.16, 0.15, 0.16), cheese, Vector3(0.09, -0.03, 0.09), Vector3(0, PI / 4, 0))   # Anschnitt (Kerbe)
+	for i in 7:
+		K.add(sph(0.016, 7), hole, Vector3(0.09 + rng.randf_range(-0.05, 0.05), rng.randf_range(-0.09, 0.03), 0.09 + rng.randf_range(-0.05, 0.05)), Vector3.ZERO, Vector3(1, 1, 1))
+	# Keil davor
+	K.add(prism(0.18, 0.12, 0.1), cheese, Vector3(0.22, -0.05, 0.2), Vector3(0, 0.6, 0), Vector3(1, 1, 1))
+	K.add(prism(0.182, 0.122, 0.02), rind, Vector3(0.24, -0.05, 0.17), Vector3(0, 0.6, 0))
+	for i in 3:
+		K.add(sph(0.012, 6), hole, Vector3(0.2 + i * 0.03, -0.07 + (i % 2) * 0.03, 0.245), Vector3.ZERO, Vector3(1, 1, 0.3))
+
+# Kuchen: runder Napfkuchen/Torte mit Sahnehaube, Kirschen obenauf, ein Stück angeschnitten, auf Holzteller
+static func _kuchen(K: Kit, rng: RandomNumberGenerator) -> void:
+	var dough := K.mat(Color(0.86, 0.62, 0.34), 0.8)
+	var crumb := K.mat(Color(0.95, 0.82, 0.55), 0.85)
+	var cream := K.mat(Color(0.99, 0.97, 0.92), 0.7)
+	var cherry := K.mat(Color(0.75, 0.08, 0.1), 0.25)
+	var plate := K.mat(Color(0.6, 0.43, 0.25), 0.85)
+	var stem := K.mat(Color(0.35, 0.5, 0.2), 0.7)
+	K.add(cyl(0.29, 0.27, 0.03, 26), plate, Vector3(0, -0.11, 0))
+	K.add(cyl(0.22, 0.23, 0.14, 26), dough, Vector3(0, -0.03, 0))
+	K.add(cyl(0.225, 0.225, 0.02, 26), cream, Vector3(0, -0.02, 0))   # Sahneschicht in der Mitte
+	K.add(cyl(0.22, 0.22, 0.04, 26), cream, Vector3(0, 0.06, 0))
+	for i in 12:   # Sahnetupfer am Rand
+		var a := i * TAU / 12.0
+		K.add(sph(0.03, 8), cream, Vector3(cos(a) * 0.18, 0.09, sin(a) * 0.18), Vector3.ZERO, Vector3(1, 1.1, 1))
+		K.add(cyl(0.0, 0.025, 0.035, 6), cream, Vector3(cos(a) * 0.18, 0.12, sin(a) * 0.18))
+		if i % 2 == 0:
+			K.add(sph(0.022, 8), cherry, Vector3(cos(a) * 0.18, 0.15, sin(a) * 0.18))
+			K.add(cyl(0.002, 0.002, 0.04, 3), stem, Vector3(cos(a) * 0.18, 0.18, sin(a) * 0.18), Vector3(0.3, 0, 0.2))
+	for i in 20:   # Streusel
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * 0.12
+		K.add(sph(0.008, 4), dough, Vector3(cos(a) * r, 0.082, sin(a) * r))
+	# angeschnittenes Stück davor
+	K.add(prism(0.14, 0.2, 0.14), crumb, Vector3(0.16, -0.025, 0.24), Vector3(PI / 2, 0.4, 0), Vector3(1, 0.7, 1))
+	K.add(box(0.13, 0.015, 0.012), cream, Vector3(0.16, -0.03, 0.3), Vector3(0, 0.4, 0))
+	K.add(sph(0.022, 8), cherry, Vector3(0.17, 0.07, 0.25))
+
+# Wein: Tonflasche/Glasflasche mit dunklem Rotwein, Korken mit Wachs, Etikett; davor ein gefüllter Becher
+static func _wein(K: Kit, rng: RandomNumberGenerator) -> void:
+	var glass := K.mat(Color(0.18, 0.28, 0.16), 0.15, 0.1)
+	var glass2 := K.mat(Color(0.3, 0.42, 0.26), 0.1)
+	var label := K.mat(Color(0.93, 0.88, 0.74), 0.9)
+	var ink := K.mat(Color(0.5, 0.12, 0.15), 0.8)
+	var wax := K.mat(Color(0.62, 0.08, 0.1), 0.5)
+	var wine := K.mat(Color(0.45, 0.04, 0.1), 0.2)
+	K.add(cyl(0.075, 0.08, 0.26, 18), glass, Vector3(0, -0.05, 0))
+	K.add(sph(0.075, 16), glass, Vector3(0, 0.08, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+	K.add(cyl(0.025, 0.032, 0.12, 12), glass, Vector3(0, 0.17, 0))
+	K.add(cyl(0.03, 0.03, 0.015, 12), glass, Vector3(0, 0.225, 0))
+	K.add(cyl(0.028, 0.03, 0.05, 12), wax, Vector3(0, 0.24, 0))   # Wachssiegel
+	for i in 4:
+		K.add(sph(0.012, 6), wax, Vector3(cos(i * 1.6) * 0.03, 0.21 - i * 0.008, sin(i * 1.6) * 0.03), Vector3.ZERO, Vector3(0.8, 1.6, 0.8))
+	K.add(box(0.012, 0.15, 0.02), glass2, Vector3(0.05, -0.04, 0.06), Vector3(0, -0.8, 0))   # Glanzstreifen
+	K.add(cyl(0.082, 0.082, 0.1, 18), label, Vector3(0, -0.06, 0))   # Etikett rundum
+	K.add(box(0.06, 0.03, 0.004), ink, Vector3(0, -0.05, 0.083))
+	for i in 3:
+		K.add(sph(0.008, 5), ink, Vector3(-0.02 + i * 0.02, -0.085, 0.083), Vector3.ZERO, Vector3(1, 1, 0.3))
+	# Becher mit Wein
+	var cup := K.mat(Color(0.72, 0.6, 0.42), 0.6)
+	K.add(cyl(0.05, 0.035, 0.08, 14), cup, Vector3(0.14, -0.14, 0.06))
+	K.add(cyl(0.012, 0.012, 0.04, 8), cup, Vector3(0.14, -0.2, 0.06))
+	K.add(cyl(0.04, 0.04, 0.01, 12), cup, Vector3(0.14, -0.22, 0.06))
+	K.add(cyl(0.045, 0.045, 0.008, 14), wine, Vector3(0.14, -0.11, 0.06))
+	# Traubenzweig
+	var g := K.mat(Color(0.28, 0.2, 0.42), 0.35)
+	for i in 6:
+		K.add(sph(0.018, 7), g, Vector3(-0.13 + (i % 3) * 0.025, -0.2 + (i / 3) * 0.025, 0.07))
+
+# Ziegel: Stapel gebrannter Dachziegel (Biberschwanz) und Mauerziegel, ziegelrot mit Brandflecken
+static func _ziegel(K: Kit, rng: RandomNumberGenerator) -> void:
+	var reds := [K.mat(Color(0.72, 0.3, 0.18), 0.9), K.mat(Color(0.64, 0.25, 0.15), 0.9), K.mat(Color(0.78, 0.36, 0.22), 0.9)]
+	var burn := K.mat(Color(0.5, 0.2, 0.12), 0.95)
+	var mortar := K.mat(Color(0.82, 0.76, 0.66), 0.95)
+	for layer in 2:
+		for i in 3:
+			for j in 2:
+				var p := Vector3(-0.17 + i * 0.17 + (0.04 if layer else 0.0), -0.12 + layer * 0.075, -0.06 + j * 0.12)
+				var rot := Vector3(0, rng.randf_range(-0.04, 0.04), 0)
+				K.add(box(0.16, 0.07, 0.11), reds[(i + j + layer) % 3], p, rot)
+				if rng.randf() < 0.5:
+					K.add(sph(0.025, 6), burn, p + Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.015, 0.015), 0.055), Vector3.ZERO, Vector3(1.8, 0.8, 0.05))
+				K.add(box(0.12, 0.004, 0.004), mortar, p + Vector3(0, -0.02, 0.056), rot)   # Mörtelrest
+	# Dachziegel obenauf (Biberschwänze: flache Platten mit runder Spitze, schuppig gestapelt)
+	for i in 4:
+		var p := Vector3(-0.1 + i * 0.065, 0.005 + i * 0.012, 0.0)
+		var rot := Vector3(0, 0, -0.2)
+		K.add(box(0.12, 0.016, 0.22), reds[i % 3], p, rot)
+		K.add(cyl(0.06, 0.06, 0.016, 14), reds[i % 3], p + Vector3(0, 0, 0.11), rot)
+		K.add(box(0.03, 0.02, 0.02), reds[(i + 1) % 3], p + Vector3(0, -0.012, -0.1), rot)   # Nase zum Einhängen
+
+# Stoff: aufgerollte Leinenbahn auf einem Holzkern, der Anfang liegt ausgerollt mit Webmuster und Saum
+static func _stoff(K: Kit, rng: RandomNumberGenerator) -> void:
+	var lin := K.mat(Color(0.86, 0.8, 0.66), 0.98)
+	var lin2 := K.mat(Color(0.76, 0.7, 0.56), 0.98)
+	var stripe := K.mat(Color(0.32, 0.42, 0.62), 0.95)
+	var core := K.mat(Color(0.55, 0.4, 0.24), 0.85)
+	K.add(cyl(0.11, 0.11, 0.5, 22), lin, Vector3(0, 0, 0), Vector3(0, 0, PI / 2))
+	for i in 5:   # Wickellagen an den Stirnseiten
+		var r := 0.03 + i * 0.018
+		for sx in [-1, 1]:
+			K.add(tor(r, r + 0.006, 18), lin2, Vector3(sx * 0.251, 0, 0), Vector3(0, 0, PI / 2), Vector3(1, 0.3, 1))
+	for sx in [-1, 1]:
+		K.add(cyl(0.025, 0.025, 0.06, 10), core, Vector3(sx * 0.27, 0, 0), Vector3(0, 0, PI / 2))
+	for x in [-0.2, 0.2]:   # eingewebte blaue Streifen
+		K.add(cyl(0.112, 0.112, 0.025, 22), stripe, Vector3(x, 0, 0), Vector3(0, 0, PI / 2))
+	# ausgerollte Bahn
+	K.add(box(0.5, 0.008, 0.36), lin, Vector3(0, -0.105, 0.2), Vector3(0.05, 0, 0))
+	for x in [-0.2, 0.2]:
+		K.add(box(0.025, 0.009, 0.36), stripe, Vector3(x, -0.104, 0.2), Vector3(0.05, 0, 0))
+	for i in 9:   # Webmuster
+		K.add(box(0.5, 0.0095, 0.004), lin2, Vector3(0, -0.103, 0.05 + i * 0.035), Vector3(0.05, 0, 0))
+	K.add(box(0.5, 0.012, 0.02), lin2, Vector3(0, -0.098, 0.375))   # Saum
+	for i in 10:   # Fransen
+		K.add(cyl(0.002, 0.002, 0.03, 3), lin2, Vector3(-0.22 + i * 0.05, -0.098, 0.395), Vector3(PI / 2, 0, 0))
+
+# Kleidung: zusammengelegte Leinentunika (blau gefärbt) mit Gürtel und Holzknöpfen, darauf ein Paar Lederschuhe
+static func _kleidung(K: Kit, rng: RandomNumberGenerator) -> void:
+	var blue := K.mat(Color(0.28, 0.4, 0.62), 0.95)
+	var blue2 := K.mat(Color(0.22, 0.32, 0.52), 0.95)
+	var lin := K.mat(Color(0.88, 0.82, 0.68), 0.95)
+	var leather := K.mat(Color(0.45, 0.28, 0.15), 0.7)
+	var leather2 := K.mat(Color(0.35, 0.21, 0.11), 0.7)
+	var btn := K.mat(Color(0.62, 0.45, 0.25), 0.7)
+	# zwei gefaltete Lagen: unten leinenfarbene Hose, oben blaue Tunika
+	K.add(box(0.46, 0.06, 0.34), lin, Vector3(0, -0.1, 0), Vector3(0, 0.05, 0))
+	K.add(box(0.462, 0.004, 0.3), K.mat(Color(0.76, 0.7, 0.56), 0.95), Vector3(0, -0.07, 0.0), Vector3(0, 0.05, 0))
+	K.add(box(0.44, 0.07, 0.32), blue, Vector3(0, -0.035, 0))
+	for z in [-0.1, 0.1]:   # Faltkanten
+		K.add(cyl(0.035, 0.035, 0.44, 8), blue, Vector3(0, -0.035, z * 1.6), Vector3(0, 0, PI / 2), Vector3(1, 1, 1))
+	K.add(prism(0.18, 0.08, 0.004), blue2, Vector3(0, 0.002, -0.08), Vector3(PI / 2, 0, 0))   # Halsausschnitt
+	for i in 3:
+		K.add(cyl(0.012, 0.012, 0.008, 8), btn, Vector3(0, 0.003, -0.03 + i * 0.05))
+	K.add(box(0.445, 0.008, 0.035), leather2, Vector3(0, 0.0, 0.07))   # Gürtel
+	K.add(box(0.03, 0.01, 0.04), K.mat(Color(0.7, 0.62, 0.4), 0.4, 0.3), Vector3(0.05, 0.004, 0.07))
+	# Schuhe
+	for sx in [-1, 1]:
+		var p := Vector3(sx * 0.1, 0.045, -0.02)
+		K.add(sph(0.06, 12), leather, p, Vector3(0, sx * 0.2, 0), Vector3(0.8, 0.6, 1.7))
+		K.add(cyl(0.045, 0.05, 0.06, 12), leather, p + Vector3(0, 0.03, -0.05), Vector3(0, sx * 0.2, 0))
+		K.add(box(0.1, 0.012, 0.2), leather2, p + Vector3(0, -0.03, 0), Vector3(0, sx * 0.2, 0))
+		K.add(tor(0.03, 0.036, 10), leather2, p + Vector3(0, 0.06, -0.05), Vector3(0, sx * 0.2, 0), Vector3(1, 0.5, 1))
