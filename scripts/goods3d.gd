@@ -13,8 +13,8 @@ static func has(k: String) -> bool:
 # ---------- Baukasten ----------
 class Kit:
 	var tools: Dictionary = {}   # Material-Schlüssel → [SurfaceTool, Material]
-	func mat(c: Color, rough := 0.85, metal := 0.0) -> String:
-		var key := "%s|%.2f|%.2f" % [c.to_html(), rough, metal]
+	func mat(c: Color, rough := 0.85, metal := 0.0, emit := 0.0) -> String:
+		var key := "%s|%.2f|%.2f|%.2f" % [c.to_html(), rough, metal, emit]
 		if not tools.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -22,6 +22,10 @@ class Kit:
 			m.albedo_color = c
 			m.roughness = rough
 			m.metallic = metal
+			if emit > 0.0:   # glühende Teile (Glut, Kohle, glühendes Eisen)
+				m.emission_enabled = true
+				m.emission = c
+				m.emission_energy_multiplier = emit
 			tools[key] = [st, m]
 		return key
 	func add(mesh: PrimitiveMesh, mk: String, pos: Vector3, rot := Vector3.ZERO, sc := Vector3.ONE) -> void:
