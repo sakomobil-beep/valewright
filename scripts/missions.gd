@@ -304,3 +304,96 @@ func _tutorial() -> void:
 	_tut_arrow(_arrow_at)
 	var chap := 1 if step < 4 else (2 if step < 8 else (3 if step < 12 else (4 if step < 16 else (5 if step < 21 else 6))))
 	label.text = "🎓 %s  ·  %s %d  ·  %d / %d\n\n%s" % [tr("UI_TUTORIAL"), tr("TUT_CHAPTER"), chap, step + 1, steps.size(), tr(steps[step][0])]
+
+
+# ── Tutorial-Kapitel einzeln starten: Startstand wie nach dem vorigen Kapitel ──
+# Schritt-Index, mit dem das Kapitel beginnt (Kapitel 4 = TUT_13 …)
+const TUT_CHAPTER_START := {4: 12, 5: 16, 6: 21}
+const TUT_PREP := {
+	4: {"unl": 2, "lvl": 1, "houses": 4, "b": ["holzfaeller", "holzfaeller", "foerster", "saegewerk", "steinmetz", "brunnen", "brunnen", "bauernhof", "bauernhof", "muehle", "baeckerei", "fischer", "handwerkskammer", "rutengaenger", "kohlemine", "waffenschnitzer"]},
+	5: {"unl": 3, "lvl": 2, "houses": 5, "b": ["hopfenbauer", "brauerei", "wirtshaus", "eisenmine", "schmelze", "schmied", "schweinezucht", "metzger"]},
+	6: {"unl": 4, "lvl": 3, "houses": 6, "b": ["schaefer", "weberei", "schneider", "lehmgrube", "toepfer", "wagner", "goldmine", "muenzpraege", "kaserne"]},
+}
+
+func prepare_chapter(ch: int) -> void:
+	var e: Node = main.economy
+	var bd: Node = main.builder
+	var hq: Vector3 = main.settlers.lager_door()
+	# Gebiet Richtung Berg erweitern + alle Vorkommen in Startnähe als gefunden markieren (wie nach Kapitel 3)
+	var near: Array = main.terrain.deposits.filter(func(d): return Vector2(d.pos.x - hq.x, d.pos.z - hq.z).length() < 75.0)
+	if not near.is_empty():
+		var mid := Vector3.ZERO
+		for d in near:
+			mid += d.pos
+		mid /= near.size()
+		main.military.claims.append({"pos": hq.lerp(mid, 0.6), "r": 40.0, "owner": 0, "b": null})
+		main.military.recompute()
+		for d in near:
+			if not d.found:
+				main.terrain.reveal_deposit(d)
+		var fog = main.get_node_or_null("Nebel")
+		if fog and fog.has_method("reveal"):
+			var rp: Vector3 = hq.lerp(mid, 0.6)
+			fog.reveal(rp.x, rp.z, 45.0)
+	# Gebäude aller vorigen Kapitel fertig hinstellen
+	var list: Array = []
+	for c in [4, 5, 6]:
+		if c <= ch:
+			list.append_array(TUT_PREP[c].b)
+	e.unl = int(TUT_PREP[ch].unl)
+	for t in list:
+		_tut_place(t, hq)
+	for i in int(TUT_PREP[ch].houses):
+		var h = _tut_place("wohnhaus", hq)
+		if h:
+			h.merge({"lvl": int(TUT_PREP[ch].lvl), "sat": 1, "bad": 0, "ht": 0.0, "tax": 0.0, "status": "ST_HOUSE_OK", "miss": []}, true)
+			e.house_level_changed.emit(h)
+	# großzügige Vorräte, damit es gleich weitergehen kann
+	var give := {"stamm": 60, "bretter": 120, "stein": 100, "werkzeug": 25, "brot": 40, "fisch": 30, "schinken": 20, "wasser": 40, "getreide": 40, "mehl": 20, "kohle": 30, "eisenbarren": 15, "bier": 30 if ch >= 5 else 0, "kleidung": 25 if ch >= 6 else 0, "ziegel": 30 if ch >= 6 else 0, "muenzen": 10 if ch >= 6 else 0, "kampfstock": 6}
+	for k in give:
+		if int(give[k]) > 0:
+			e.stock[k] = int(e.stock.get(k, 0)) + int(give[k])
+	e.builders_n = maxi(int(e.builders_n), 4)
+	e.carriers_n = maxi(int(e.carriers_n), 16)
+	step = int(TUT_CHAPTER_START[ch])
+	main.builder._update_cat_marks()   # Kategorien der schon freien Gebäude wieder anklickbar
+	e.changed.emit()
+
+func _tut_place(t: String, hq: Vector3):
+	var bd: Node = main.builder
+	var e: Node = main.economy
+	if not e.data.types.has(t):
+		return null
+	bd.start(t)
+	if bd.ghost == null:
+		return null
+	var cand: Array = []
+	if t in ["kohlemine", "eisenmine", "goldmine", "steinmine"]:
+		var want: String = {"kohlemine": "kohle", "eisenmine": "eisenerz", "goldmine": "gold", "steinmine": "stein"}[t]
+		for d in main.terrain.deposits:
+			if d.found and d.kind == want:
+				cand.append(d.pos)
+	else:
+		for i in 1600:
+			var a := i * 2.39996
+			var r := 10.0 + sqrt(float(i)) * 1.6
+			var p := hq + Vector3(cos(a) * r, 0, sin(a) * r)
+			p.y = main.terrain.height(p.x, p.z)
+			cand.append(p)
+	for p in cand:
+		if main.military.owner_at(p) != 0:
+			continue
+		bd.ghost.position = p
+		if bd.can_place(p):
+			bd.chosen = true
+			var before: int = e.buildings.size()
+			bd.confirm()
+			bd.cancel()
+			if e.buildings.size() > before:
+				var b: Dictionary = e.buildings[-1]
+				b.build = 1.0
+				main.settlers._on_built(b)
+				return b
+			return null
+	bd.cancel()
+	return null

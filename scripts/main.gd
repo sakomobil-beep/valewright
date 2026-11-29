@@ -128,6 +128,8 @@ func _ready() -> void:
 	else:
 		military.start_ais(int(Session.cfg.get("ais", 1)), String(Session.cfg.get("diff", "leicht")), Session.cfg.get("ai_list", []))
 		military.start_hq_guards()   # 2 Wächter bewachen das Haupthaus ab Spielbeginn
+		if int(Session.cfg.get("tut_chapter", 0)) >= 4:
+			missions.prepare_chapter.call_deferred(int(Session.cfg.get("tut_chapter", 0)))
 		military.recompute()
 		if missions.mission != 0:
 			_toast(tr("MSG_GOALS_RIGHT"))

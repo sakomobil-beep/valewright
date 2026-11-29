@@ -274,6 +274,17 @@ func _end_intro() -> void:
 	if _intro_done.is_valid():
 		_intro_done.call()
 
+# ---------- Tutorial: von vorn oder ab einem späteren Kapitel ----------
+func tutorial_menu() -> void:
+	var vb := _window(460)
+	_label(vb, "MENU_TUTORIAL", 30, GOLD, true)
+	_label(vb, "TUTM_HINT", 15, TEXT, true)
+	vb.add_child(HSeparator.new())
+	for row in [[0, "TUTM_START"], [4, "TUTM_CH4"], [5, "TUTM_CH5"], [6, "TUTM_CH6"]]:
+		var ch: int = row[0]
+		_button(vb, row[1], func(): Session.new_game({"mode": "tutorial", "ais": 0, "diff": "leicht", "seed": 4711, "mission": -1, "tempo": "schnell", "tut_chapter": ch}))
+	_button(vb, "UI_BACK", main_menu)
+
 # ---------- Hauptmenü ----------
 func main_menu() -> void:
 	var vb := _window(460)
@@ -281,7 +292,7 @@ func main_menu() -> void:
 	_label(vb, BuildInfo.VERSION + "  ·  Stand: " + BuildInfo.STAMP, 14, TEXT, true)   # TEST: vor dem Release entfernen
 	_label(vb, "GAME_SUBTITLE", 18, TEXT, true)
 	vb.add_child(HSeparator.new())
-	_button(vb, "MENU_TUTORIAL", func(): Session.new_game({"mode": "tutorial", "ais": 0, "diff": "leicht", "seed": 4711, "mission": -1, "tempo": "schnell"}))
+	_button(vb, "MENU_TUTORIAL", tutorial_menu)
 	_button(vb, "MENU_CAMPAIGN", campaign_menu)
 	_button(vb, "MENU_NEW", new_game_menu)
 	_button(vb, "MENU_LOAD", func(): load_menu(false))
