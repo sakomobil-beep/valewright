@@ -17,7 +17,7 @@ const SURN := ["Holzer", "Müller", "Becker", "Steiner", "Brauer", "Schmitt", "F
 const JOB_SURN := {"holzfaeller": "Holzer", "foerster": "Waldner", "saegewerk": "Brettschneider", "steinmetz": "Steiner",
 	"muehle": "Müller", "baeckerei": "Becker", "brauerei": "Brauer", "schmied": "Schmitt", "fischer": "Fischer",
 	"bauernhof": "Bauer", "weberei": "Weber", "schneider": "Schneider", "wagner": "Wagner", "koehler": "Köhler",
-	"schaefer": "Schäfer", "metzger": "Metzger", "toepfer": "Töpfer", "imker": "Imker", "winzer": "Winzer",
+	"schaefer": "Schäfer", "metzger": "Metzger", "toepfer": "Ziegler", "imker": "Imker", "winzer": "Winzer",
 	"brunnen": "Brunner", "schmelze": "Hüttner", "kohlemine": "Bergmann", "eisenmine": "Bergmann", "steinmine": "Bergmann",
 	"goldmine": "Bergmann", "rutengaenger": "Sucher", "hopfenbauer": "Hopf", "schweinezucht": "Saubach"}
 const TRAITS := ["early", "cozy", "strong", "pipe", "paper", "beer", "home", "cheerful"]

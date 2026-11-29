@@ -821,7 +821,12 @@ func model(t: String, lvl := 0) -> Node3D:
 		# großes Feld/Weinberg aus dem Modell raus – gearbeitet wird im kleinen Beet bzw. an 4 Rebstöcken (workshops.gd)
 		_strip_garden(n, 1.9)
 	if t == "flachsbauer":
-		_strip_side(n, -1.5)   # Flachsbündel an der Hauswand links weg
+		_strip_side(n, -1.5)
+	if t in STRIP_NAMED:
+		for nm in STRIP_NAMED[t]:   # alte, grobe Hof-Teile raus – die Werkstatt baut detaillierte (workshops.gd)
+			for g in n.find_children(nm, "", true, false):
+				g.get_parent().remove_child(g)
+				g.free()   # Flachsbündel an der Hauswand links weg
 	if t == "hopfenbauer":
 		# großer Hopfengarten aus dem Modell raus – der Hopfenbauer arbeitet an seinen 3–4 Stangen (workshops.gd)
 		for g in n.find_children("Node7", "", true, false):
@@ -843,6 +848,7 @@ func _strip_garden(n: Node3D, zmin: float) -> void:
 			elif c is Node3D and e[1] < 3:
 				todo.append([c, e[1] + 1])
 
+const STRIP_NAMED := {"lehmgrube": ["Node", "Mesh25", "Node2", "Node3", "Node4", "Node5"], "toepfer": ["Node7", "Node8", "Node16"], "wirtshaus": ["Node9", "Node10"]}
 func _strip_side(n: Node3D, xmax: float) -> void:
 	var todo: Array = [[n, 0]]
 	while not todo.is_empty():
@@ -868,6 +874,17 @@ func _sawmill_layout(n: Node3D) -> void:
 		var lg: Node3D = n.find_child(k, true, false)
 		if lg:
 			lg.position.z = -1.55
+
+# lesbarer Text zum aktuellen Arbeitsschritt; Schritte mit Nummer (sow0 … pull7) teilen sich einen Text,
+# fehlt ein Text, steht ein allgemeiner Satz statt eines Befehlsnamens im Fenster
+func step_text(t: String, sid: String) -> String:
+	if sid in ["fetch", "out"]:
+		return tr("WS_" + sid.to_upper())
+	var base := sid.rstrip("0123456789")
+	for k in ["WS_" + Workshops.kind(t).to_upper() + "_" + sid.to_upper(), "WS_" + Workshops.kind(t).to_upper() + "_" + base.to_upper()]:
+		if tr(k) != k:
+			return tr(k)
+	return tr("WS_WORKING")
 
 func _shadows(n: Node) -> void:
 	if n is GeometryInstance3D:
@@ -1233,10 +1250,7 @@ func _set_chips(sections: Array, bld = null) -> void:
 		if Workshops.has(bld.type) and bld.has("ws_i") and (bld.get("running", false) or float(bld.get("ws_el", 0.0)) < float(bld.get("ws_d", 1.0)) + 1.5):
 			var stp: Array = Workshops.steps(bld.type)
 			var sid := String(stp[clampi(int(bld.ws_i), 0, stp.size() - 1)].id)
-			var key := "WS_" + Workshops.kind(bld.type).to_upper() + "_" + sid.to_upper()
-			if sid in ["fetch", "out"]:
-				key = "WS_" + sid.to_upper()
-			_lbl(cw, "🔨 " + tr(key), 13, Color(0.96, 0.88, 0.62)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_lbl(cw, "🔨 " + step_text(bld.type, sid), 13, Color(0.96, 0.88, 0.62)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for sec in sections:
 		var card := _hpcard(info_chips)
 		_lbl(card, sec[0], 14, C_GOLD)

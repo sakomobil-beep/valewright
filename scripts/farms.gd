@@ -402,9 +402,16 @@ static func _sheep(a: Node3D, b: Node3D) -> void:
 	var fc := _m(Color(0.2, 0.17, 0.15))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
+	var skin := _m(Color(0.86, 0.8, 0.72), 0.9)
+	_p(b, _cap(0.12, 0.5), Vector3(0, 0.55, 0), skin, Vector3(PI / 2, 0, 0))   # geschorener Körper
+	var wool := Node3D.new()   # Vlies: wächst nach, wird beim Scheren klein
+	wool.name = "wolle"
+	wool.position = Vector3(0, 0.55, 0)
+	b.add_child(wool)
 	for i in 16:
 		var ang := rng.randf() * TAU
-		_p(b, _sph(rng.randf_range(0.12, 0.16), 8), Vector3(cos(ang) * 0.12, 0.52 + sin(ang) * 0.08 + 0.04, rng.randf_range(-0.27, 0.27)), wo)
+		_p(wool, _sph(rng.randf_range(0.12, 0.16), 8), Vector3(cos(ang) * 0.12, sin(ang) * 0.08 + 0.01, rng.randf_range(-0.27, 0.27)), wo)
+	a.set_meta("wolle", wool)
 	var h := Node3D.new(); h.name = "kopf"; h.position = Vector3(0, 0.6, 0.32); b.add_child(h)
 	_p(h, _cap(0.075, 0.26), Vector3(0, -0.04, 0.07), fc, Vector3(1.2, 0, 0))
 	_p(h, _sph(0.1, 8), Vector3(0, 0.06, -0.02), wo)
@@ -454,6 +461,21 @@ static func pen(t: String, r: float) -> Node3D:
 			post_m = _m(Color(0.38, 0.27, 0.16)); rail_m = _m(Color(0.5, 0.36, 0.22))
 			_p(g, _box(r * 1.44, 0.05, r * 2.0), Vector3(0, 0.03, 0), _m(Color(0.5, 0.38, 0.25), 1.0))
 			_p(g, _cyl(r * 0.35, r * 0.4, 0.03, 16), Vector3(r * 0.3, 0.05, -r * 0.25), _m(Color(0.36, 0.26, 0.16), 0.25), Vector3.ZERO, Vector3(1.3, 1, 1))
+			# Matsch: dunkle, nasse Suhlen, Pfützen, Hufabdrücke und etwas Stroh
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 5
+			var mud := _m(Color(0.3, 0.21, 0.13), 0.35)
+			var mud2 := _m(Color(0.4, 0.29, 0.18), 0.9)
+			var puddle := _m(Color(0.32, 0.27, 0.2), 0.08)
+			var straw := _m(Color(0.82, 0.7, 0.4), 1.0)
+			for k in 14:
+				_p(g, _sph(rng.randf_range(0.25, 0.55), 10), Vector3(rng.randf_range(-r * 0.6, r * 0.6), 0.03, rng.randf_range(-r * 0.85, r * 0.85)), mud if k % 2 else mud2, Vector3(0, rng.randf() * 3.0, 0), Vector3(1.4, 0.06, 1.0))
+			for k in 3:
+				_p(g, _sph(rng.randf_range(0.3, 0.45), 12), Vector3(rng.randf_range(-r * 0.5, r * 0.4), 0.06, rng.randf_range(-r * 0.7, r * 0.7)), puddle, Vector3.ZERO, Vector3(1.5, 0.02, 1.0))
+			for k in 26:
+				_p(g, _sph(0.035, 5), Vector3(rng.randf_range(-r * 0.65, r * 0.65), 0.075, rng.randf_range(-r * 0.9, r * 0.9)), mud, Vector3.ZERO, Vector3(1.0, 0.25, 1.3))   # Abdrücke
+			for k in 18:
+				_p(g, _box(0.18, 0.012, 0.012), Vector3(rng.randf_range(-r * 0.6, -r * 0.2), 0.07, rng.randf_range(-r * 0.9, -r * 0.4)), straw, Vector3(0, rng.randf() * PI, 0))
 		"kuhstall":
 			post_m = _m(Color(0.92, 0.9, 0.85)); rail_m = post_m
 			_p(g, _box(r * 1.44, 0.03, r * 2.0), Vector3(0, 0.015, 0), _m(Color(0.47, 0.62, 0.28), 1.0))
@@ -508,4 +530,29 @@ static func pen(t: String, r: float) -> Node3D:
 	for h in [0.2, 0.42, 0.62]:
 		_p(gate_n, _box(0.04, 0.07, 1.05), Vector3(0.0, h, 0.52), rail_m)
 	_p(gate_n, _box(0.04, 0.07, 1.2), Vector3(0.0, 0.41, 0.52), rail_m, Vector3(0.45, 0, 0))
+	return g
+
+# Futtertrog am Gatter: Holztrog mit Füllung (Getreide/Heu), die beim Füttern steigt und beim Fressen sinkt
+static func trough(t: String) -> Node3D:
+	var g := Node3D.new()
+	var wood := _m(Color(0.45, 0.31, 0.18))
+	var wood2 := _m(Color(0.36, 0.24, 0.14))
+	_p(g, _box(1.1, 0.05, 0.4), Vector3(0, 0.1, 0), wood2)
+	for sz in [-1, 1]:
+		_p(g, _box(1.1, 0.24, 0.05), Vector3(0, 0.22, sz * 0.18), wood, Vector3(sz * 0.12, 0, 0))
+	for sx in [-1, 1]:
+		_p(g, _box(0.05, 0.26, 0.42), Vector3(sx * 0.55, 0.22, 0), wood)
+		_p(g, _box(0.07, 0.16, 0.5), Vector3(sx * 0.42, 0.06, 0), wood2)   # Füße
+	var feed := Node3D.new()
+	feed.name = "Futter"
+	g.add_child(feed)
+	var col := Color(0.85, 0.72, 0.38) if t != "schweinezucht" else Color(0.72, 0.6, 0.35)
+	_p(feed, _box(1.0, 0.16, 0.3), Vector3(0, 0.2, 0), _m(col, 1.0))
+	for k in 8:
+		_p(feed, _sph(0.06, 6), Vector3(-0.42 + k * 0.12, 0.28, (k % 2) * 0.06 - 0.03), _m(col.darkened(0.1), 1.0), Vector3.ZERO, Vector3(1.3, 0.5, 1))
+	if t == "kuhstall":   # Melkschemel und Eimer neben dem Trog
+		_p(g, _cyl(0.14, 0.14, 0.04, 10), Vector3(0.9, 0.3, 0.5), wood)
+		for k in 3:
+			var a := k * TAU / 3.0
+			_p(g, _cyl(0.018, 0.018, 0.3, 5), Vector3(0.9 + cos(a) * 0.08, 0.14, 0.5 + sin(a) * 0.08), wood2)
 	return g

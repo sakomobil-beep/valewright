@@ -251,11 +251,11 @@ func ground_mask_of(b: Dictionary):
 		return b.gmask
 	if float(b.get("build", 1.0)) < 1.0 and b.has("gmask"):
 		return b.gmask   # während des Baus nicht ständig neu rechnen
-	b.gmask = ground_mask(n)
+	b.gmask = ground_mask(n, terrain)
 	b.gmask_key = key
 	return b.gmask
 
-static func ground_mask(n: Node3D):
+static func ground_mask(n: Node3D, ter = null):
 	var boxes: Array = []
 	var base := INF
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -272,7 +272,8 @@ static func ground_mask(n: Node3D):
 	var z1 := -INF
 	var low: Array = []
 	for a in boxes:
-		if a.position.y > base + 0.45 or a.size.x > 30.0 or a.size.z > 30.0:
+		var gy: float = base if ter == null else minf(base + 3.0, ter.height(a.get_center().x, a.get_center().z))   # am Hang: Geländehöhe an dieser Stelle
+		if a.position.y > gy + 0.45 or a.size.x > 30.0 or a.size.z > 30.0:
 			continue   # schwebende Teile (Dach, Schilder) und Riesenflächen nicht
 		var g := 0.08
 		low.append(Rect2(a.position.x - g, a.position.z - g, a.size.x + g * 2.0, a.size.z + g * 2.0))

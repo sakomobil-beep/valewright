@@ -367,6 +367,14 @@ func _make_farm_animals(b: Dictionary, info: Dictionary) -> void:
 	pen.rotation.y = atan2(to_b.x, to_b.z) - PI / 2   # Tor zeigt zum Hof
 	add_child(pen)
 	b.pen = pen
+	b.trough = center + to_b.normalized() * 2.6
+	var tr: Node3D = Farms.trough(b.type)
+	tr.position = Vector3(b.trough.x, terrain.height(b.trough.x, b.trough.z), b.trough.z)
+	tr.rotation.y = atan2(to_b.x, to_b.z) + PI / 2
+	add_child(tr)
+	b.trough_node = tr
+	b.feed = float(b.get("feed", 0.0))
+	b.herd = []
 	for k in info.n:
 		var an: Node3D = Farms.animal(b.type)
 		an.position = center + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6))
@@ -377,8 +385,9 @@ func _make_farm_animals(b: Dictionary, info: Dictionary) -> void:
 				b.pigs = []
 			var pl: Array = b.get("pigs_load", [])
 			b.pigs.append({"growth": float(pl[k]) if k < pl.size() else 0.15 + 0.2 * k, "node": an})
-			b.trough = center + to_b.normalized() * 2.6
-		_animals.append({"node": an, "home": center, "target": an.position, "t": randf() * 3.0, "farm": true, "ph": randf() * 10.0, "graze": false, "b": b})
+		var ad := {"node": an, "home": center, "target": an.position, "t": randf() * 3.0, "farm": true, "ph": randf() * 10.0, "graze": false, "b": b, "hold": false}
+		_animals.append(ad)
+		b.herd.append(ad)
 
 func _move_animal(a: Dictionary, dt: float) -> void:
 	if a.get("farm", false):
@@ -407,10 +416,28 @@ func _move_farm_animal(a: Dictionary, dt: float) -> void:
 		if a.b.has("pen") and is_instance_valid(a.b.pen):
 			a.b.pen.queue_free()
 		return
-	a.t -= dt
 	a.ph += dt
+	var b: Dictionary = a.b
+	# Futter im Trog wird langsam gefressen; Schafen wächst das Vlies nach
+	if b.has("trough_node") and is_instance_valid(b.trough_node) and a == b.herd[0]:
+		b.feed = maxf(0.0, float(b.get("feed", 0.0)) - dt / 60.0)
+		var fd: Node3D = b.trough_node.get_node("Futter")
+		fd.visible = b.feed > 0.02
+		fd.scale = Vector3(1, maxf(0.05, b.feed), 1)
+	if b.type == "schaefer" and n.has_meta("wolle"):
+		var wl: float = clampf(float(a.get("wool", 0.3)), 0.0, 1.0)
+		var wn: Node3D = n.get_meta("wolle")
+		wn.scale = Vector3.ONE * lerpf(0.62, 1.12, wl)
+	if a.get("hold", false):
+		Farms.animate(n, false, a.ph, dt, false)   # steht still, solange der Bauer bei ihm ist
+		return
+	a.t -= dt
 	if a.t <= 0.0:
 		a.t = randf_range(2.5, 7.0)
+		if float(b.get("feed", 0.0)) > 0.2 and randf() < 0.45:
+			a.target = b.trough + (a.home - b.trough).normalized() * 0.6 + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4))   # zum Trog fressen
+			a.graze = false
+			return
 		a.graze = randf() < 0.6
 		if a.graze:
 			a.target = n.position   # stehen bleiben und grasen

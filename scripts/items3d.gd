@@ -50,6 +50,8 @@ static func mesh(k: String) -> ArrayMesh:
 		if part.ds:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		am.surface_set_material(am.get_surface_count() - 1, m)
+	if Goods3D.has(k):
+		am = Goods3D.mesh(k, am.get_aabb())   # neues, detailliertes Modell in Größe und Lage des alten
 	_cache[k] = am
 	return am
 

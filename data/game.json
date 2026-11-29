@@ -357,8 +357,8 @@
    "mine": null
   },
   "toepfer": {
-   "name": "Töpferei",
-   "icon": "🏺",
+   "name": "Ziegelmacher",
+   "icon": "🧱",
    "cost": {
     "bretter": 3,
     "stein": 2

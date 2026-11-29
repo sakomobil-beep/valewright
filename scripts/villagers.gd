@@ -45,6 +45,7 @@ func _process(dt: float) -> void:
 					k.going = true
 					k.q = [{"go": settlers.door_of(b)}, {"fn": func(): settlers._remove(k)}]
 		b.kids = kids
+	_tavern_step()
 	# Plaudern: ab 2 Häusern ab und zu zwei Nachbarn vor einer Tür
 	_talks = _talks.filter(func(t): return not t.done)
 	if day and houses.size() >= 2 and _talks.size() < 1 + houses.size() / 4 and randf() < 0.12:
@@ -121,3 +122,91 @@ func _start_talk(b: Dictionary) -> void:
 	a.q = [{"walk": pa}, {"face": pc}, {"fn": func(): bubble.visible = true}, {"anim": "talk", "wait": dur},
 		{"fn": func(): bubble.queue_free()}, {"walk": d}, {"fn": func(): settlers._remove(a); talk.done = true}]
 	c.q = [{"wait": 0.6}, {"walk": pc}, {"face": pa}, {"anim": "talk", "wait": dur - 0.4}, {"walk": d}, {"fn": func(): settlers._remove(c)}]
+
+
+# ---------- Wirtshaus: Tische im Halbkreis vor der Tür, ab und zu sitzen Siedler da und trinken ein Bier ----------
+func _tavern_step() -> void:
+	for b in economy.buildings:
+		if b.type != "wirtshaus" or int(b.get("owner", 0)) != 0:
+			continue
+		if b.get("removed", false):
+			if b.has("tav_node") and is_instance_valid(b.tav_node):
+				b.tav_node.queue_free()
+			continue
+		if b.build < 1.0 or not is_instance_valid(b.get("node")):
+			continue
+		if not b.has("tav_node"):
+			_build_tavern(b)
+		var guests: Array = b.get("guests", [])
+		guests = guests.filter(func(g): return not g.get("dead", false))
+		b.guests = guests
+		var free: Array = []
+		for i in b.seats.size():
+			if not b.seat_used[i]:
+				free.append(i)
+		if free.size() > 0 and guests.size() < 5 and randf() < 0.2:
+			_seat_guest(b, free[randi() % free.size()])
+
+func _build_tavern(b: Dictionary) -> void:
+	var root := Node3D.new()
+	settlers.get_parent().add_child(root)
+	b.tav_node = root
+	b.seats = []
+	b.seat_used = []
+	var rot: float = b.node.rotation.y
+	var fwd := Vector3(0, 0, 1).rotated(Vector3.UP, rot)
+	var c: Vector3 = b.pos + fwd * 1.6
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.5, 0.34, 0.19)
+	var wood2 := StandardMaterial3D.new()
+	wood2.albedo_color = Color(0.4, 0.27, 0.15)
+	for k in 4:
+		var ang: float = rot + deg_to_rad([-62.0, -22.0, 22.0, 62.0][k])
+		var dirk := Vector3(sin(ang), 0, cos(ang))
+		var tp: Vector3 = c + dirk * 3.5
+		tp.y = settlers.terrain.height(tp.x, tp.z)
+		var tn := Node3D.new()
+		tn.position = tp
+		tn.rotation.y = ang
+		root.add_child(tn)
+		Farms._p(tn, Farms._cyl(0.42, 0.42, 0.06, 16), Vector3(0, 0.74, 0), wood)   # runde Tischplatte
+		Farms._p(tn, Farms._cyl(0.06, 0.08, 0.72, 8), Vector3(0, 0.36, 0), wood2)
+		Farms._p(tn, Farms._cyl(0.25, 0.28, 0.05, 10), Vector3(0, 0.025, 0), wood2)
+		if k % 2 == 0:   # Bierkrug und Brettchen als Deko
+			Farms._p(tn, Farms._cyl(0.05, 0.05, 0.12, 8), Vector3(0.12, 0.83, 0.1), Farms._m(Color(0.75, 0.7, 0.62)))
+		for sx in [-1, 1]:   # zwei Schemel auf der Außenseite, Blick zum Tisch
+			var sp: Vector3 = tp + dirk * 0.62 + Vector3(cos(ang), 0, -sin(ang)) * 0.33 * sx
+			sp.y = settlers.terrain.height(sp.x, sp.z)
+			var st := Node3D.new()
+			st.position = sp
+			root.add_child(st)
+			Farms._p(st, Farms._cyl(0.2, 0.2, 0.05, 10), Vector3(0, settlers.SEAT_Y - 0.025, 0), wood)
+			for l in 3:
+				var la := l * TAU / 3.0
+				Farms._p(st, Farms._cyl(0.025, 0.03, settlers.SEAT_Y, 5), Vector3(cos(la) * 0.12, settlers.SEAT_Y * 0.5, sin(la) * 0.12), wood2)
+			b.seats.append({"pos": sp, "table": tp})
+			b.seat_used.append(false)
+
+func _seat_guest(b: Dictionary, i: int) -> void:
+	var seat: Dictionary = b.seats[i]
+	b.seat_used[i] = true
+	var g: Dictionary = settlers.spawn(ADULTS[randi() % ADULTS.size()], settlers.door_of(b))
+	g.role = "gast"
+	var sp: Vector3 = seat.pos
+	var tbl: Vector3 = seat.table
+	var away: Vector3 = (sp - tbl).normalized()
+	var dur := randf_range(22.0, 45.0)
+	g.q = [{"walk": sp + away * 0.45}, {"face": tbl},
+		{"fn": func():
+			g.node.position = sp
+			var swk: float = g.root.scale.y if g.get("root") else 1.0
+			var ns: float = g.node.scale.y
+			g.sit_bob = (settlers.SEAT_Y + 0.055 * swk * ns - (Figure.HIP - 0.04) * swk * ns) / ns
+			g.sitting = true
+			settlers._idle_props(g, "sit_drink")},
+		{"anim": "sit_drink", "wait": dur},
+		{"fn": func(): settlers._stand_up(g)},
+		{"walk": sp + away * 0.6},
+		{"go": settlers.door_of(b)},
+		{"fn": func(): b.seat_used[i] = false; settlers._remove(g)}]
+	b.guests.append(g)

@@ -537,8 +537,10 @@ func _next_job(w: Dictionary) -> void:
 					{"go": big.node.position},
 					{"anim": "plant", "wait": 2.0 * wf2},
 					{"fn": func(): big.growth = 0.15; _carry(w, "schwein")},
-					{"go": door_of(b)},
-					{"fn": func(): _carry(w, null); economy.put_out(b, "schwein", 1)},
+					{"go": pickup_of(b) + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)},
+					{"face": pickup_of(b)},
+					{"anim": "push", "wait": 0.6},
+					{"fn": func(): _carry(w, null); economy.put_out(b, "schwein", 1)},   # erst jetzt steht das Schwein am Abholplatz
 					{"fn": func(): _next_job(w)},
 				]
 			elif economy.has_in(b, {"getreide": 1, "wasser": 1}):
@@ -550,6 +552,7 @@ func _next_job(w: Dictionary) -> void:
 					{"fn": func(): _carry(w, null)},
 					{"anim": "plant", "wait": 3.0 * wf2},
 					{"fn": func():
+						b.feed = 1.0   # Trog ist voll
 						for pg in pigs:
 							pg.growth = minf(1.0, pg.growth + 0.2)},
 					{"go": door_of(b)},
@@ -559,6 +562,76 @@ func _next_job(w: Dictionary) -> void:
 				b.status = "ST_MISSING"
 				b.missing = "getreide" if int(b["in"].get("getreide", 0)) <= 0 else "wasser"
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
+		"kuhstall", "schaefer":
+			# Kuh: Trog mit Getreide und Wasser füllen → nach einer Weile melken → Milch zum Abholplatz
+			# Schaf: Heu in den Trog → das Vlies wächst → ein Schaf scheren → Wolle zum Abholplatz
+			var cow: bool = b.type == "kuhstall"
+			var herd: Array = b.get("herd", [])
+			var wf3: float = 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
+			if b.get("paused", false) or economy.out_total(b) >= 8 or herd.is_empty():
+				b.status = "ST_PAUSED" if b.get("paused", false) else ("ST_OUT_FULL" if economy.out_total(b) >= 8 else "ST_IDLE")
+				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
+				return
+			var trough: Vector3 = b.get("trough", b.pos)
+			trough.y = terrain.height(trough.x, trough.z)
+			var pk: Vector3 = pickup_of(b)
+			var pk_stand: Vector3 = pk + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)
+			var ripe = null
+			for a in herd:
+				if float(a.get("wool" if not cow else "milk", 0.0)) >= 1.0:
+					ripe = a
+					break
+			if ripe:
+				var an: Dictionary = ripe
+				an.hold = true
+				var out_item := "milch" if cow else "wolle"
+				var nout: int = 2 if cow else 1
+				b.status = "ST_MILK" if cow else "ST_SHEAR"
+				w.q = [
+					{"go": an.node.position + (an.node.global_transform.basis.x.normalized() * 0.75)},
+					{"face": an.node.position},
+					{"fn": func(): _carry(w, "milch" if cow else null)},
+					{"anim": "plant", "wait": 3.2 * wf3},
+					{"fn": func():
+						if cow: an.milk = 0.0
+						else: an.wool = 0.05
+						an.hold = false
+						_carry(w, out_item)},
+					{"go": pk_stand},
+					{"face": pk},
+					{"anim": "push", "wait": 0.6},
+					{"fn": func(): _carry(w, null); economy.put_out(b, out_item, nout)},   # Ware zählt erst am Abholplatz
+					{"fn": func(): _next_job(w)},
+				]
+			elif cow and not economy.has_in(b, {"getreide": 1, "wasser": 1}):
+				b.status = "ST_MISSING"
+				b.missing = "getreide" if int(b["in"].get("getreide", 0)) <= 0 else "wasser"
+				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
+			elif float(b.get("feed", 0.0)) < 0.35:
+				if cow:
+					economy.take_in(b, {"getreide": 1, "wasser": 1})
+				b.status = "ST_FEED_HERD"
+				w.q = [
+					{"fn": func(): _carry(w, "getreide")},
+					{"go": trough + (b.pos - trough).normalized() * 0.8},
+					{"face": trough},
+					{"fn": func(): _carry(w, null)},
+					{"anim": "plant", "wait": 2.6 * wf3},
+					{"fn": func():
+						b.feed = 1.0
+						for a in herd:   # satt: Milch bzw. Wolle wächst
+							if cow: a.milk = minf(1.0, float(a.get("milk", 0.0)) + 0.55)
+							else: a.wool = minf(1.0, float(a.get("wool", 0.3)) + 0.4)},
+					{"go": door_of(b)},
+					{"fn": func(): _next_job(w)},
+				]
+			else:
+				b.status = "ST_WAIT_HERD"
+				w.q = [{"wait": 2.5}, {"fn": func():
+					for a in herd:   # langsam von selbst weiter, solange der Trog nicht leer ist
+						if cow: a.milk = minf(1.0, float(a.get("milk", 0.0)) + 0.15)
+						else: a.wool = minf(1.0, float(a.get("wool", 0.3)) + 0.12)
+					_next_job(w)}]
 		"foerster":
 			var tr_ = _free(terrain.nearest_tree(b.pos, 14.0, false), terrain.trees, true)
 			if tr_ == null:   # keine gefällte Stelle in der Nähe: auf freier Fläche einen neuen Baum pflanzen
@@ -1627,7 +1700,7 @@ func _animate(w: Dictionary, dt: float) -> void:
 			if k4 < 0.3:
 				w.thrown = false
 			snap = 22.0
-		"sit_read", "sit_pipe", "sit_doze":
+		"sit_read", "sit_pipe", "sit_doze", "sit_drink":
 			# sitzt auf dem Schemel: Hüfte auf der Sitzfläche, Oberschenkel waagerecht, Unterschenkel senkrecht
 			P.llx = -1.5
 			P.lrx = -1.5
@@ -1652,6 +1725,15 @@ func _animate(w: Dictionary, dt: float) -> void:
 					if rp:   # umblättern: rechte Seite klappt nach links
 						var pt := fmod(t + float(w.get("ph", 0.0)), 7.0)
 						rp.rotation.y = -PI * smoothstep(0.0, 0.7, pt) if pt < 0.8 else 0.0
+			elif w.anim == "sit_drink":
+				# Bierkrug: ab und zu zum Mund heben, sonst auf dem Tisch halten, Kopf nickt im Gespräch
+				var sip := fmod(t + float(w.get("ph", 0.0)) * 2.0, 6.0) < 1.6
+				P.arx = -2.2 if sip else -1.25
+				P.arz = -0.45 if sip else -0.1
+				P.alx = -1.2
+				P.alz = 0.15
+				P.hx = -0.25 if sip else 0.05 + sin(t * 1.3) * 0.08
+				P.hy = 0.0 if sip else sin(t * 0.7 + float(w.get("ph", 0.0))) * 0.35
 			elif w.anim == "sit_pipe":
 				var puff := fmod(t, 5.0) < 2.2
 				P.arx = -2.1 if puff else -1.0
@@ -2098,7 +2180,10 @@ func _update_piles() -> void:
 					c1.position = Vector3.ZERO
 					c1.rotation = Vector3(0, i * 0.7, 0) if not item in ["fisch"] else Vector3(0, i * 0.5, 0)
 					inner.position = Vector3(0, 0.12, 0)
-					holder.position = Vector3((i % 3) * 0.42 - 0.42, (i / 3) * 0.24, (i / 3 % 2) * 0.12)
+					if Items3D.style(item) == "hand":
+						holder.position = Vector3((i % 4) * 0.3 - 0.45, 0.0, (i / 4) * 0.32 - 0.16)   # kleine Waren (Gläser, Krüge, Brote) nebeneinander, nicht gestapelt
+					else:
+						holder.position = Vector3((i % 3) * 0.42 - 0.42, (i / 3) * 0.24, (i / 3 % 2) * 0.12)
 				elif inner.get_meta("pose", "") == "schulter":
 					# Stämme/Bretter liegen quer gestapelt
 					inner.position = Vector3(-0.19, -0.42, 0)
@@ -2514,9 +2599,14 @@ func _stand_up(w: Dictionary) -> void:
 # Zeitung in den Händen, Pfeife mit Rauchwölkchen oder ein „z“ über dem Kopf
 func _idle_props(w: Dictionary, act: String) -> void:
 	var n: Node3D = w.get("root") if w.get("root") else w.node   # Requisiten wandern mit dem Körper (Sitzhöhe)
-	for k in ["Zeitung", "Pfeife", "Schlaf"]:
+	if act != "sit_drink" and n.has_meta("krug"):
+		var kg = n.get_meta("krug")
+		if is_instance_valid(kg):
+			kg.queue_free()
+		n.remove_meta("krug")
+	for k in ["Zeitung", "Pfeife", "Schlaf", "Krug"]:
 		var o = n.get_node_or_null(k)
-		if o and (act == "" or not act.ends_with({"Zeitung": "read", "Pfeife": "pipe", "Schlaf": "doze"}[k])):
+		if o and (act == "" or not act.ends_with({"Zeitung": "read", "Pfeife": "pipe", "Schlaf": "doze", "Krug": "drink"}[k])):
 			o.queue_free()
 	if act == "sit_read" and n.get_node_or_null("Zeitung") == null:
 		# aufgeschlagene Zeitung: zwei Seiten mit Knick, Titelbalken und Textzeilen; rechte Seite blättert um
@@ -2591,6 +2681,28 @@ func _idle_props(w: Dictionary, act: String) -> void:
 				ln.position = Vector3(-0.005 if i % 3 else -0.03, 0.08 - i * 0.03, -0.004)
 				sheet.add_child(ln)
 		n.add_child(z)
+	elif act == "sit_drink" and n.get_node_or_null("Krug") == null and not n.has_meta("krug"):
+		# Bierkrug mit Henkel und Schaumkrone in der rechten Hand
+		var arm = w.get("arm_r")
+		var kr := Node3D.new()
+		kr.name = "Krug"
+		var mug := StandardMaterial3D.new()
+		mug.albedo_color = Color(0.72, 0.66, 0.56)
+		var foam := StandardMaterial3D.new()
+		foam.albedo_color = Color(0.98, 0.96, 0.9)
+		Farms._p(kr, Farms._cyl(0.055, 0.05, 0.14, 10), Vector3(0, 0, 0), mug)
+		Farms._p(kr, Farms._cyl(0.05, 0.05, 0.03, 10), Vector3(0, 0.075, 0), foam)
+		Farms._p(kr, Farms._sph(0.035, 8), Vector3(0.01, 0.09, 0), foam, Vector3.ZERO, Vector3(1.4, 0.6, 1.4))
+		var hd := TorusMesh.new(); hd.inner_radius = 0.025; hd.outer_radius = 0.04
+		Farms._p(kr, hd, Vector3(-0.055, 0.0, 0), mug, Vector3(PI / 2, 0, 0), Vector3(1, 1, 1.4))
+		if arm is Node3D:
+			kr.position = Vector3(0, -0.5, 0.06)
+			arm.add_child(kr)
+			kr.name = "Krug"
+			n.set_meta("krug", kr)
+		else:
+			kr.position = Vector3(0.15, 0.75, 0.3)
+			n.add_child(kr)
 	elif act == "sit_pipe" and n.get_node_or_null("Pfeife") == null:
 		var pf := Node3D.new()
 		pf.name = "Pfeife"

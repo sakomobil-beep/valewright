@@ -40,7 +40,7 @@ var WORK_TIME := 10.0
 # Diese Berufe arbeiten draußen in der Welt (siehe settlers.gd)
 # Diese Gebäude brauchen kein Werkzeug für ihren Arbeiter – so kommt man nie in eine Sackgasse
 const TOOL_FREE := ["holzfaeller", "saegewerk", "steinmetz", "foerster", "rutengaenger", "steinmine", "kohlemine", "eisenmine", "koehler", "schmelze", "schmied", "brunnen"]
-const FIELD_WORKERS := ["holzfaeller", "steinmetz", "foerster", "rutengaenger", "bauernhof", "schweinezucht", "brunnen"]
+const FIELD_WORKERS := ["holzfaeller", "steinmetz", "foerster", "rutengaenger", "bauernhof", "schweinezucht", "kuhstall", "schaefer", "brunnen"]
 # Diese Gebäude produzieren (noch) keine Waren
 const NO_PRODUCTION := ["umschlag", "handwerkskammer", "wohnhaus", "denkmal", "kaserne", "wirtshaus", "lager", "markt", "burg", "wachturm", "wachstube", "wehrturm"]
 # Mengen, die von 1 abweichen

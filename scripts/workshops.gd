@@ -37,12 +37,12 @@ const STEPS := {
 	"goldschmied": [
 		{"id": "melt", "p": [2.0, 0.6], "l": [2.35, -0.15], "a": "stoke", "t": 0.24},
 		{"id": "pour", "p": [2.0, 0.6], "l": [2.0, 0.45], "a": "push", "t": 0.14},
-		{"id": "craft", "hw": "golderz", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.34},
-		{"id": "polish", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "push", "t": 0.12}],
+		{"id": "craft", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.34},
+		{"id": "polish", "hw": "schmuck", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "push", "t": 0.12}],
 	"muenzpraege": [
 		{"id": "melt", "p": [2.0, 0.6], "l": [2.4, -0.2], "a": "stoke", "t": 0.22},
 		{"id": "cast", "p": [2.0, 0.6], "l": [2.0, 0.45], "a": "push", "t": 0.12},
-		{"id": "press", "hw": "golderz", "p": [1.75, 1.6], "l": [1.75, 0.85], "a": "push", "t": 0.4},
+		{"id": "press", "p": [1.75, 1.6], "l": [1.75, 0.85], "a": "push", "t": 0.4},
 		{"id": "count", "hw": "muenzen", "p": [2.45, 1.6], "l": [2.5, 1.05], "a": "carve", "t": 0.1}],
 	"schmelze": [
 		{"id": "charge", "p": [0.0, 1.7], "l": [0.0, 0.85], "a": "stoke", "t": 0.26},
@@ -77,17 +77,19 @@ const STEPS := {
 	"konditorei": [
 		{"id": "mix", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.2},
 		{"id": "knead", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "push", "t": 0.14},
-		{"id": "bake", "hw": "kuchen", "p": [2.2, 0.6], "l": [2.45, -0.15], "a": "stoke", "t": 0.26},
-		{"id": "decor", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.14}],
+		{"id": "bake", "p": [2.2, 0.6], "l": [2.45, -0.15], "a": "stoke", "t": 0.26},
+		{"id": "decor", "hw": "kuchen", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.14}],
 	"baeckerei": [
 		{"id": "knead", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "push", "t": 0.18},
 		{"id": "shape", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "carve", "t": 0.14},
-		{"id": "bake", "hw": "brot", "p": [1.85, 1.45], "l": [1.85, 0.3], "a": "stoke", "t": 0.3},
-		{"id": "take", "p": [1.85, 1.45], "l": [1.85, 0.3], "a": "push", "t": 0.12}],
+		{"id": "bake", "p": [1.85, 1.45], "l": [1.85, 0.3], "a": "stoke", "t": 0.3},
+		{"id": "take", "hw": "brot", "p": [1.85, 1.45], "l": [1.85, 0.3], "a": "push", "t": 0.12}],
 	"toepfer": [
-		{"id": "wedge", "p": [2.6, 1.7], "l": [2.6, 1.15], "a": "push", "t": 0.12},
-		{"id": "throw", "p": [1.8, 1.4], "l": [1.8, 0.75], "a": "carve", "t": 0.34},
-		{"id": "fire", "hw": "ziegel", "p": [2.15, 0.55], "l": [2.45, -0.15], "a": "stoke", "t": 0.24}],
+		{"id": "wedge", "p": [-1.6, 1.85], "l": [-1.6, 1.2], "a": "push", "t": 0.18},
+		{"id": "mould", "p": [-0.45, 1.85], "l": [-0.45, 1.25], "a": "carve", "t": 0.22},
+		{"id": "dry", "p": [1.55, 1.75], "l": [2.25, 1.75], "a": "push", "t": 0.12},
+		{"id": "fire", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "stoke", "t": 0.3},
+		{"id": "take", "hw": "ziegel", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "push", "t": 0.1}],
 	"weberei": [
 		{"id": "spin", "p": [2.65, 1.75], "l": [2.6, 1.15], "a": "carve", "t": 0.24},
 		{"id": "weave", "hw": "wolle", "p": [1.85, 1.35], "l": [1.85, 0.4], "a": "push", "t": 0.42},
@@ -117,8 +119,9 @@ const STEPS := {
 	"imker": [
 		{"id": "smoke", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "push", "t": 0.14},
 		{"id": "open", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "carve", "t": 0.26},
-		{"id": "extract", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
-		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.18}],
+		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
+		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
+		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
 	"winzer": [
 		{"id": "tend0", "via": [2.95, 1.6], "p": [1.75, -0.15], "l": [2.60, -0.50], "a": "dig", "t": 0.11},
 		{"id": "tend1", "p": [2.55, -1.15], "l": [3.40, -1.50], "a": "dig", "t": 0.11},
@@ -130,31 +133,41 @@ const STEPS := {
 		{"id": "pick3", "p": [2.15, -2.55], "l": [3.00, -2.90], "a": "reap", "t": 0.11},
 		{"id": "put", "hw": "trauben", "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.08}],
 	"hopfenbauer": [
-		{"id": "sow0", "p": [-2.85, -1.0], "l": [-2.35, -1.0], "a": "sow", "t": 0.06},
-		{"id": "sow1", "p": [-2.9, 0.25], "l": [-2.4, 0.2], "a": "sow", "t": 0.06},
-		{"id": "sow2", "via": [0.3, 2.7], "p": [2.85, 1.35], "l": [2.4, 1.3], "a": "sow", "t": 0.06},
-		{"id": "sow3", "p": [3.05, -0.45], "l": [2.6, -0.45], "a": "sow", "t": 0.06},
-		{"id": "tend", "p": [2.1, 2.4], "l": [2.4, 1.3], "a": "dig", "t": 0.34},
-		{"id": "pull0", "via": [-0.3, 2.7], "p": [-2.85, -1.0], "l": [-2.35, -1.0], "a": "reap", "t": 0.07},
-		{"id": "pull1", "p": [-2.9, 0.25], "l": [-2.4, 0.2], "a": "reap", "t": 0.07},
-		{"id": "pull2", "via": [0.3, 2.7], "p": [2.85, 1.35], "l": [2.4, 1.3], "a": "reap", "t": 0.07},
-		{"id": "pull3", "p": [3.05, -0.45], "l": [2.6, -0.45], "a": "reap", "t": 0.07},
-		{"id": "bundle", "hw": "hopfen", "p": [2.7, 0.45], "l": [2.4, 1.3], "a": "push", "t": 0.06}],
+		{"id": "sow0", "p": [-1.70, -0.32], "l": [-2.10, -0.57], "a": "sow", "t": 0.032},
+		{"id": "sow1", "p": [-1.70, 0.42], "l": [-2.10, 0.17], "a": "sow", "t": 0.032},
+		{"id": "sow2", "p": [-2.70, -0.02], "l": [-3.10, -0.27], "a": "sow", "t": 0.032},
+		{"id": "sow3", "p": [-2.70, 0.72], "l": [-3.10, 0.47], "a": "sow", "t": 0.032},
+		{"id": "sow4", "via": [0.0, 2.7], "p": [3.30, 0.28], "l": [2.90, 0.03], "a": "sow", "t": 0.032},
+		{"id": "sow5", "p": [3.30, 1.02], "l": [2.90, 0.77], "a": "sow", "t": 0.032},
+		{"id": "sow6", "p": [4.30, 0.08], "l": [3.90, -0.17], "a": "sow", "t": 0.032},
+		{"id": "sow7", "p": [4.30, 0.82], "l": [3.90, 0.57], "a": "sow", "t": 0.032},
+		{"id": "tend", "p": [3.1, 2.0], "l": [3.1, 0.3], "a": "dig", "t": 0.3},
+		{"id": "pull0", "via": [0.0, 2.7], "p": [-1.70, -0.32], "l": [-2.10, -0.57], "a": "reap", "t": 0.040},
+		{"id": "pull1", "p": [-1.70, 0.42], "l": [-2.10, 0.17], "a": "reap", "t": 0.040},
+		{"id": "pull2", "p": [-2.70, -0.02], "l": [-3.10, -0.27], "a": "reap", "t": 0.040},
+		{"id": "pull3", "p": [-2.70, 0.72], "l": [-3.10, 0.47], "a": "reap", "t": 0.040},
+		{"id": "pull4", "via": [0.0, 2.7], "p": [3.30, 0.28], "l": [2.90, 0.03], "a": "reap", "t": 0.040},
+		{"id": "pull5", "p": [3.30, 1.02], "l": [2.90, 0.77], "a": "reap", "t": 0.040},
+		{"id": "pull6", "p": [4.30, 0.08], "l": [3.90, -0.17], "a": "reap", "t": 0.040},
+		{"id": "pull7", "p": [4.30, 0.82], "l": [3.90, 0.57], "a": "reap", "t": 0.040},
+		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.05}],
 	"flachsbauer": [
-		{"id": "sow0", "p": [-2.55, 1.2], "l": [-2.5, 0.45], "a": "sow", "t": 0.06},
-		{"id": "sow1", "via": [0.0, 2.75], "p": [2.05, 3.5], "l": [2.0, 2.75], "a": "sow", "t": 0.06},
-		{"id": "sow2", "p": [2.55, 1.75], "l": [2.5, 0.95], "a": "sow", "t": 0.06},
-		{"id": "sow3", "p": [3.3, -0.75], "l": [2.5, -0.8], "a": "sow", "t": 0.06},
-		{"id": "tend", "p": [3.25, 1.9], "l": [2.5, 0.95], "a": "dig", "t": 0.34},
-		{"id": "pull0", "via": [0.0, 2.75], "p": [-2.55, 1.2], "l": [-2.5, 0.45], "a": "reap", "t": 0.07},
-		{"id": "pull1", "via": [0.0, 2.75], "p": [2.05, 3.5], "l": [2.0, 2.75], "a": "reap", "t": 0.07},
-		{"id": "pull2", "p": [2.55, 1.75], "l": [2.5, 0.95], "a": "reap", "t": 0.07},
-		{"id": "pull3", "p": [3.3, -0.75], "l": [2.5, -0.8], "a": "reap", "t": 0.07},
-		{"id": "bundle", "hw": "flachs", "p": [3.2, 0.2], "l": [2.5, -0.8], "a": "push", "t": 0.06}],
+		{"id": "sow0", "p": [-2.90, 1.15], "l": [-2.90, 0.30], "a": "sow", "t": 0.06},
+		{"id": "sow1", "via": [0.0, 2.75], "p": [2.30, 3.85], "l": [2.30, 3.05], "a": "sow", "t": 0.06},
+		{"id": "sow2", "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "sow", "t": 0.06},
+		{"id": "sow3", "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "sow", "t": 0.06},
+		{"id": "tend", "p": [4.0, 2.1], "l": [3.05, 0.85], "a": "dig", "t": 0.34},
+		{"id": "pull0", "via": [0.0, 2.75], "p": [-2.90, 1.15], "l": [-2.90, 0.30], "a": "reap", "t": 0.07},
+		{"id": "pull1", "via": [0.0, 2.75], "p": [2.30, 3.85], "l": [2.30, 3.05], "a": "reap", "t": 0.07},
+		{"id": "pull2", "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "reap", "t": 0.07},
+		{"id": "pull3", "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "reap", "t": 0.07},
+		{"id": "bundle", "hw": "flachs", "p": [4.0, 0.0], "l": [3.05, -1.25], "a": "push", "t": 0.06}],
 	"lehmgrube": [
-		{"id": "dig", "p": [1.3, 1.85], "l": [1.3, 3.0], "a": "shovel", "t": 0.4},
-		{"id": "knead", "hw": "lehm", "p": [2.75, 1.55], "l": [2.9, 1.05], "a": "push", "t": 0.2},
-		{"id": "brick", "p": [2.75, 1.55], "l": [2.9, 1.05], "a": "carve", "t": 0.18}],
+		{"id": "dig", "p": [1.45, 2.4], "l": [1.45, 1.6], "a": "shovel", "t": 0.3},
+		{"id": "dig2", "p": [0.75, 1.75], "l": [1.45, 1.6], "a": "shovel", "t": 0.18},
+		{"id": "load", "p": [2.25, 1.15], "l": [2.55, 0.5], "a": "shovel", "t": 0.14},
+		{"id": "knead", "p": [1.25, -0.0], "l": [1.25, -0.55], "a": "push", "t": 0.2},
+		{"id": "form", "hw": "lehm", "p": [1.25, -0.0], "l": [1.25, -0.55], "a": "carve", "t": 0.1}],
 }
 const SAME := {"waffenschmied": "schmied"}
 # Gebäude, deren Hof-Ausstattung bleibt (Werkstatt kommt dazu statt an ihre Stelle)
@@ -358,6 +371,7 @@ func _snap_ground(root: Node3D) -> void:
 		if n.has_meta("snap"):
 			var g: Vector3 = n.global_position
 			n.global_position.y = economy.terrain.height(g.x, g.z)
+			economy.terrain.clear_stumps(g, 1.1)   # Büsche, Farne und Bäume unter Beeten, Stangen und Reben weg
 
 # alte, starre Hof-Ausstattung rechts neben dem Haus ausblenden (die neue Werkstatt ersetzt sie)
 func _hide_yard(n: Node3D, keep: Node3D) -> void:
@@ -530,7 +544,7 @@ func _b_goldschmied(r: Node3D, P: Dictionary) -> void:
 		for z in [-0.16, 0.16]:
 			box(r, Vector3(0.06, 0.76, 0.06), Vector3(1.8 + x, 0.38, 0.85 + z), _mat(DARK))
 	box(r, Vector3(0.12, 0.06, 0.1), Vector3(1.75, 0.84, 0.85), _mat(IRON, 0.0, 0.6, 0.4))
-	P.ring = torus(r, 0.03, 0.05, Vector3(1.75, 0.9, 0.85), _mat(Color(0.95, 0.78, 0.25), 0.0, 1.0, 0.18), Vector3(PI / 2, 0, 0))
+	P.ring = torus(r, 0.035, 0.05, Vector3(1.75, 0.9, 0.85), _mat(Color(0.98, 0.78, 0.28), 0.0, 0.3, 0.3), Vector3(PI / 2, 0, 0))
 	P.ring.visible = false
 	P.gem = ball(r, 0.025, Vector3(1.75, 0.95, 0.85), _mat(Color(0.3, 0.6, 1.0), 0.6, 0.2, 0.1))
 	P.gem.visible = false
@@ -564,14 +578,12 @@ func _a_goldschmied(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 			glow(P.mould, 1.0 - ss(f), Color(1, 0.7, 0.15), Color(0.85, 0.68, 0.2))
 			P.ring.visible = true
 			P.ring.scale = Vector3.ONE * lerpf(0.5, 1.0, ss(f))
-			P.gem.visible = f > 0.65
+			P.gem.visible = false
 			P.sparks.emitting = fmod(t * 2.2, 1.0) > 0.8
 		"polish":
 			P.ring.visible = true
-			P.gem.visible = true
+			P.gem.visible = false
 			P.ring.rotation.y += dt * 4.0
-			var m: StandardMaterial3D = P.gem.material_override
-			m.emission_energy_multiplier = 1.0 + sin(t * 9.0) * 0.8
 		_:
 			P.ring.visible = false
 			P.gem.visible = false
@@ -1217,66 +1229,108 @@ func _a_baeckerei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, 
 # TÖPFER: Ton schlagen, auf der Scheibe hochziehen, im Brennofen brennen
 # =====================================================================
 func _b_toepfer(r: Node3D, P: Dictionary) -> void:
-	# Töpferscheibe mit Sitzbank
-	cyl(r, 0.18, 0.22, 0.4, Vector3(1.8, 0.2, 0.75), _mat(DARK))
-	P.wheel = pivot(r, Vector3(1.8, 0.42, 0.75))
-	cyl(P.wheel, 0.2, 0.2, 0.04, Vector3.ZERO, _mat(WOOD))
-	box(P.wheel, Vector3(0.05, 0.045, 0.05), Vector3(0.15, 0.0, 0), _mat(DARK))
-	P.pot = pivot(P.wheel, Vector3(0, 0.02, 0))
-	P.pot_b = cyl(P.pot, 0.08, 0.1, 0.1, Vector3(0, 0.05, 0), _mat(CLAY))
-	P.pot_t = cyl(P.pot, 0.05, 0.08, 0.12, Vector3(0, 0.16, 0), _mat(CLAY))
-	# Brennofen (Bienenkorb-Form)
-	cyl(r, 0.3, 0.42, 0.75, Vector3(2.45, 0.37, -0.15), _mat(Color(0.65, 0.4, 0.3)), Vector3.ZERO, 14)
-	cyl(r, 0.05, 0.3, 0.25, Vector3(2.45, 0.87, -0.15), _mat(Color(0.6, 0.37, 0.28)), Vector3.ZERO, 14)
-	P.glow = box(r, Vector3(0.22, 0.2, 0.02), Vector3(2.45, 0.2, 0.25), _mat(Color(1, 0.45, 0.1), 0.4))
-	P.smoke = fx(r, "smoke", Vector3(2.45, 1.05, -0.15))
-	# Schlagtisch mit Tonklumpen, Regal mit Krügen
-	box(r, Vector3(0.6, 0.06, 0.36), Vector3(2.6, 0.72, 1.15), _mat(WOOD))
-	box(r, Vector3(0.5, 0.7, 0.28), Vector3(2.6, 0.35, 1.15), _mat(DARK))
-	P.lump = box(r, Vector3(0.2, 0.14, 0.18), Vector3(2.6, 0.82, 1.15), _mat(CLAY))
-	P.jars = []
-	for i in 3:
-		var jp := pivot(r, Vector3(2.95, 0.0, 0.3 + i * 0.25))
-		cyl(jp, 0.07, 0.09, 0.22, Vector3(0, 0.11, 0), _mat(Color(0.75, 0.45, 0.3)))
-		cyl(jp, 0.05, 0.07, 0.06, Vector3(0, 0.25, 0), _mat(Color(0.75, 0.45, 0.3)))
-		P.jars.append(jp)
-	P.n_jars = 1
+	# Ziegelmacher: Lehm im Trog treten → auf dem Streichtisch in die Holzform streichen → Rohlinge im
+	# überdachten Trockengestell → im gemauerten Ziegelofen brennen → fertige Dachziegel heraus
+	var clay := _mat(Color(0.66, 0.4, 0.25), 0.0, 0.0, 0.95)
+	var green := _mat(Color(0.6, 0.42, 0.3), 0.0, 0.0, 0.95)
+	var tile := _mat(Color(0.72, 0.3, 0.18))
+	var brick := _mat(Color(0.62, 0.3, 0.2))
+	var brick2 := _mat(Color(0.52, 0.25, 0.17))
+	# Tretkasten links vor dem Haus
+	var tr := pivot(r, Vector3(-1.6, 0, 1.05))
+	tr.set_meta("snap", true)
+	for sz in [-1, 1]:
+		box(tr, Vector3(0.9, 0.22, 0.05), Vector3(0, 0.11, sz * 0.3), _mat(WOOD))
+	for sx in [-1, 1]:
+		box(tr, Vector3(0.05, 0.22, 0.6), Vector3(sx * 0.45, 0.11, 0), _mat(WOOD))
+	P.knead = box(tr, Vector3(0.84, 0.06, 0.55), Vector3(0, 0.14, 0), clay)
+	for k in 6:
+		ball(tr, 0.05, Vector3(-0.3 + k * 0.12, 0.18, (k % 2) * 0.12 - 0.06), green, Vector3(1.3, 0.4, 1.0))   # Fußabdrücke/Klumpen
+	# Streichtisch mit Holzform (Model) und Abstreichholz
+	var tb := pivot(r, Vector3(-0.45, 0, 1.05))
+	tb.set_meta("snap", true)
+	box(tb, Vector3(0.8, 0.06, 0.45), Vector3(0, 0.72, 0), _mat(WOOD))
+	for x in [-0.34, 0.34]:
+		for z in [-0.17, 0.17]:
+			box(tb, Vector3(0.06, 0.7, 0.06), Vector3(x, 0.35, z), _mat(DARK))
+	P.mould = pivot(tb, Vector3(0.05, 0.76, 0))
+	for sz in [-1, 1]:
+		box(P.mould, Vector3(0.36, 0.05, 0.02), Vector3(0, 0, sz * 0.09), _mat(Color(0.5, 0.35, 0.2)))
+	for sx in [-1, 0, 1]:
+		box(P.mould, Vector3(0.02, 0.05, 0.2), Vector3(sx * 0.17, 0, 0), _mat(Color(0.5, 0.35, 0.2)))
+	P.mould_clay = box(P.mould, Vector3(0.32, 0.04, 0.16), Vector3(0, 0.0, 0), clay)
+	P.strike = box(tb, Vector3(0.04, 0.02, 0.3), Vector3(-0.28, 0.77, 0), _mat(Color(0.6, 0.45, 0.28)))   # Abstreichholz
+	P.lump = ball(tb, 0.08, Vector3(0.28, 0.8, 0.05), clay, Vector3(1.3, 0.8, 1))
+	# Trockengestell mit Pultdach rechts vor dem Haus
+	var dr := pivot(r, Vector3(2.4, 0, 1.75), Vector3(0, PI / 2, 0))
+	dr.set_meta("snap", true)
+	for x in [-0.45, 0.45]:
+		for z in [-0.22, 0.22]:
+			box(dr, Vector3(0.06, 1.05 + (0.1 if z < 0 else 0.0), 0.06), Vector3(x, 0.52, z), _mat(DARK))
+	box(dr, Vector3(1.1, 0.04, 0.6), Vector3(0, 1.1, 0), _mat(Color(0.75, 0.62, 0.38)), Vector3(0.15, 0, 0))   # Strohdach
+	P.racks = []
+	for lv in 3:
+		box(dr, Vector3(0.92, 0.025, 0.4), Vector3(0, 0.22 + lv * 0.3, 0), _mat(WOOD))
+		var row := []
+		for k in 5:
+			row.append(box(dr, Vector3(0.14, 0.04, 0.24), Vector3(-0.34 + k * 0.17, 0.255 + lv * 0.3, 0), green))
+		P.racks.append(row)
+	# gemauerter Ziegelofen mit Feuerloch und Schornstein, rechts hinten
+	var kn := pivot(r, Vector3(2.6, 0, -0.75))
+	kn.set_meta("snap", true)
+	for lv in 6:   # Mauerwerk in Schichten, versetzt
+		for sx in [-1, 1]:
+			box(kn, Vector3(0.04, 0.12, 0.8), Vector3(sx * 0.4, 0.06 + lv * 0.125, 0), brick if lv % 2 else brick2)
+		for sz in [-1, 1]:
+			box(kn, Vector3(0.84, 0.12, 0.04), Vector3(0, 0.06 + lv * 0.125, sz * 0.4), brick2 if lv % 2 else brick)
+	box(kn, Vector3(0.8, 0.7, 0.8), Vector3(0, 0.37, 0), brick2)
+	cyl(kn, 0.08, 0.4, 0.3, Vector3(0, 0.88, 0), brick, Vector3.ZERO, 4).rotation.y = PI / 4   # Kuppel
+	box(kn, Vector3(0.2, 0.5, 0.2), Vector3(0.1, 1.15, -0.1), brick2)   # Schornstein
+	box(kn, Vector3(0.3, 0.26, 0.02), Vector3(0, 0.22, 0.42), _mat(Color(0.1, 0.07, 0.05)))   # Feuerloch
+	P.glow = box(kn, Vector3(0.24, 0.18, 0.02), Vector3(0, 0.2, 0.425), _mat(Color(1, 0.45, 0.1), 0.4))
+	P.smoke = fx(kn, "smoke", Vector3(0.1, 1.42, -0.1))
+	box(kn, Vector3(0.2, 0.15, 0.15), Vector3(0.55, 0.08, 0.25), _mat(DARK))   # Holzscheite
+	# fertige Dachziegel (Biberschwanz) auf der Ofenbank
+	P.tiles = []
+	for k in 6:
+		var tl := pivot(kn, Vector3(-0.2 + (k % 3) * 0.2, 0.75 + 0.0, 0.47 + (k / 3) * 0.0))
+		box(tl, Vector3(0.16, 0.02, 0.26), Vector3(0, 0, 0), tile, Vector3(0.3, 0, 0))
+		P.tiles.append(tl)
+	box(kn, Vector3(0.7, 0.04, 0.12), Vector3(0, 0.72, 0.48), _mat(WOOD))
 
 func _a_toepfer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	var spin := 0.0
-	var heat := 0.15
+	var heat := float(P.get("heat", 0.15))
+	var dried := int(P.get("dried", 0))
 	P.smoke.emitting = false
-	P.pot.visible = false
+	P.mould_clay.visible = false
+	P.lump.visible = true
 	match s:
 		"wedge":
-			P.lump.visible = true
-			var k := absf(sin(t * 4.0))
-			P.lump.scale = Vector3(1.0 + k * 0.3, 1.0 - k * 0.3, 1.0)
-		"throw":
-			P.lump.visible = false
-			P.pot.visible = true
-			spin = 9.0
-			var g := ss(f)
-			P.pot_b.scale = Vector3(1.4 - g * 0.4, 0.6 + g * 0.4, 1.4 - g * 0.4)
-			P.pot_t.scale = Vector3(1.0, maxf(0.05, g), 1.0)
-			P.pot_t.position.y = 0.06 + g * 0.1
-			(P.pot_b.material_override as StandardMaterial3D).albedo_color = CLAY
+			P.knead.position.y = 0.14 + absf(sin(t * 6.0)) * 0.02
+			heat = maxf(0.15, heat - dt * 0.2)
+		"mould":
+			P.mould_clay.visible = f > 0.2
+			P.mould_clay.scale = Vector3(1, maxf(0.1, ss(seg(f, 0.2, 0.6))), 1)
+			P.strike.position.x = -0.28 + ss(seg(f, 0.6, 0.95)) * 0.56
+			P.lump.scale = Vector3(1.3, 0.8, 1) * (1.0 - ss(f) * 0.6)
+		"dry":
+			dried = 15 if f > 0.5 else dried
 		"fire":
-			P.pot.visible = f < 0.2
-			heat = 0.4 + 0.6 * ss(seg(f, 0.1, 0.5)) + 0.1 * sin(t * 6.0)
 			P.smoke.emitting = true
-			if f > 0.9 and not P.get("fired", false):
-				P.fired = true
-				P.n_jars = mini(3, int(P.n_jars) + 1)
-		"fetch":
-			P.fired = false
-			P.lump.visible = f > 0.5
-			if int(P.n_jars) >= 3:
-				P.n_jars = 1
-	P.wheel.rotation.y += dt * spin
-	for i in 3:
-		P.jars[i].visible = i < int(P.n_jars)
-	glow(P.glow, heat, Color(1, 0.45, 0.1), Color(0.1, 0.08, 0.07))
+			heat = lerpf(0.3, 1.0, ss(seg(f, 0.0, 0.4)))
+			dried = int(15 * (1.0 - ss(seg(f, 0.0, 0.3))))
+		"take":
+			heat = lerpf(1.0, 0.3, ss(f))
+	P.heat = heat
+	P.dried = dried
+	glow(P.glow, heat, Color(1.0, 0.45, 0.1), Color(0.15, 0.1, 0.08))
+	var n := 0
+	for row in P.racks:
+		for bk in row:
+			bk.visible = n < dried
+			n += 1
+	for i in P.tiles.size():
+		P.tiles[i].visible = (s == "take" and i < int(6 * (1.0 - ss(f)))) or (s == "fire" and f > 0.85 and i < 6)
 
 # =====================================================================
 # WEBEREI: Spinnrad, Webstuhl mit Schiffchen und Lade, Tuchrolle
@@ -1709,6 +1763,37 @@ func _b_imker(r: Node3D, P: Dictionary) -> void:
 		P.hives.append({"lid": lid})
 	P.lid = P.hives[1].lid
 	P.bees = fx(r, "bees", Vector3(1.0, 0.6, 2.4))
+	P.bees.visible = false
+	# kleine Bienen: gestreifter Hinterleib, Brust, Kopf, durchsichtige Flügel – fliegen Schleifen über den Beuten
+	var yel := _mat(Color(0.95, 0.72, 0.12))
+	var blk := _mat(Color(0.1, 0.08, 0.06))
+	var fur := _mat(Color(0.55, 0.4, 0.2))
+	var wing := StandardMaterial3D.new()
+	wing.albedo_color = Color(0.9, 0.95, 1.0, 0.45)
+	wing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wing.cull_mode = BaseMaterial3D.CULL_DISABLED
+	P.beelist = []
+	for i in 16:
+		var bee := pivot(r, Vector3(0.15 + (i % 3) * 0.85, 1.2, 2.8))
+		bee.scale = Vector3.ONE * 1.4
+		ball(bee, 0.016, Vector3(0, 0, -0.018), yel, Vector3(0.9, 0.9, 1.3))
+		ball(bee, 0.0165, Vector3(0, 0, -0.022), blk, Vector3(0.95, 0.95, 0.35))
+		ball(bee, 0.0165, Vector3(0, 0, -0.034), blk, Vector3(0.9, 0.9, 0.3))
+		ball(bee, 0.008, Vector3(0, 0, -0.046), blk)   # Stachelende
+		ball(bee, 0.012, Vector3(0, 0.002, 0.004), fur)   # Brust
+		ball(bee, 0.009, Vector3(0, 0, 0.02), blk)   # Kopf
+		var ws: Array = []
+		for sx in [-1, 1]:
+			var w := pivot(bee, Vector3(sx * 0.008, 0.01, 0.002))
+			var wm := MeshInstance3D.new()
+			var sm := SphereMesh.new(); sm.radius = 0.014; sm.height = 0.028; sm.radial_segments = 6; sm.rings = 3
+			wm.mesh = sm
+			wm.material_override = wing
+			wm.position = Vector3(sx * 0.014, 0, -0.004)
+			wm.scale = Vector3(1.0, 0.1, 0.55)
+			w.add_child(wm)
+			ws.append(w)
+		P.beelist.append({"n": bee, "w": ws, "h": i % 3, "ph": i * 1.7, "r": 0.25 + (i % 4) * 0.08, "sp": 1.3 + (i % 5) * 0.25})
 	P.frame = pivot(r, Vector3(1.0, 0.7, 2.8))
 	box(P.frame, Vector3(0.38, 0.22, 0.02), Vector3(0, 0, 0), _mat(Color(0.95, 0.72, 0.2), 0.3, 0.1, 0.3))
 	box(P.frame, Vector3(0.44, 0.03, 0.03), Vector3(0, 0.12, 0), _mat(WOOD))
@@ -1730,8 +1815,20 @@ func _b_imker(r: Node3D, P: Dictionary) -> void:
 	P.honey = cyl(P.jar, 0.075, 0.075, 0.14, Vector3(0, 0.07, 0), _mat(Color(0.95, 0.65, 0.1), 0.2, 0.0, 0.2))
 
 func _a_imker(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	P.bees.emitting = true
-	P.bees.amount = 22
+	P.bees.emitting = false
+	var busy := 1.6 if s in ["open", "smoke"] else 1.0
+	for e in P.get("beelist", []):
+		var hx: float = 0.15 + int(e.h) * 0.85
+		var a: float = t * float(e.sp) * busy + float(e.ph)
+		var pos := Vector3(hx + cos(a) * float(e.r), 0.75 + 0.25 * sin(a * 1.7 + float(e.ph)) + 0.1 * float(e.h), 2.8 + sin(a) * float(e.r) * 0.8)
+		var nd: Node3D = e.n
+		var d := pos - nd.position
+		nd.position = pos
+		if d.length() > 0.0001:
+			nd.rotation.y = atan2(d.x, d.z)
+		var fl := sin(t * 60.0 + float(e.ph)) * 0.9
+		e.w[0].rotation.z = fl
+		e.w[1].rotation.z = -fl
 	var lid := 0.0
 	var frame := 0.0
 	var spin := 0.0
@@ -1741,11 +1838,9 @@ func _a_imker(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: f
 	match s:
 		"smoke":
 			P.smoker.rotation.x = sin(t * 8.0) * 0.25
-			P.bees.amount = 30
 		"open":
 			lid = ss(seg(f, 0.0, 0.25)) * (1.0 - ss(seg(f, 0.85, 1.0)))
 			frame = ss(seg(f, 0.25, 0.6)) * (1.0 - ss(seg(f, 0.7, 0.85)))
-			P.bees.amount = 40
 			jar = 0.0
 		"extract":
 			spin = 8.0
@@ -1858,67 +1953,139 @@ func _a_winzer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: 
 # =====================================================================
 # HOPFENBAUER: Ranken klettern an den Stangen hoch, Dolden werden geerntet
 # =====================================================================
-const HOP_POLES := [Vector3(-2.35, 0, -1.0), Vector3(-2.4, 0, 0.2), Vector3(2.4, 0, 1.3), Vector3(2.6, 0, -0.45)]
+# Hopfengarten wie in der Hallertau, nur klein: 2 Gerüste aus je 2 Masten mit Querseil oben;
+# von jeder Pflanze führt ein Steigdraht schräg hinauf zum Seil, die Rebe windet sich daran hoch
+const HOP_TRELLIS := [[Vector3(-2.40, 0, -1.30), Vector3(-2.40, 0, 0.90)], [Vector3(-3.40, 0, -1.00), Vector3(-3.40, 0, 1.20)], [Vector3(2.60, 0, -0.70), Vector3(2.60, 0, 1.50)], [Vector3(3.60, 0, -0.90), Vector3(3.60, 0, 1.30)]]
+const HOP_PLANTS := [[0, Vector3(-2.10, 0, -0.57)], [0, Vector3(-2.10, 0, 0.17)], [1, Vector3(-3.10, 0, -0.27)], [1, Vector3(-3.10, 0, 0.47)], [2, Vector3(2.90, 0, 0.03)], [2, Vector3(2.90, 0, 0.77)], [3, Vector3(3.90, 0, -0.17)], [3, Vector3(3.90, 0, 0.57)]]
+const HOP_H := 2.5
+static func hop_cone(par: Node3D, pos: Vector3, m: Material, m2: Material, sc := 1.0) -> Node3D:
+	# Hopfendolde: zapfenförmig aus überlappenden, hellgrünen Deckblättern
+	var c := Node3D.new()
+	c.position = pos
+	c.scale = Vector3.ONE * sc
+	par.add_child(c)
+	for k in 5:
+		var y := -k * 0.022
+		var r := 0.03 - k * 0.004
+		for j in 4:
+			var a := j * TAU / 4.0 + k * 0.8
+			var mi := MeshInstance3D.new()
+			var sm := SphereMesh.new(); sm.radius = r; sm.height = r * 2.0; sm.radial_segments = 6; sm.rings = 3
+			mi.mesh = sm
+			mi.material_override = m if (j + k) % 2 else m2
+			mi.position = Vector3(cos(a) * r * 0.45, y, sin(a) * r * 0.45)
+			mi.scale = Vector3(1.0, 0.75, 0.55)
+			mi.rotation = Vector3(0.5, -a, 0)
+			c.add_child(mi)
+	return c
+
 func _b_hopfenbauer(r: Node3D, P: Dictionary) -> void:
-	# 4 einzelne Hopfenstangen locker ums Haus, jede mit Erdhügel; leicht schief und unterschiedlich hoch
+	var pole_m := _mat(Color(0.42, 0.3, 0.18))
+	var rope_m := _mat(Color(0.62, 0.55, 0.4))
+	var wire_m := _mat(Color(0.7, 0.68, 0.6))
+	var leaf_m := _mat(Color(0.2, 0.42, 0.14))
+	var leaf2_m := _mat(Color(0.27, 0.5, 0.18))
+	var stem_m := _mat(Color(0.3, 0.42, 0.18))
+	var cone_m := _mat(Color(0.62, 0.78, 0.36))
+	var cone2_m := _mat(Color(0.52, 0.7, 0.3))
+	var trellis: Array = []
+	for t in HOP_TRELLIS.size():
+		var a: Vector3 = HOP_TRELLIS[t][0]
+		var b: Vector3 = HOP_TRELLIS[t][1]
+		var tr := pivot(r, (a + b) * 0.5)
+		tr.set_meta("snap", true)
+		var half := (b - a) * 0.5
+		for e in [-1, 1]:
+			var pp: Vector3 = half * float(e)
+			cyl(tr, 0.035, 0.05, HOP_H + 0.15, pp + Vector3(0, (HOP_H + 0.15) * 0.5, 0), pole_m, Vector3(-e * 0.04, 0, 0), 7)   # Mast, leicht nach außen
+			# Abspannseil schräg zum Boden mit Pflock
+			var anc: Vector3 = pp * 1.45
+			var mid: Vector3 = (pp + Vector3(0, HOP_H, 0) + anc) * 0.5
+			var v: Vector3 = pp + Vector3(0, HOP_H, 0) - anc
+			cyl(tr, 0.006, 0.006, v.length(), mid, rope_m, Vector3(atan2(v.z, v.y), 0, -atan2(v.x, v.y)), 4)
+			cyl(tr, 0.02, 0.025, 0.12, anc + Vector3(0, 0.03, 0), pole_m, Vector3.ZERO, 5)
+		cyl(tr, 0.008, 0.008, (b - a).length(), Vector3(0, HOP_H - 0.05, 0), rope_m, Vector3(PI / 2, 0, 0), 4)   # Querseil
+		trellis.append(tr)
 	P.bines = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 41
-	for i in 4:
-		var c: Vector3 = HOP_POLES[i]
-		var hgt := rng.randf_range(2.0, 2.45)
-		var tilt := Vector3(rng.randf_range(-0.06, 0.06), 0, rng.randf_range(-0.06, 0.06))
-		var pole := pivot(r, c, tilt)
-		pole.set_meta("snap", true)
-		ball(pole, 0.28, Vector3.ZERO, _mat(Color(0.4, 0.29, 0.18)), Vector3(1.1, 0.35, 0.9))
-		cyl(pole, 0.03, 0.04, hgt, Vector3(0, hgt * 0.5, 0), _mat(DARK), Vector3.ZERO, 6)
-		var bn := pivot(pole, Vector3.ZERO)
-		for k in 9:
-			var y := 0.15 + k * hgt / 9.5
-			ball(bn, 0.085, Vector3(cos(k * 2.3) * 0.08, y, sin(k * 2.3) * 0.08), _mat(Color(0.3, 0.55, 0.2)), Vector3(1, 0.6, 0.8))
-			if k % 2 == 1:
-				ball(bn, 0.045, Vector3(cos(k * 2.3 + 1.5) * 0.1, y - 0.06, sin(k * 2.3 + 1.5) * 0.1), _mat(Color(0.7, 0.85, 0.35)), Vector3(0.8, 1.2, 0.8))
-		P.bines.append(bn)
+	for i in HOP_PLANTS.size():
+		var t: int = HOP_PLANTS[i][0]
+		var tr: Node3D = trellis[t]
+		var base: Vector3 = HOP_PLANTS[i][1] - tr.position
+		base.y = 0.0
+		var top := Vector3(float(HOP_TRELLIS[t][0].x) - tr.position.x, HOP_H - 0.05, base.z)
+		var v: Vector3 = top - base
+		cyl(tr, 0.004, 0.004, v.length(), (base + top) * 0.5, wire_m, Vector3(atan2(v.z, v.y), 0, -atan2(v.x, v.y)), 3)   # Steigdraht
+		ball(tr, 0.12, base, _mat(Color(0.38, 0.27, 0.17)), Vector3(1.2, 0.35, 1.0))   # Erdhügel (Bifang)
+		# Rebe: Abschnitte entlang des Drahts, im Uhrzeigersinn gewunden, mit Blättern und Dolden
+		var parts: Array = []
+		var n := 18
+		for k in n:
+			var u := (k + 0.5) / n
+			var a := -u * TAU * 4.0
+			var off := Vector3(cos(a), 0, sin(a)) * 0.025
+			var q := base + v * u + off
+			var seg := pivot(tr, q)
+			cyl(seg, 0.011, 0.011, v.length() / n * 1.15, Vector3.ZERO, stem_m, Vector3(atan2(v.z, v.y) + sin(a) * 0.3, 0, -atan2(v.x, v.y) + cos(a) * 0.3), 4)
+			for side in [0.0, PI]:   # gegenständige, dreilappige Blätter
+				var la: float = a + 1.5 + side
+				var lp := Vector3(cos(la), 0, sin(la)) * 0.1
+				for lj in 3:
+					ball(seg, 0.06, lp + Vector3(0, 0.01 * lj, 0) + Vector3(cos(la + lj - 1.0), 0.0, sin(la + lj - 1.0)) * 0.04, leaf_m if lj != 1 else leaf2_m, Vector3(1.0, 0.25, 0.75)).rotation = Vector3(0.4, -la, 0.25)
+			if k > 3:
+				for cj in (2 if k % 2 else 1):   # Dolden hängen in Büscheln an Seitentrieben
+					hop_cone(seg, Vector3(cos(a - 1.2 + cj * 2.0), -0.03 - cj * 0.03, sin(a - 1.2 + cj * 2.0)) * 0.09, cone_m, cone2_m, 1.25)
+			parts.append(seg)
+		P.bines.append(parts)
 
 func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	# 4 Stangen nacheinander bepflanzen → Ranken klettern hoch und tragen Dolden → Stange für Stange ernten
-	# → Dolden bündeln; das Bündel trägt der Bauer vor die Tür (erst dort zählt die Ware)
-	var st: Array = P.get("st", [0, 0, 0, 0])   # 0 leer · 1 gepflanzt · 2 gewachsen · 3 geerntet
+	# pflanzen und anleiten (Pflanze für Pflanze) → Reben winden sich die Drähte hinauf, Dolden reifen
+	# → Rebe für Rebe herunterreißen (bleibt ein Stück über dem Boden) → Dolden bündeln, zum Abholplatz
+	var np: int = HOP_PLANTS.size()
+	var st: Array = P.get("st", [])   # 0 leer · 1 gepflanzt · 2 gewachsen · 3 geerntet
+	if st.size() != np:
+		st = []
+		st.resize(np)
+		st.fill(0)
 	var grow := float(P.get("grow", 0.0))
 	var cutting := -1
 	if s.begins_with("sow"):
 		var k := int(s.substr(3))
-		for i in 4:
+		for i in np:
 			st[i] = 1 if i < k or (i == k and f > 0.4) else (0 if i > k else st[i])
 		grow = 0.08
 	elif s == "tend":
-		for i in 4:
+		for i in np:
 			st[i] = 2
 		grow = lerpf(0.08, 1.0, ss(f))
 	elif s.begins_with("pull"):
 		var k := int(s.substr(4))
 		grow = 1.0
-		for i in 4:
+		for i in np:
 			st[i] = 3 if i < k else 2
 		cutting = k
 	elif s == "bundle":
-		for i in 4:
+		for i in np:
 			st[i] = 3
 	P.st = st
 	P.grow = grow
-	for i in 4:
-		var bn: Node3D = P.bines[i]
-		bn.visible = st[i] == 1 or st[i] == 2
-		var gy := 0.08 if st[i] == 1 else grow
+	for i in np:
+		var parts: Array = P.bines[i]
+		var n := parts.size()
+		var show := 0
+		match int(st[i]):
+			1: show = 2
+			2: show = int(ceil(grow * n))
+			3: show = 3   # Stummel über dem Boden
 		if i == cutting:
-			gy = lerpf(1.0, 0.06, ss(f))   # Ranke wird von oben nach unten abgenommen
-		bn.scale = Vector3(1, maxf(0.05, gy), 1)
-		bn.rotation.y = sin(t * 0.8 + i) * 0.05
+			show = int(lerpf(n, 3, ss(f)))
+		for k in n:
+			parts[k].visible = k < show
+			parts[k].rotation.y = sin(t * 0.8 + i + k * 0.2) * 0.03
 
 # =====================================================================
 # FLACHSBAUER: Beet einsäen, Flachs wächst und blüht blau, raufen, bündeln
 # =====================================================================
-const FLAX_BEDS := [Vector3(-2.5, 0.35, 0.45), Vector3(2.0, -0.3, 2.75), Vector3(2.5, 0.25, 0.95), Vector3(2.5, -0.2, -0.8)]   # x, Drehung, z – locker ums Haus verteilt
+const FLAX_BEDS := [Vector3(-2.90, 0.30, 0.30), Vector3(2.30, -0.20, 3.05), Vector3(3.05, 0.20, 0.85), Vector3(3.05, -0.15, -1.25)]   # x, Drehung, z – locker ums Haus verteilt
 func _b_flachsbauer(r: Node3D, P: Dictionary) -> void:
 	# 4 kleine Flachsbeete: werden nacheinander eingesät, wachsen grün, blühen blau, reifen goldgelb
 	# mit Samenkapseln und werden Beet für Beet gerauft. Das Bündel trägt der Bauer vor die Tür.
@@ -1934,18 +2101,27 @@ func _b_flachsbauer(r: Node3D, P: Dictionary) -> void:
 		var c := Vector3(fb.x, 0, fb.z)
 		var bp := pivot(r, c, Vector3(0, fb.y, 0))   # Beet leicht schräg, unregelmäßig
 		bp.set_meta("snap", true)
-		var sw := rng.randf_range(0.62, 0.8)
-		var sd := rng.randf_range(0.5, 0.62)
-		box(bp, Vector3(sw, 0.14, sd), Vector3(0, 0.02, 0), _mat(Color(0.42, 0.3, 0.2)))
-		box(bp, Vector3(sw * 0.7, 0.13, sd * 0.4), Vector3(rng.randf_range(-0.1, 0.1), 0.02, sd * 0.45), _mat(Color(0.4, 0.29, 0.19)), Vector3(0, rng.randf_range(-0.4, 0.4), 0))
+		var sw := rng.randf_range(1.3, 1.55)
+		var sd := rng.randf_range(1.0, 1.2)
+		# kleiner Acker: Erdkörper etwas über dem Rasen, Ackerfurchen (Dämme) quer, Erdklumpen am Rand
+		box(bp, Vector3(sw, 0.24, sd), Vector3(0, -0.02, 0), _mat(Color(0.3, 0.21, 0.13), 0.0, 0.0, 1.0))
+		var nr := 5
+		for k in nr:
+			var z := -sd * 0.4 + k * sd * 0.8 / (nr - 1)
+			cyl(bp, 0.07, 0.07, sw * 0.9, Vector3(0, 0.1, z), _mat(Color(0.35, 0.25, 0.15), 0.0, 0.0, 1.0), Vector3(0, 0, PI / 2), 8).scale = Vector3(0.5, 1, 1.4)
+		for k in 12:
+			var e := Vector3(rng.randf_range(-sw, sw) * 0.5, 0.11, (1 if k % 2 else -1) * sd * 0.5)
+			if k % 3 == 0:
+				e = Vector3((1 if k % 2 else -1) * sw * 0.5, 0.11, rng.randf_range(-sd, sd) * 0.5)
+			ball(bp, rng.randf_range(0.03, 0.05), e, _mat(Color(0.27, 0.19, 0.12), 0.0, 0.0, 1.0), Vector3(1.2, 0.6, 1.0))
 		var bed := {"stalks": [], "flowers": [], "caps": [], "seeds": []}
-		for i in 16:
-			# locker gestreut statt in Reihen
-			var lp := Vector3(rng.randf_range(-sw * 0.42, sw * 0.42), 0.09, rng.randf_range(-sd * 0.4, sd * 0.6))
+		for i in 38:
+			# auf den Dämmen, aber nicht schnurgerade
+			var lp := Vector3(rng.randf_range(-sw * 0.44, sw * 0.44), 0.14, -sd * 0.4 + (i % 5) * sd * 0.2 + rng.randf_range(-0.05, 0.05))
 			var sp := pivot(bp, lp, Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12)))
 			var h := rng.randf_range(0.5, 0.78)
-			cyl(sp, 0.005, 0.008, h, Vector3(0, h * 0.5, 0), P.stem_m, Vector3.ZERO, 5)
-			cyl(sp, 0.003, 0.004, 0.16, Vector3(0.03, h * 0.78, 0), P.stem_m, Vector3(0, 0, -0.5), 4)
+			cyl(sp, 0.008, 0.011, h, Vector3(0, h * 0.5, 0), P.stem_m, Vector3.ZERO, 5)
+			cyl(sp, 0.005, 0.006, 0.16, Vector3(0.03, h * 0.78, 0), P.stem_m, Vector3(0, 0, -0.5), 4)
 			bed.flowers.append(ball(sp, 0.045, Vector3(0, h + 0.01, 0), P.flower_m, Vector3(1, 0.3, 1)))
 			bed.caps.append([ball(sp, 0.022, Vector3(0.05, h * 0.78 + 0.07, 0), P.caps_m), ball(sp, 0.02, Vector3(0, h + 0.015, 0), P.caps_m)])
 			bed.stalks.append(sp)
@@ -2006,39 +2182,97 @@ func _a_flachsbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 # LEHMGRUBE: graben, Lehm treten, Ziegelrohlinge streichen
 # =====================================================================
 func _b_lehmgrube(r: Node3D, P: Dictionary) -> void:
-	P.pit = cyl(r, 0.6, 0.45, 0.02, Vector3(1.3, 0.015, 3.0), _mat(Color(0.35, 0.22, 0.15)), Vector3.ZERO, 16)
-	P.heap = pivot(r, Vector3(2.7, 0.0, 2.2))
-	for i in 6:
-		ball(P.heap, 0.18, Vector3(randf_range(-0.2, 0.2), 0.08, randf_range(-0.15, 0.15)), _mat(CLAY), Vector3(1, 0.55, 1))
-	# Lehmtrog und Ziegelform
-	box(r, Vector3(0.7, 0.2, 0.45), Vector3(2.9, 0.1, 1.0), _mat(WOOD))
-	P.mud = box(r, Vector3(0.62, 0.02, 0.38), Vector3(2.9, 0.16, 1.0), _mat(CLAY.darkened(0.1)))
-	P.bricks = []
-	for i in 6:
-		var bk := box(r, Vector3(0.18, 0.07, 0.1), Vector3(2.55 + (i % 3) * 0.22, 0.035, 0.45 + (i / 3) * 0.14), _mat(CLAY.lightened(0.1)))
-		P.bricks.append(bk)
-	P.n_bricks = 2
+	# Lehmgrube: ausgehobene Grube mit Abbruchkanten, nassem Grund und Pfütze, Leiterbrett hinein;
+	# daneben der Aushubhaufen mit Steinen und Spaten, eine Schubkarre aus Holz und ein Knettrog unter dem Dach
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+	var clay := _mat(Color(0.66, 0.4, 0.25), 0.0, 0.0, 0.95)
+	var clay_d := _mat(Color(0.5, 0.29, 0.18), 0.0, 0.0, 0.95)
+	var wet := _mat(Color(0.36, 0.22, 0.14), 0.0, 0.0, 0.35)
+	var earth := _mat(Color(0.42, 0.3, 0.19), 0.0, 0.0, 1.0)
+	var stone := _mat(STONE)
+	var pit := pivot(r, Vector3(1.45, 0, 1.6))
+	pit.set_meta("snap", true)
+	cyl(pit, 0.68, 0.7, 0.02, Vector3(0, 0.005, 0), wet, Vector3.ZERO, 20)   # Grubenboden (dunkel, nass)
+	ball(pit, 0.22, Vector3(-0.15, 0.012, 0.1), _mat(Color(0.42, 0.36, 0.28), 0.0, 0.0, 0.05), Vector3(1.4, 0.02, 1.0))   # Pfütze
+	for k in 22:   # Abbruchkante rundum: unregelmäßige Erdbrocken, innen helle Lehmschichten
+		var a := k * TAU / 22.0 + rng.randf_range(-0.08, 0.08)
+		var rr := rng.randf_range(0.68, 0.8)
+		ball(pit, rng.randf_range(0.16, 0.24), Vector3(cos(a) * rr, 0.06, sin(a) * rr), earth if k % 3 else clay_d, Vector3(1.2, rng.randf_range(0.5, 0.8), 0.9)).rotation.y = -a
+		box(pit, Vector3(0.22, 0.05, 0.03), Vector3(cos(a) * 0.62, 0.04 + (k % 2) * 0.05, sin(a) * 0.62), clay, Vector3(0, -a + PI / 2, 0))
+	P.dug = []
+	for k in 5:   # frisch abgestochene Lehmstücke im Grund
+		P.dug.append(box(pit, Vector3(0.14, 0.08, 0.1), Vector3(rng.randf_range(-0.35, 0.35), 0.04, rng.randf_range(-0.35, 0.3)), clay, Vector3(0, rng.randf() * PI, 0.1)))
+	box(pit, Vector3(0.26, 0.03, 0.75), Vector3(0.45, 0.12, -0.35), _mat(WOOD), Vector3(-0.3, -0.6, 0))   # Laufbrett in die Grube
+	# Aushubhaufen
+	P.heap = pivot(r, Vector3(-0.95, 0, 1.55))
+	P.heap.set_meta("snap", true)
+	for k in 26:
+		var a := rng.randf() * TAU
+		var rr := sqrt(rng.randf()) * 0.5
+		var h := (0.5 - rr) * 0.75
+		ball(P.heap, rng.randf_range(0.13, 0.2), Vector3(cos(a) * rr, h, sin(a) * rr), earth if k % 4 else clay_d, Vector3(1.2, 0.7, 1.0))
+	for k in 6:
+		var a := rng.randf() * TAU
+		ball(P.heap, rng.randf_range(0.04, 0.07), Vector3(cos(a) * 0.45, 0.06, sin(a) * 0.45), stone, Vector3(1.2, 0.8, 1))
+	var spade := pivot(P.heap, Vector3(0.1, 0.3, 0.0), Vector3(0.2, 0, -0.3))
+	cyl(spade, 0.018, 0.02, 0.8, Vector3(0, 0.35, 0), _mat(WOOD), Vector3.ZERO, 6)
+	box(spade, Vector3(0.16, 0.2, 0.015), Vector3(0, -0.12, 0), _mat(IRON, 0.0, 0.6, 0.4))
+	box(spade, Vector3(0.14, 0.03, 0.03), Vector3(0, 0.76, 0), _mat(WOOD))
+	# Schubkarre: Kasten aus Brettern mit Eisenbeschlägen, Speichenrad, Holmen und Stützbeinen
+	var wb := pivot(r, Vector3(2.55, 0, 0.55), Vector3(0, -0.4, 0))
+	wb.set_meta("snap", true)
+	var bw := _mat(Color(0.55, 0.38, 0.22))
+	var bw2 := _mat(Color(0.46, 0.31, 0.18))
+	box(wb, Vector3(0.5, 0.03, 0.44), Vector3(0, 0.32, 0), bw2)   # Boden
+	for sx in [-1, 1]:
+		box(wb, Vector3(0.6, 0.2, 0.03), Vector3(0.0, 0.42, sx * 0.24), bw, Vector3(sx * 0.25, 0, 0))   # Seitenwände, ausgestellt
+		box(wb, Vector3(0.6, 0.02, 0.035), Vector3(0.0, 0.52, sx * 0.265), _mat(IRON, 0.0, 0.6, 0.4), Vector3(sx * 0.25, 0, 0))   # Beschlag
+		cyl(wb, 0.02, 0.025, 1.15, Vector3(-0.2, 0.32, sx * 0.17), bw2, Vector3(0, 0, PI / 2 - 0.12), 6)   # Holm
+		box(wb, Vector3(0.04, 0.3, 0.04), Vector3(-0.2, 0.15, sx * 0.17), bw2)   # Stützbein
+	box(wb, Vector3(0.03, 0.22, 0.48), Vector3(-0.27, 0.43, 0), bw, Vector3(0, 0, -0.3))   # Rückwand
+	box(wb, Vector3(0.03, 0.18, 0.4), Vector3(0.28, 0.41, 0), bw, Vector3(0, 0, 0.4))   # Vorderwand
+	var wheel := pivot(wb, Vector3(0.42, 0.17, 0))
+	torus(wheel, 0.14, 0.17, Vector3.ZERO, _mat(DARK), Vector3(PI / 2, 0, 0))
+	torus(wheel, 0.165, 0.178, Vector3.ZERO, _mat(IRON, 0.0, 0.6, 0.4), Vector3(PI / 2, 0, 0))
+	cyl(wheel, 0.035, 0.035, 0.08, Vector3.ZERO, _mat(DARK), Vector3(PI / 2, 0, 0))
+	for k in 6:
+		box(wheel, Vector3(0.02, 0.28, 0.02), Vector3.ZERO, bw2, Vector3(0, 0, k * PI / 6))
+	P.barrow_fill = ball(wb, 0.24, Vector3(0, 0.42, 0), clay, Vector3(1.1, 0.35, 0.85))
+	# Knettrog unter dem Vordach, mit Lehmballen-Ablage
+	box(r, Vector3(0.8, 0.24, 0.5), Vector3(1.25, 0.12, -0.6), _mat(WOOD))
+	box(r, Vector3(0.7, 0.03, 0.4), Vector3(1.25, 0.2, -0.6), _mat(DARK))
+	P.mud = box(r, Vector3(0.66, 0.04, 0.36), Vector3(1.25, 0.24, -0.6), clay_d)
+	P.block = box(r, Vector3(0.2, 0.14, 0.16), Vector3(1.05, 0.3, -0.6), clay)
+	P.water = cyl(r, 0.12, 0.1, 0.24, Vector3(1.85, 0.12, -0.6), _mat(Color(0.4, 0.28, 0.16)))   # Wassereimer
+	cyl(r, 0.11, 0.11, 0.01, Vector3(1.85, 0.235, -0.6), _mat(Color(0.3, 0.5, 0.65), 0.0, 0.0, 0.1))
 
 func _a_lehmgrube(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	var heap := float(P.get("hp", 0.5))
+	var fill := float(P.get("fill", 0.0))
+	var mud := float(P.get("mudv", 0.2))
+	P.block.visible = false
 	match s:
-		"dig":
-			heap = lerpf(0.5, 1.0, ss(f))
-			P.pit.scale = Vector3.ONE * lerpf(1.0, 1.12, ss(f))
+		"dig", "dig2":
+			fill = 0.0
+			for i in P.dug.size():
+				P.dug[i].visible = i < int((f + (1.0 if s == "dig2" else 0.0)) * 2.5) + 1
+		"load":
+			fill = ss(f)
+			for d in P.dug:
+				d.visible = false
 		"knead":
-			P.mud.position.y = 0.16 + absf(sin(t * 4.0)) * 0.02
-			heap = 1.0 - ss(f) * 0.4
-		"brick":
-			if f > 0.6 and not P.get("made", false):
-				P.made = true
-				P.n_bricks = int(P.n_bricks) % 6 + 1
-		"fetch", "out":
-			P.made = false
-			P.pit.scale = Vector3.ONE
-	P.hp = heap
-	P.heap.scale = Vector3.ONE * heap
-	for i in 6:
-		P.bricks[i].visible = i < int(P.n_bricks)
+			fill = 1.0 - ss(seg(f, 0.0, 0.25))
+			mud = lerpf(0.3, 1.0, ss(f))
+			P.mud.position.y = 0.24 + absf(sin(t * 5.0)) * 0.015
+		"form":
+			fill = 0.0
+			mud = 1.0 - ss(f) * 0.7
+			P.block.visible = f < 0.75
+	P.fill = fill
+	P.mudv = mud
+	P.barrow_fill.visible = fill > 0.03
+	P.barrow_fill.scale = Vector3(1.1, 0.35, 0.85) * maxf(0.1, fill)
+	P.mud.scale = Vector3(1, maxf(0.2, mud * 2.0), 1)
 
 # =====================================================================
 # SÄGEWERK (Kingmans Vorlage): Windrad treibt über den Riemen die Kreissäge,
