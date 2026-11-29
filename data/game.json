@@ -1068,7 +1068,10 @@
    ]
   ],
   "schaefer": [
-   [],
+   [
+    "getreide",
+    "wasser"
+   ],
    [
     "wolle"
    ]

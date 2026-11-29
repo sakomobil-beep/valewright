@@ -532,6 +532,15 @@ static func pen(t: String, r: float) -> Node3D:
 	_p(gate_n, _box(0.04, 0.07, 1.2), Vector3(0.0, 0.41, 0.52), rail_m, Vector3(0.45, 0, 0))
 	return g
 
+# Mitte der Toröffnung im Gatter (Modell-Raum des Gatters, Seite +z) – dort gehen die Arbeiter hinein und hinaus
+static func gate_local(r: float) -> Vector3:
+	var hw := r * 1.0
+	var hd := r * 0.72
+	var c1 := Vector3(hd, 0, hw)
+	var c2 := Vector3(-hd, 0, hw)
+	var gseg := maxi(2, int(c1.distance_to(c2) / 1.15))
+	return c1.lerp(c2, (float(gseg / 2) + 0.5) / gseg)
+
 # Futtertrog am Gatter: Holztrog mit Füllung (Getreide/Heu), die beim Füttern steigt und beim Fressen sinkt
 static func trough(t: String) -> Node3D:
 	var g := Node3D.new()
@@ -550,6 +559,11 @@ static func trough(t: String) -> Node3D:
 	_p(feed, _box(1.0, 0.16, 0.3), Vector3(0, 0.2, 0), _m(col, 1.0))
 	for k in 8:
 		_p(feed, _sph(0.06, 6), Vector3(-0.42 + k * 0.12, 0.28, (k % 2) * 0.06 - 0.03), _m(col.darkened(0.1), 1.0), Vector3.ZERO, Vector3(1.3, 0.5, 1))
+	if t in ["kuhstall", "schaefer"]:   # Tränke (Holzzuber mit Wasser) neben dem Futtertrog
+		_p(g, _cyl(0.26, 0.23, 0.3, 14), Vector3(-0.95, 0.15, 0.15), wood)
+		for y in [0.06, 0.24]:
+			_p(g, _cyl(0.27 - y * 0.08, 0.27 - y * 0.08, 0.03, 14), Vector3(-0.95, y, 0.15), _m(Color(0.3, 0.3, 0.32), 0.5))
+		_p(g, _cyl(0.23, 0.23, 0.01, 14), Vector3(-0.95, 0.28, 0.15), _m(Color(0.3, 0.52, 0.72), 0.1))
 	if t == "kuhstall":   # Melkschemel und Eimer neben dem Trog
 		_p(g, _cyl(0.14, 0.14, 0.04, 10), Vector3(0.9, 0.3, 0.5), wood)
 		for k in 3:

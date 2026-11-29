@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• 29.11.2026 23:33 – Alpha 0.0.0.4.61: Keine schwebenden Büsche, Steine und Blumen mehr an den Bergen – alles sitzt genau auf dem Boden, auch nach dem Einebnen von Bauplätzen. Kuhstall, Schäferei und Schweinezucht: der Arbeiter geht jetzt außen um den Stall herum und durch das Gattertor statt durchs Gebäude. Die Schäferei braucht jetzt Getreide und Wasser für die Schafe (neue Tränke am Futtertrog).
 • 29.11.2026 22:55 – Alpha 0.0.0.4.60: Die letzten 11 Waren mit neuen, detaillierten Modellen und Bildern – Eisenerz, Kohle im Korb, Golderz mit Nuggets, Sehne auf dem Wickelbrett, Schwert, bemalter Rundschild, Langbogen, Köcher mit Pfeilen, Handkarren, Kampfstock und Werkzeugkiste. Damit haben alle Waren im Spiel neue Modelle.
 • 29.11.2026 22:50 – Alpha 0.0.0.4.59: 11 weitere Waren mit neuen, detaillierten Modellen und Bildern – Bierfass mit Krug, Honigglas mit Stoffdeckel, Lehmklumpen, Räucherfisch an der Stange, Milcheimer, Käselaib mit Keil, Sahnetorte, Weinflasche mit Becher, Mauer- und Dachziegel, Leinenrolle und Kleidung mit Schuhen.
 • 29.11.2026 22:30 – Alpha 0.0.0.4.58: Hopfengarten mit Gerüsten und Steigdrähten, Flachs-Äcker doppelt so groß, Bienen über den Beuten, Tierhöfe mit Futtertrog (Füttern, Melken, Scheren), Lehmgrube und Ziegelmacher (früher Töpferei) neu, Wirtshaus mit Gästen beim Bier, Münze und Goldring als Waren, 17 Waren mit neuen, detaillierten Bildern, Arbeitsschritte im Infofenster verständlich beschrieben.

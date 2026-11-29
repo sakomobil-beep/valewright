@@ -217,6 +217,7 @@ func _ready() -> void:
 	_build_rocks()
 	_build_alpine()
 	_make_deposits()
+	_snap_decor()
 
 func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
 	var v := clampf(detail.get_noise_2d(x * 0.6, z * 0.6) + 0.5, 0.0, 1.0)
@@ -337,9 +338,29 @@ func update_flat(f: Dictionary) -> void:
 	var i1 := mini(RES, int(ceil((f.x + R + half) / step)))
 	var j0 := maxi(0, int(floor((f.z - R + half) / step)))
 	var j1 := mini(RES, int(ceil((f.z + R + half) / step)))
+	# Deko (Bäume, Büsche, Farne, Steine, Blumen …) im Bereich merken: alte Bodenhöhe an jeder Stelle
+	var moved: Array = []
+	for c in get_children():
+		if not (c is MultiMeshInstance3D):
+			continue
+		var mm: MultiMesh = (c as MultiMeshInstance3D).multimesh
+		if mm == null:
+			continue
+		for k in mm.instance_count:
+			var o: Vector3 = mm.get_instance_transform(k).origin
+			if absf(o.x - f.x) < R and absf(o.z - f.z) < R:
+				moved.append([mm, k, mesh_height(o.x, o.z)])
 	for j in range(j0, j1 + 1):
 		for i in range(i0, i1 + 1):
 			hgrid[j * W + i] = height(-half + i * step, -half + j * step)
+	# … und um die Höhenänderung mitverschieben, damit nichts schwebt oder im Boden steckt
+	for e in moved:
+		var mm: MultiMesh = e[0]
+		var t: Transform3D = mm.get_instance_transform(e[1])
+		var dy: float = mesh_height(t.origin.x, t.origin.z) - float(e[2])
+		if absf(dy) > 0.001:
+			t.origin.y += dy
+			mm.set_instance_transform(e[1], t)
 	var done := {}
 	for j in range(maxi(0, j0 - 1), mini(RES, j1 + 1) + 1, 1):
 		for i in range(maxi(0, i0 - 1), mini(RES, i1 + 1) + 1, 1):
@@ -496,7 +517,7 @@ func new_tree(x: float, z: float, key := "", yaw := -1.0, sc := -1.0):
 	if sc < 0.0:
 		sc = randf_range(0.8, 1.2)
 	var bas := Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc))
-	var xf := Transform3D(bas, Vector3(x, height(x, z) - 0.05, z))
+	var xf := Transform3D(bas, Vector3(x, mesh_height(x, z) - 0.05, z))
 	var t := {"pos": xf.origin, "mm": pl.mm, "mm2": pl.mm2, "i": int(pl.used), "t": xf, "alive": false, "new": true}
 	pl.used = int(pl.used) + 1
 	trees.append(t)
@@ -1295,6 +1316,50 @@ func reveal_deposit(d: Dictionary) -> void:
 
 
 # schnelle Höhe aus dem Bodennetz (für Gras)
+# Höhe genau so, wie der Boden gezeichnet wird (Dreiecke des Höhenrasters, Diagonale (i,j)–(i+1,j+1)).
+# height() ist die exakte Rauschhöhe – am steilen Berg liegt die gezeichnete Fläche bis ~1 m daneben.
+func mesh_height(x: float, z: float) -> float:
+	var step := SIZE / RES
+	var fx := clampf((x + SIZE * 0.5) / step, 0.0, RES - 0.001)
+	var fz := clampf((z + SIZE * 0.5) / step, 0.0, RES - 0.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var v := fz - j
+	var W := RES + 1
+	var h00: float = hgrid[j * W + i]
+	var h10: float = hgrid[j * W + i + 1]
+	var h01: float = hgrid[(j + 1) * W + i]
+	var h11: float = hgrid[(j + 1) * W + i + 1]
+	if u >= v:
+		return h00 + u * (h10 - h00) + v * (h11 - h10)
+	return h00 + v * (h01 - h00) + u * (h11 - h01)
+
+# Deko auf den gezeichneten Boden setzen (sonst schweben Büsche, Steine und Blumen am Berg oder stecken im Hang)
+func _snap_decor() -> void:
+	for c in get_children():
+		if not (c is MultiMeshInstance3D):
+			continue
+		var mm: MultiMesh = (c as MultiMeshInstance3D).multimesh
+		if mm == null:
+			continue
+		for k in mm.instance_count:
+			var t: Transform3D = mm.get_instance_transform(k)
+			if t.origin.y < -20.0:
+				continue
+			var dy := mesh_height(t.origin.x, t.origin.z) - height(t.origin.x, t.origin.z)
+			if absf(dy) > 0.001:
+				t.origin.y += dy
+				mm.set_instance_transform(k, t)
+	for l in [trees, rocks]:
+		for r in l:
+			var dy := mesh_height(r.pos.x, r.pos.z) - height(r.pos.x, r.pos.z)
+			r.pos.y += dy
+			if r.has("t"):
+				r.t.origin.y += dy
+	for d in deposits:
+		d.pos.y = mesh_height(d.pos.x, d.pos.z)
+
 func fast_height(x: float, z: float) -> float:
 	var step := SIZE / RES
 	var fx := clampf((x + SIZE * 0.5) / step, 0.0, RES - 0.001)

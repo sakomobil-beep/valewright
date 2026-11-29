@@ -340,6 +340,44 @@ func find_path(a: Vector3, b: Vector3) -> Array:
 		out.append(b)
 	return out
 
+# Weg vom Hof ins Gatter: seitlich um den Stall herum und durch das Gattertor (nie durchs Gebäude oder über den Zaun)
+func _pen_route(b: Dictionary) -> Array:
+	if not b.has("gate"):
+		return []
+	var g: Vector3 = b.gate
+	var sd: Vector3 = b.gate_side
+	var u: Vector3 = (Vector3(b.pen_center.x, 0, b.pen_center.z) - Vector3(b.pos.x, 0, b.pos.z)).normalized()
+	var R: float = foot(b.type) + 1.4
+	var pts: Array = [
+		b.pos - u * R * 0.75 + sd * R * 0.75,   # vorn seitlich am Stall
+		b.pos + sd * R,                          # neben dem Stall
+		g + sd * 1.1,                            # vor dem Tor
+		g - sd * 1.0,                            # im Tor drinnen
+	]
+	for i in pts.size():
+		var q: Vector3 = pts[i]
+		q.y = terrain.height(q.x, q.z)
+		pts[i] = q
+	return pts
+
+func _pen_in(b: Dictionary) -> Array:
+	var steps: Array = []
+	var pts := _pen_route(b)
+	if pts.is_empty():
+		return steps
+	steps.append({"go": pts[0]})
+	for i in range(1, pts.size()):
+		steps.append({"walk": pts[i], "checked": true})
+	return steps
+
+func _pen_out(b: Dictionary) -> Array:
+	var steps: Array = []
+	var pts := _pen_route(b)
+	pts.reverse()
+	for p in pts:
+		steps.append({"walk": p, "checked": true})
+	return steps
+
 # ---------- Aufträge ----------
 func on_building_placed(b: Dictionary) -> void:
 	block_area(b.pos, foot(b.type))
@@ -533,10 +571,11 @@ func _next_job(w: Dictionary) -> void:
 			trough.y = terrain.height(trough.x, trough.z)
 			if big:
 				b.status = "ST_FETCH_PIG"
-				w.q = [
-					{"go": big.node.position},
+				w.q = _pen_in(b) + [
+					{"walk": big.node.position, "checked": true},
 					{"anim": "plant", "wait": 2.0 * wf2},
 					{"fn": func(): big.growth = 0.15; _carry(w, "schwein")},
+				] + _pen_out(b) + [
 					{"go": pickup_of(b) + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)},
 					{"face": pickup_of(b)},
 					{"anim": "push", "wait": 0.6},
@@ -548,13 +587,16 @@ func _next_job(w: Dictionary) -> void:
 				b.status = "ST_FEED"
 				w.q = [
 					{"fn": func(): _carry(w, "getreide")},
-					{"go": trough},
+				] + _pen_in(b) + [
+					{"walk": trough + (b.pen_center - trough).normalized() * 0.8 if b.has("pen_center") else trough, "checked": true},
+					{"face": trough},
 					{"fn": func(): _carry(w, null)},
 					{"anim": "plant", "wait": 3.0 * wf2},
 					{"fn": func():
 						b.feed = 1.0   # Trog ist voll
 						for pg in pigs:
 							pg.growth = minf(1.0, pg.growth + 0.2)},
+				] + _pen_out(b) + [
 					{"go": door_of(b)},
 					{"fn": func(): _next_job(w)},
 				]
@@ -564,7 +606,7 @@ func _next_job(w: Dictionary) -> void:
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
 		"kuhstall", "schaefer":
 			# Kuh: Trog mit Getreide und Wasser füllen → nach einer Weile melken → Milch zum Abholplatz
-			# Schaf: Heu in den Trog → das Vlies wächst → ein Schaf scheren → Wolle zum Abholplatz
+			# Schaf: Getreide und Wasser in den Trog → das Vlies wächst → ein Schaf scheren → Wolle zum Abholplatz
 			var cow: bool = b.type == "kuhstall"
 			var herd: Array = b.get("herd", [])
 			var wf3: float = 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
@@ -587,8 +629,8 @@ func _next_job(w: Dictionary) -> void:
 				var out_item := "milch" if cow else "wolle"
 				var nout: int = 2 if cow else 1
 				b.status = "ST_MILK" if cow else "ST_SHEAR"
-				w.q = [
-					{"go": an.node.position + (an.node.global_transform.basis.x.normalized() * 0.75)},
+				w.q = _pen_in(b) + [
+					{"walk": an.node.position + (an.node.global_transform.basis.x.normalized() * 0.75), "checked": true},
 					{"face": an.node.position},
 					{"fn": func(): _carry(w, "milch" if cow else null)},
 					{"anim": "plant", "wait": 3.2 * wf3},
@@ -597,23 +639,24 @@ func _next_job(w: Dictionary) -> void:
 						else: an.wool = 0.05
 						an.hold = false
 						_carry(w, out_item)},
+				] + _pen_out(b) + [
 					{"go": pk_stand},
 					{"face": pk},
 					{"anim": "push", "wait": 0.6},
 					{"fn": func(): _carry(w, null); economy.put_out(b, out_item, nout)},   # Ware zählt erst am Abholplatz
 					{"fn": func(): _next_job(w)},
 				]
-			elif cow and not economy.has_in(b, {"getreide": 1, "wasser": 1}):
+			elif not economy.has_in(b, {"getreide": 1, "wasser": 1}):   # Kühe und Schafe bekommen Getreide und Wasser
 				b.status = "ST_MISSING"
 				b.missing = "getreide" if int(b["in"].get("getreide", 0)) <= 0 else "wasser"
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
 			elif float(b.get("feed", 0.0)) < 0.35:
-				if cow:
-					economy.take_in(b, {"getreide": 1, "wasser": 1})
+				economy.take_in(b, {"getreide": 1, "wasser": 1})
 				b.status = "ST_FEED_HERD"
 				w.q = [
 					{"fn": func(): _carry(w, "getreide")},
-					{"go": trough + (b.pos - trough).normalized() * 0.8},
+				] + _pen_in(b) + [
+					{"walk": trough + (b.get("pen_center", b.pos) - trough).normalized() * 0.8, "checked": true},
 					{"face": trough},
 					{"fn": func(): _carry(w, null)},
 					{"anim": "plant", "wait": 2.6 * wf3},
@@ -622,6 +665,7 @@ func _next_job(w: Dictionary) -> void:
 						for a in herd:   # satt: Milch bzw. Wolle wächst
 							if cow: a.milk = minf(1.0, float(a.get("milk", 0.0)) + 0.55)
 							else: a.wool = minf(1.0, float(a.get("wool", 0.3)) + 0.4)},
+				] + _pen_out(b) + [
 					{"go": door_of(b)},
 					{"fn": func(): _next_job(w)},
 				]

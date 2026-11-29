@@ -367,6 +367,9 @@ func _make_farm_animals(b: Dictionary, info: Dictionary) -> void:
 	pen.rotation.y = atan2(to_b.x, to_b.z) - PI / 2   # Tor zeigt zum Hof
 	add_child(pen)
 	b.pen = pen
+	b.pen_center = center
+	b.gate = pen.transform * Farms.gate_local(Farms.PEN_R)
+	b.gate_side = (pen.transform.basis * Vector3(0, 0, 1)).normalized()
 	b.trough = center + to_b.normalized() * 2.6
 	var tr: Node3D = Farms.trough(b.type)
 	tr.position = Vector3(b.trough.x, terrain.height(b.trough.x, b.trough.z), b.trough.z)

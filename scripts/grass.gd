@@ -349,7 +349,7 @@ func _scatter_step() -> void:
 						break
 		if bad:
 			continue
-		var y: float = terrain.fast_height(x, z)
+		var y: float = terrain.mesh_height(x, z)
 		var forest: bool = terrain.noise.get_noise_2d(x * 3.0 + 50.0, z * 3.0 - 20.0) > terrain.forest_k - 0.02
 		var rr := rng.randf()
 		if forest and rr < 0.035:
