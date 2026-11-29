@@ -125,7 +125,29 @@ func _window(min_w := 520.0) -> VBoxContainer:
 	vb.add_theme_constant_override("separation", 10)
 	p.add_child(vb)
 	_win = center
+	_fit_window.call_deferred(p)
 	return vb
+
+# Fenster, die höher oder breiter als der Bildschirm sind (kleine Auflösung, Windows-Skalierung),
+# werden passend verkleinert – so bleibt z. B. der Zurück-Knopf immer erreichbar.
+func _fit_window(p: Control) -> void:
+	if not is_instance_valid(p):
+		return
+	await get_tree().process_frame   # Größe erst nach dem Aufbau des Inhalts bekannt
+	if not is_instance_valid(p):
+		return
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var sz: Vector2 = p.get_combined_minimum_size().max(p.size)
+	var k := minf(1.0, minf((vs.y - 24.0) / maxf(sz.y, 1.0), (vs.x - 24.0) / maxf(sz.x, 1.0)))
+	if k >= 1.0:
+		p.scale = Vector2.ONE
+		return
+	# Drehpunkt so wählen, dass das verkleinerte Fenster genau in der Bildschirmmitte steht
+	# (ein zu großes Fenster setzt der CenterContainer an den oberen Rand)
+	var pos: Vector2 = p.position
+	var want: Vector2 = (vs - sz * k) * 0.5 - pos
+	p.pivot_offset = Vector2(want.x / (1.0 - k) if sz.x * k < vs.x and pos.x != want.x else sz.x * 0.5, want.y / (1.0 - k))
+	p.scale = Vector2(k, k)
 
 func close() -> void:
 	if _win:
@@ -300,6 +322,8 @@ func main_menu() -> void:
 	_button(vb, "MENU_ACH", func(): achievements_page(false))
 	_button(vb, "MENU_HELP", func(): help_page(false))
 	_button(vb, "MENU_ABOUT", func(): about_page(false))
+	_button(vb, "MENU_TEST", func(): Session.new_game({"mode": "test", "ais": 0, "diff": "leicht", "seed": 4711, "mission": 0,
+		"unlock": "alle", "start": "viel", "tempo": "schnell", "victory": "endless", "modus": "frieden"}))
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(hb)
@@ -696,17 +720,26 @@ func about_page(in_game: bool) -> void:
 	logo.texture = load("res://icon.svg")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(0, 140)
+	logo.custom_minimum_size = Vector2(0, 110)
 	vb.add_child(logo)
 	_label(vb, "Valewright", 38, GOLD, true)
 	_label(vb, "GAME_SUBTITLE", 17, TEXT, true)
 	var ver := _label(vb, tr("ABOUT_VERSION") % (BuildInfo.VERSION + " · " + BuildInfo.STAMP), 13, TEXT, true)
 	ver.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	vb.add_child(HSeparator.new())
-	_label(vb, "ABOUT_TEXT", 15, TEXT, true)
-	vb.add_child(HSeparator.new())
-	_label(vb, "ABOUT_CREDITS_T", 18, GOLD, true)
-	_label(vb, "ABOUT_CREDITS", 14, TEXT, true)
+	# langer Text (Beschreibung + Mitwirkende) scrollt – der Zurück-Knopf bleibt immer sichtbar
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 440.0, 200.0, 420.0))
+	vb.add_child(sc)
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation", 10)
+	sc.add_child(inner)
+	_label(inner, "ABOUT_TEXT", 15, TEXT, true)
+	inner.add_child(HSeparator.new())
+	_label(inner, "ABOUT_CREDITS_T", 18, GOLD, true)
+	_label(inner, "ABOUT_CREDITS", 14, TEXT, true)
 	_button(vb, "UI_BACK", pause_menu if in_game else main_menu)
 
 # ---------- Einstellungen ----------

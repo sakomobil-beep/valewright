@@ -52,6 +52,19 @@ func prepare(cfg: Dictionary) -> void:
 	river_w = {"wenig": 0.75, "normal": 1.0, "viel": 1.3}.get(gen.water, 1.0)
 	forest_k = {"licht": 0.3, "normal": 0.05, "dicht": -0.15}.get(gen.forest, 0.05)
 	deposits_per_mountain = {"knapp": 8, "normal": 14, "reich": 20}.get(gen.res, 14)   # je Gebirgszug
+	if String(cfg.get("mode", "")) == "test":
+		# Testkarte: klein und übersichtlich – ein Gebirgszug mit allen Erzen, ein See, der Fluss
+		SIZE = 220.0
+		RES = int(SIZE / 2.0)
+		hill_amp = 2.5
+		forest_k = 0.3
+		deposits_per_mountain = 20
+		mountains = []
+		ranges = []
+		_add_range([{"p": Vector2(-48, -44), "r": 16.0, "h": 14.0}, {"p": Vector2(-66, -64), "r": 22.0, "h": 20.0},
+			{"p": Vector2(-84, -40), "r": 19.0, "h": 17.0}])
+		lakes = [{"p": Vector2(-52, 58), "r": 14.0}]
+		return
 	var classic: bool = world_seed == 4711 and gen.size == "mittel" and gen.terrain == "gemischt" and gen.water == "normal"
 	# Gebirgszüge wie bei Siedler: mehrere Gipfel hintereinander, der vordere Ausläufer reicht nah ans Startgebiet
 	mountains = []

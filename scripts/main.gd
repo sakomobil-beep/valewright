@@ -122,17 +122,40 @@ func _ready() -> void:
 	market.main = self
 	add_child(market)
 	gameui.apply_settings()
+	var test := String(Session.cfg.get("mode", "")) == "test"
 	if Session.load_data != null:
 		savegame.apply(Session.load_data)
 		Session.load_data = null
+		if test:
+			_test_mode(false)
 	else:
 		military.start_ais(int(Session.cfg.get("ais", 1)), String(Session.cfg.get("diff", "leicht")), Session.cfg.get("ai_list", []))
 		military.start_hq_guards()   # 2 Wächter bewachen das Haupthaus ab Spielbeginn
 		if int(Session.cfg.get("tut_chapter", 0)) >= 4:
 			missions.prepare_chapter.call_deferred(int(Session.cfg.get("tut_chapter", 0)))
 		military.recompute()
-		if missions.mission != 0:
+		if test:
+			_test_mode(true)
+		elif missions.mission != 0:
 			_toast(tr("MSG_GOALS_RIGHT"))
+
+# 🧪 Testmodus: alles frei bauen und Abläufe anschauen – kein Nebel, keine Gebietsgrenze,
+# alle Erze gefunden, reichlich Baumaterial und Leute, keine Lagergrenzen, keine Gegner
+func _test_mode(fresh: bool) -> void:
+	economy.test_mode = true
+	fog.reveal_all()
+	military.claims.append({"pos": Vector3.ZERO, "r": terrain.SIZE, "owner": 0, "b": null, "test": true})
+	military.recompute()
+	for d in terrain.deposits:
+		if not d.found:
+			terrain.reveal_deposit(d)
+	if fresh:
+		for k in economy.stock.keys():
+			economy.stock[k] = 999
+		economy.residents = 400
+		economy.builders_n = 8
+		economy.changed.emit()
+		_toast(tr("MSG_TESTMODE"))
 
 func _setup_environment() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()

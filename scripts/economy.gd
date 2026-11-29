@@ -583,7 +583,10 @@ func auto_limit(item: String) -> int:
 			if b.build < 1.0 and b.has("site_need") and int(b.get("owner", 0)) == 0:
 				need += maxi(0, int(b.site_need.get(item, 0)) - int(b.get("site_in", {}).get(item, 0)))
 	return base + need
+var test_mode := false   # Testmodus: keine Lagergrenzen (Betriebe pausieren nie wegen vollem Lager)
 func limit_of(item: String) -> int:
+	if test_mode:
+		return 999999
 	return int(stock_limit[item]) if stock_limit.has(item) else auto_limit(item)
 func stock_full(item) -> bool:
 	if item == null or not (item is String) or not stock.has(item):
