@@ -78,6 +78,9 @@ func _setup_world():
 			break
 		m.terrain.fell_tree(tr, null, true)
 	m.terrain.clear_stumps(spot, 16.0)
+	m.terrain.clear_undergrowth(spot, 16.0)
+	m.terrain.add_flat(spot.x, spot.z, 6.0, 1.0)   # Bauplatz eben wie im Spiel
+	spot.y = m.terrain.height(spot.x, spot.z)
 	m.get_node("Kamera").target = spot   # Baum-Detailstufe und Gras richten sich nach dem Kamera-Ziel
 	print("Platz ", spot, " Unebenheit ", best)
 func _plain(on: bool):
@@ -105,6 +108,11 @@ func _show():
 	var ty: String = "wohnhaus" if job[1].begins_with("wohnhaus") else job[1]
 	var n: Node3D = m.builder.model(ty, job[2])
 	holder.add_child(n)
+	var G = m.get_node("Gras")
+	var want: Array = [Vector3(spot.x, spot.z, -G.PLAZA_R[ty])] if G.PLAZA_R.has(ty) else []
+	if want != G.extra_blocks:
+		G.extra_blocks = want   # runde Plätze ohne Gras – wie im Spiel
+		G._nb = -1
 	if Workshops.has(ty):
 		var ws = Workshops.new()
 		holder.add_child(ws)
@@ -143,6 +151,8 @@ func _process(dt) -> bool:
 			_setup_world()
 			_show()
 		return false
+	if not m.get_node("Gras")._job.is_empty():
+		return false   # Gras wird gerade neu gestreut
 	f += 1
 	if f % 14 == 6:
 		_frame()

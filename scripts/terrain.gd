@@ -948,6 +948,19 @@ func clear_stumps(p: Vector3, r: float) -> void:
 			t.blocked = true   # Förster pflanzt hier nicht wieder
 		if t.has("stump") and Vector2(t.pos.x - p.x, t.pos.z - p.z).length() < r:
 			_show_stump(t, false)
+	clear_undergrowth(p, r)
+
+# Büsche und Farne unter einem Bauplatz ausblenden (sonst wachsen sie durch Plätze und Böden)
+func clear_undergrowth(p: Vector3, r: float) -> void:
+	for nm in ["Buesche", "Farne"]:
+		var mi: MultiMeshInstance3D = get_node_or_null(nm)
+		if mi == null:
+			continue
+		var mm: MultiMesh = mi.multimesh
+		for i in mm.instance_count:
+			var tr: Transform3D = mm.get_instance_transform(i)
+			if Vector2(tr.origin.x - p.x, tr.origin.z - p.z).length() < r:
+				mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), tr.origin))
 
 # ---------- Unterholz: Büsche & Farne (wie im Browser) ----------
 func _build_undergrowth() -> void:

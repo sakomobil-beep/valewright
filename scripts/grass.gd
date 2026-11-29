@@ -165,6 +165,9 @@ func _update_pushers() -> void:
 # Streuen in Häppchen über mehrere Bilder verteilt (früher alles in einem Bild → Ruckler bis 1,5 s,
 # sobald ein Gebäude dazukam, ein Feld sich änderte oder die Kamera 14 m weiterzog).
 # Das alte Gras bleibt sichtbar, bis das neue fertig ist, dann wird in einem Schritt getauscht.
+# Gebäude mit rundem, gepflastertem Platz (Halbmesser in m): dort wächst kein Gras
+const PLAZA_R := {"markt": 3.8, "denkmal": 3.5}
+var extra_blocks: Array = []   # zusätzliche freie Flächen (Vector3 x, z, Halbmaß; negativ = Kreis), z. B. für Lexikon-Bilder
 const BUDGET_US := 7000   # höchstens ca. 7 ms Rechenzeit pro Bild (vorher 4 ms – Gras kam zu spät)
 var _job: Dictionary = {}
 
@@ -183,6 +186,9 @@ func _scatter() -> void:
 			if Vector2(p.x, p.z).distance_to(_center) < RADIUS + 8.0:
 				# nur die echte Grundfläche aussparen (vorher pauschal 4 m) + kleiner Trampelfleck vor der Tür
 				var half: float = float(economy.data.types[b.type].get("r", 2)) * 1.5 * 0.75 if economy.data.types.has(b.type) else 2.5
+				if PLAZA_R.has(b.type):
+					var pc := _plaza_center(b)
+					blocks.append(Vector3(pc.x, pc.y, -PLAZA_R[b.type]))   # runder Platz: ganze Kreisfläche frei (negativ = Kreis)
 				blocks.append(Vector3(p.x, p.z, half))
 				if is_instance_valid(b.get("node")):
 					var dp: Vector3 = p + Vector3(0, 0, half + 0.7).rotated(Vector3.UP, b.node.rotation.y)
@@ -192,6 +198,7 @@ func _scatter() -> void:
 				if b.type in Farms.TYPES and is_instance_valid(b.node):
 					var pc: Vector3 = Farms.pen_points(p, b.node.rotation.y)[0]
 					blocks.append(Vector3(pc.x, pc.z, 2.6))
+	blocks.append_array(extra_blocks)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(_center.x * 7.0 + _center.y * 13.0)
 	var cs := sqrt(PI * RADIUS * RADIUS / (gn * 1.2))
@@ -203,6 +210,26 @@ func _scatter() -> void:
 	_job.ix = _job.ix0
 	if _grass.multimesh.instance_count == 0:
 		_job.first = true   # allererstes Gras beim Start sofort komplett streuen
+
+# Mittelpunkt des runden Platzes aus dem Modell (der Modell-Ursprung liegt nicht in der Platzmitte)
+func _plaza_center(b: Dictionary) -> Vector2:
+	if b.has("plaza_c"):
+		return b.plaza_c
+	var p: Vector3 = b.pos
+	var c := Vector2(p.x, p.z)
+	if is_instance_valid(b.get("node")) and b.node.is_inside_tree():
+		var bx := AABB()
+		var first := true
+		for mi in b.node.find_children("*", "MeshInstance3D", true, false):
+			var a: AABB = mi.global_transform * mi.get_aabb()
+			if a.size.y > 0.5:
+				continue   # nur flache Teile (Pflaster, Steinweg)
+			bx = a if first else bx.merge(a)
+			first = false
+		if not first:
+			c = Vector2(bx.get_center().x, bx.get_center().z)
+			b.plaza_c = c
+	return c
 
 static func _put(buf: PackedFloat32Array, t: Transform3D, col: Color) -> void:
 	var b := t.basis
@@ -243,7 +270,11 @@ func _scatter_step() -> void:
 			continue
 		var bad := false
 		for bl in blocks:
-			if absf(bl.x - x) < bl.z and absf(bl.y - z) < bl.z:
+			if bl.z < 0.0:
+				if Vector2(bl.x - x, bl.y - z).length() < -bl.z:
+					bad = true
+					break
+			elif absf(bl.x - x) < bl.z and absf(bl.y - z) < bl.z:
 				bad = true
 				break
 		if bad:

@@ -1,6 +1,12 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• 29.11.2026 15:20 – Alpha 0.0.0.4.51: Marktplatz und Denkmal: auf dem runden Platz und Steinweg wächst kein Gras mehr; Büsche und Farne verschwinden unter jedem Bauplatz.
+• 29.11.2026 14:00 – Alpha 0.0.0.4.50: Tutorial-Kapitel 4, 5 und 6 einzeln starten.
+• 29.11.2026 13:40 – Alpha 0.0.0.4.49: Tutorial mit 26 Schritten in 6 Kapiteln – einmal komplett durchspielen.
+• 29.11.2026 12:05 – Alpha 0.0.0.4.48: Tutorial-Texte zum Freischalten angepasst.
+• 29.11.2026 11:55 – Alpha 0.0.0.4.47: Gras blendet am Rand weich aus – kein Nachladen beim Umschauen.
+• 29.11.2026 10:30 – Alpha 0.0.0.4.46: Valewright-Wappen und neues, schöneres Setup.
 • 29.11.2026 09:50 – Alpha 0.0.0.4.45: Gras weltfest gestreut (kein Umspringen).
 • 29.11.2026 01:10 – Alpha 0.0.0.4.44: Werkstatt-Icons mit Zubehör neu (tools/icon_new.gd rendert alle Workshops).
 • 29.11.2026 00:50 – Alpha 0.0.0.4.43: Gras bis an Gebäude, Menü-/Text-Check.
