@@ -66,9 +66,9 @@ const STEPS := {
 		{"id": "boil", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "stoke", "t": 0.36},
 		{"id": "fill", "hw": "bier", "p": [2.6, 0.75], "l": [2.85, 0.45], "a": "push", "t": 0.2}],
 	"kelterei": [
-		{"id": "load", "p": [1.9, 1.5], "l": [1.9, 0.5], "a": "push", "t": 0.14},
-		{"id": "press", "p": [1.25, 0.5], "l": [1.9, 0.5], "a": "push", "t": 0.36},
-		{"id": "fill", "p": [2.55, 1.75], "l": [2.55, 1.15], "a": "push", "t": 0.18}],
+		{"id": "stomp", "p": [2.15, 1.2], "l": [2.55, 1.15], "a": "push", "t": 0.3},
+		{"id": "press", "p": [1.85, 1.15], "l": [1.85, 0.3], "a": "push", "t": 0.36},
+		{"id": "fill", "hw": "wein", "p": [1.85, 1.15], "l": [1.85, 0.78], "a": "push", "t": 0.14}],
 	"kaeserei": [
 		{"id": "heat", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "stoke", "t": 0.3},
 		{"id": "mould", "p": [2.55, 1.75], "l": [2.55, 1.15], "a": "push", "t": 0.24},
@@ -967,60 +967,95 @@ func _a_brauerei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 # KELTEREI: Trauben in die Baumpresse, Spindel drehen, Saft ins Fass
 # =====================================================================
 func _b_kelterei(r: Node3D, P: Dictionary) -> void:
-	# Presskorb aus Latten auf Steintrog
-	cyl(r, 0.46, 0.48, 0.18, Vector3(1.9, 0.09, 0.5), _mat(STONE), Vector3.ZERO, 16)
+	# Geräte-Baukasten: Traubenbottich (stampfen) + Spindelkelter (pressen), Fasslager als Deko
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var grape := _mat(Color(0.36, 0.13, 0.33))
+	var must := _mat(Color(0.42, 0.1, 0.25))
+	# Bottich
+	var kb := 0.8 / hs
+	var bo := Vector3(2.55, 0.0, 1.15)
+	tool(r, "traubenbottich_w", bo, -PI / 2, 0.8)
+	P.bmust = cyl(r, 0.47 * kb, 0.47 * kb, 0.02, bo + Vector3(0, 0.3 * kb, 0), must)
+	P.bgr = pivot(r, bo + Vector3(0, 0.56 * kb, 0))
+	for i in 18:
+		var rr := sqrt(randf()) * 0.4 * kb
+		var a := randf() * TAU
+		ball(P.bgr, 0.055 * kb, Vector3(cos(a) * rr, randf() * 0.04 * kb, sin(a) * rr), grape)
+	P.stamp = pivot(r, bo + Vector3(0.05, 0.6, 0.0) * kb)
+	cyl(P.stamp, 0.025 * kb, 0.025 * kb, 0.8 * kb, Vector3(0, 0.4 * kb, 0), _mat(WOOD))
+	cyl(P.stamp, 0.09 * kb, 0.09 * kb, 0.08 * kb, Vector3.ZERO, _mat(WOOD.darkened(0.15)))
+	P.bo = bo
+	P.kb = kb
+	# Spindelkelter
+	var k := 0.65 / hs
+	var o := Vector3(1.85, 0.0, 0.3)
+	tool(r, "spindelkelter_w", o, 0.0, 0.65)
+	P.mash = pivot(r, o + Vector3(0, 0.33, 0) * k)
+	cyl(P.mash, 0.38 * k, 0.38 * k, 0.5 * k, Vector3(0, 0.25 * k, 0), _mat(Color(0.3, 0.1, 0.25)))
+	for i in 10:
+		ball(P.mash, 0.06 * k, Vector3(randf_range(-0.28, 0.28), 0.5, randf_range(-0.28, 0.28)) * k, grape)
+	P.lid = pivot(r, o + Vector3(0, 0.86, 0) * k)
+	cyl(P.lid, 0.38 * k, 0.38 * k, 0.06 * k, Vector3.ZERO, _mat(WOOD))
+	for i in 2:
+		box(P.lid, Vector3(0.7, 0.1, 0.12) * k, Vector3(0, 0.08 + i * 0.1, 0) * k, _mat(WOOD.darkened(0.1)), Vector3(0, i * PI / 2, 0))
+	P.screw = pivot(r, o + Vector3(0, 1.2, 0) * k)
+	cyl(P.screw, 0.07 * k, 0.07 * k, 1.2 * k, Vector3(0, 0.4, 0) * k, _mat(WOOD.darkened(0.2)))
 	for i in 14:
-		var a := TAU * i / 14.0
-		box(r, Vector3(0.04, 0.42, 0.05), Vector3(1.9 + cos(a) * 0.33, 0.39, 0.5 + sin(a) * 0.33), _mat(WOOD), Vector3(0, -a, 0))
-	torus(r, 0.32, 0.36, Vector3(1.9, 0.5, 0.5), _mat(IRON))
-	P.grapes = pivot(r, Vector3(1.9, 0.2, 0.5))
-	for i in 16:
-		ball(P.grapes, 0.07, Vector3(randf_range(-0.22, 0.22), randf_range(0.04, 0.3), randf_range(-0.22, 0.22)), _mat(Color(0.42, 0.14, 0.38)))
-	# Pressbalken mit Spindel
-	for x in [-0.55, 0.55]:
-		box(r, Vector3(0.1, 1.3, 0.1), Vector3(1.9 + x, 0.65, 0.5), _mat(DARK))
-	box(r, Vector3(1.25, 0.12, 0.14), Vector3(1.9, 1.32, 0.5), _mat(DARK))
-	P.screw = pivot(r, Vector3(1.9, 0.9, 0.5))
-	cyl(P.screw, 0.04, 0.04, 0.8, Vector3(0, 0.3, 0), _mat(WOOD.darkened(0.2)))
-	cyl(P.screw, 0.31, 0.31, 0.08, Vector3(0, -0.1, 0), _mat(WOOD))
-	cyl(P.screw, 0.02, 0.02, 0.9, Vector3(0, 0.0, 0), _mat(WOOD), Vector3(0, 0, PI / 2))
-	# Ausguss, Eimer, Fass
-	box(r, Vector3(0.08, 0.04, 0.25), Vector3(1.9, 0.12, 1.02), _mat(STONE.darkened(0.2)))
-	P.juice = cyl(r, 0.015, 0.015, 0.1, Vector3(1.9, 0.07, 1.16), _mat(Color(0.5, 0.1, 0.25), 0.3))
-	P.bucket_l = cyl(r, 0.11, 0.11, 0.01, Vector3(1.9, 0.02, 1.22), _mat(Color(0.5, 0.1, 0.25)))
-	cyl(r, 0.13, 0.11, 0.18, Vector3(1.9, 0.0, 1.22), _mat(WOOD))
-	P.keg = pivot(r, Vector3(2.6, 0.0, 1.15))
-	cyl(P.keg, 0.21, 0.21, 0.42, Vector3(0, 0.21, 0), _mat(WOOD), Vector3(PI / 2, 0, 0))
-	for z in [-0.13, 0.13]:
-		torus(P.keg, 0.2, 0.225, Vector3(0, 0.21, z), _mat(IRON), Vector3(PI / 2, 0, 0))
-	box(r, Vector3(0.5, 0.06, 0.08), Vector3(2.6, 0.02, 1.0), _mat(DARK))
-	box(r, Vector3(0.5, 0.06, 0.08), Vector3(2.6, 0.02, 1.3), _mat(DARK))
+		torus(P.screw, 0.065 * k, 0.085 * k, Vector3(0, 0.2 + i * 0.05, 0) * k, _mat(WOOD), Vector3(0.12, 0, 0))
+	cyl(P.screw, 0.11 * k, 0.11 * k, 0.16 * k, Vector3.ZERO, _mat(WOOD))
+	cyl(P.screw, 0.03 * k, 0.03 * k, 1.8 * k, Vector3.ZERO, _mat(WOOD), Vector3(0, 0, PI / 2))
+	P.juice = cyl(r, 0.02 * k, 0.02 * k, 0.12 * k, o + Vector3(0, 0.24, 0.93) * k, must)
+	P.zl = cyl(r, 0.21 * k, 0.21 * k, 0.01, o + Vector3(0, 0.08, 1.12) * k, must)
+	P.o = o
+	P.k = k
+	tool(r, "fasslager", Vector3(2.75, 0, -0.25), -PI / 2, 0.7)
 
 func _a_kelterei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
+	var o: Vector3 = P.o
+	var k: float = P.k
+	var bo: Vector3 = P.bo
+	var kb: float = P.kb
 	var down := 0.0
-	var grapes := 0.0
-	var bucket := 0.0
+	var mash := 0.0
+	var tub := 0.0
+	var lvl := 0.0
+	var stamp := 0.0
 	var flow := false
 	match s:
-		"load":
-			grapes = ss(f)
+		"stomp":
+			tub = 1.0
+			stamp = absf(sin(t * 4.0))
+			lvl = ss(f)
+			P.bgr.scale = Vector3(1, maxf(0.2, 1.0 - ss(f) * 0.8), 1)
 		"press":
-			grapes = 1.0
+			mash = 1.0
 			down = ss(f)
-			bucket = ss(seg(f, 0.15, 1.0))
-			flow = f > 0.15
+			flow = f > 0.12 and f < 0.95
+			lvl = 1.0 - ss(seg(f, 0.0, 0.2))
+			P.zlv = ss(seg(f, 0.12, 1.0))
 		"fill":
-			grapes = 1.0
-			down = 1.0 - ss(seg(f, 0.5, 1.0))
-			bucket = 1.0 - ss(f)
+			mash = 1.0
+			down = 1.0 - ss(seg(f, 0.4, 1.0))
+			P.zlv = 1.0 - ss(f)
 		"fetch", "":
-			grapes = 0.0
-	P.grapes.visible = grapes > 0.02
-	P.grapes.scale = Vector3(1.0, maxf(0.15, grapes * (1.0 - down * 0.75)), 1.0)
-	P.screw.position.y = 0.9 - down * 0.34
-	P.screw.rotation.y = down * 9.0
+			P.zlv = 0.0
+	P.bgr.visible = tub > 0.0
+	if s != "stomp":
+		P.bgr.scale = Vector3.ONE
+	P.bmust.visible = lvl > 0.02
+	P.bmust.position.y = bo.y + lerpf(0.2, 0.55, lvl) * kb
+	P.stamp.position.y = bo.y + (0.6 + stamp * 0.35) * kb
+	P.stamp.visible = s == "stomp"
+	P.mash.visible = mash > 0.0
+	var sc := lerpf(1.0, 0.4, down)
+	P.mash.scale = Vector3(1, sc, 1)
+	P.lid.position.y = o.y + (0.33 + 0.5 * sc + 0.03) * k
+	P.screw.position.y = P.lid.position.y + (0.34 - 0.86 + 0.86) * k
+	P.screw.rotation.y = down * 12.0
 	P.juice.visible = flow
-	P.bucket_l.position.y = 0.02 + bucket * 0.15
+	var z: float = float(P.get("zlv", 0.0))
+	P.zl.visible = z > 0.02
+	P.zl.position.y = o.y + lerpf(0.04, 0.22, z) * k
 
 # =====================================================================
 # KÄSEREI: Milch im Kessel erwärmen, Bruch in die Form, ins Reiferegal

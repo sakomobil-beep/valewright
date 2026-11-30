@@ -1242,7 +1242,8 @@ static func _spindelkelter(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		var a := i * TAU / 12.0
 		K.add(_box(0.11, 0.3, 0.025), W[i % 3], Vector3(sin(a) * 0.22, 0.15, 1.12 + cos(a) * 0.22), Vector3(0, a, 0))
 	K.add(_tor(0.22, 0.24, 18), iron, Vector3(0, 0.25, 1.12), Vector3.ZERO, Vector3(1, 1.4, 1))
-	K.add(_cyl(0.21, 0.21, 0.01, 16), must, Vector3(0, 0.22, 1.12))
+	if not _w:
+		K.add(_cyl(0.21, 0.21, 0.01, 16), must, Vector3(0, 0.22, 1.12))
 
 # Traubenbottich: großer offener Bottich voller Trauben, Traubenstampfer, Rückentrage (Hotte) mit Trauben, Rebmesser
 static func _traubenbottich(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
