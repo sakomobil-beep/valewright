@@ -2,9 +2,9 @@
 !include "MUI2.nsh"
 !include "nsDialogs.nsh"
 Name "Valewright"
-Caption "Valewright Alpha 0.0.0.4.76 – Installation"
+Caption "Valewright Alpha 0.0.0.4.77 – Installation"
 BrandingText "Odenforge · Games aus dem Odenwald"
-OutFile "Valewright_Setup_Alpha_0.0.0.4.76.exe"
+OutFile "Valewright_Setup_Alpha_0.0.0.4.77.exe"
 InstallDir "$PROGRAMFILES64\Odenforge\Valewright"
 InstallDirRegKey HKLM "Software\Odenforge\Valewright" "InstallDir"
 RequestExecutionLevel admin
@@ -24,7 +24,7 @@ SetCompressor /SOLID lzma
 
 ; ---- Seiten ----
 !define MUI_WELCOMEPAGE_TITLE "Willkommen in Valewright!"
-!define MUI_WELCOMEPAGE_TEXT "Ein gemütliches Aufbauspiel im Odenwald von Odenforge.$\r$\n$\r$\nBaue Fachwerkdörfer, lass deine Siedler Holz fällen, Brot backen und Bier brauen – und sieh zu, wie aus ein paar Hütten ein blühendes Tal wird.$\r$\n$\r$\nVersion: Alpha 0.0.0.4.76$\r$\n$\r$\nKlicke auf „Weiter“, um zu beginnen."
+!define MUI_WELCOMEPAGE_TEXT "Ein gemütliches Aufbauspiel im Odenwald von Odenforge.$\r$\n$\r$\nBaue Fachwerkdörfer, lass deine Siedler Holz fällen, Brot backen und Bier brauen – und sieh zu, wie aus ein paar Hütten ein blühendes Tal wird.$\r$\n$\r$\nVersion: Alpha 0.0.0.4.77$\r$\n$\r$\nKlicke auf „Weiter“, um zu beginnen."
 !insertmacro MUI_PAGE_WELCOME
 Page custom AboutPage
 !insertmacro MUI_PAGE_DIRECTORY
@@ -76,7 +76,7 @@ Section "!Valewright (Spiel)" SecGame
   !define UK "Software\Microsoft\Windows\CurrentVersion\Uninstall\Valewright"
   WriteRegStr HKLM "${UK}" "DisplayName" "Valewright"
   WriteRegStr HKLM "${UK}" "Publisher" "Odenforge"
-  WriteRegStr HKLM "${UK}" "DisplayVersion" "Alpha 0.0.0.4.76"
+  WriteRegStr HKLM "${UK}" "DisplayVersion" "Alpha 0.0.0.4.77"
   WriteRegStr HKLM "${UK}" "DisplayIcon" "$INSTDIR\valewright.ico"
   WriteRegStr HKLM "${UK}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${UK}" "UninstallString" "$INSTDIR\Deinstallieren.exe"

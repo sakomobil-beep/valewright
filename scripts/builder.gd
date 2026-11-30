@@ -829,6 +829,8 @@ func model(t: String, lvl := 0) -> Node3D:
 			for g in n.find_children(nm, "", true, false):
 				g.get_parent().remove_child(g)
 				g.free()   # Flachsbündel an der Hauswand links weg
+	if t == "hopfenbauer" and n.has_node("Node10/Node8"):
+		n.get_node("Node10/Node8").free()   # lose Hopfendolden neben der Tür weg
 	if t == "hopfenbauer":
 		# großer Hopfengarten aus dem Modell raus – der Hopfenbauer arbeitet an seinen 3–4 Stangen (workshops.gd)
 		for g in n.find_children("Node7", "", true, false):

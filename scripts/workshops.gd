@@ -158,7 +158,7 @@ const STEPS := {
 		{"id": "tend3", "via": [2.95, 1.6], "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "dig", "t": 0.4, "min": 2.0},
 		{"id": "pick3", "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "reap", "t": 0.4, "min": 3.0},
 		{"id": "put", "hw": "trauben", "via": [2.95, 1.6], "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.2, "min": 1.0}],
-	"hopfenbauer": [   # Ernte: alle 8 Reben der Reihe nach (1–4 links, vorne ums Haus, 5–8 rechts), dann bündeln und abliefern (Kingman, 30.11.)
+	"hopfenbauer": [   # Ernte: alle 8 Reben der Reihe nach (1–4 links, vorne ums Haus, 5–8 rechts), dann direkt abliefern (Kingman, 30.11.)
 		{"id": "pull0", "via": [-1.9, 1.9], "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "reap", "t": 0.1, "min": 2.6},
 		{"id": "pull1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "reap", "t": 0.1, "min": 2.6},
 		{"id": "pull2", "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "reap", "t": 0.1, "min": 2.6},
@@ -166,8 +166,7 @@ const STEPS := {
 		{"id": "pull4", "vias": [[-2.3, 1.7], [-0.9, 2.3], [1.0, 2.3], [2.6, 1.6]], "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "reap", "t": 0.1, "min": 2.6},
 		{"id": "pull5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "reap", "t": 0.1, "min": 2.6},
 		{"id": "pull6", "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "reap", "t": 0.1, "min": 2.6},
-		{"id": "pull7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "reap", "t": 0.1, "min": 2.6},
-		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.1, "min": 1.5}],
+		{"id": "pull7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "reap", "t": 0.1, "min": 2.6}],   # nach der letzten Rebe direkt mit dem Hopfen zum Abholplatz (kein Bündeln am Boden)
 	"hopfenbauer_plant": [   # Pflanzen: 1–4 links, vorne ums Haus, 5–8 rechts – danach sitzt er auf dem Schemel, bis alles reif ist
 		{"id": "sow0", "via": [-1.9, 1.9], "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "sow", "t": 0.1, "min": 1.8},
 		{"id": "sow1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "sow", "t": 0.1, "min": 1.8},
@@ -2231,6 +2230,7 @@ func _b_hopfenbauer(r: Node3D, P: Dictionary) -> void:
 			cyl(tr, 0.02, 0.025, 0.12, anc + Vector3(0, 0.03, 0), pole_m, Vector3.ZERO, 5)
 		cyl(tr, 0.008, 0.008, (b - a).length(), Vector3(0, HOP_H - 0.05, 0), rope_m, Vector3(PI / 2, 0, 0), 4)   # Querseil
 		trellis.append(tr)
+	_hop_emblem(r, Vector3(0.56, 2.0, 1.02), cone_m, cone2_m, leaf_m, leaf2_m)
 	P.bines = []
 	for i in HOP_PLANTS.size():
 		var t: int = HOP_PLANTS[i][0]
@@ -2262,6 +2262,37 @@ func _b_hopfenbauer(r: Node3D, P: Dictionary) -> void:
 			parts.append(seg)
 		P.bines.append(parts)
 
+# Hausschild am Obergeschoss: runde Holzscheibe mit großer Hopfendolde und zwei Blättern
+func _hop_emblem(r: Node3D, pos: Vector3, cm: Material, cm2: Material, lm: Material, lm2: Material) -> void:
+	var em := pivot(r, pos)
+	em.scale = Vector3.ONE * 0.8
+	var wood := _mat(Color(0.36, 0.22, 0.12))
+	var face := _mat(Color(0.86, 0.78, 0.58))
+	cyl(em, 0.26, 0.26, 0.04, Vector3.ZERO, wood, Vector3(PI / 2, 0, 0), 20)   # Rahmen
+	cyl(em, 0.22, 0.22, 0.02, Vector3(0, 0, 0.022), face, Vector3(PI / 2, 0, 0), 20)   # helle Fläche
+	var dark := _mat(Color(0.16, 0.36, 0.12))
+	cyl(em, 0.012, 0.012, 0.1, Vector3(0, 0.17, 0.035), _mat(Color(0.3, 0.42, 0.18)), Vector3.ZERO, 5)   # Stiel
+	for e in [-1, 1]:   # zwei große dreilappige Blätter hinter der Dolde
+		var lc := Vector3(e * 0.1, 0.1, 0.034)
+		for lj in 3:
+			var la: float = e * (0.75 + (lj - 1) * 0.7)
+			ball(em, 0.065, lc + Vector3(sin(la), cos(la), 0) * 0.045, dark if lj == 1 else lm, Vector3(0.5, 1.0, 0.18)).rotation = Vector3(0, 0, -la)
+	# Dolde: länglicher Zapfen aus spitzen, dachziegelartig überlappenden Deckblättern (Spitzen nach unten)
+	ball(em, 0.1, Vector3(0, -0.02, 0.04), cm2, Vector3(0.7, 1.3, 0.25))   # Kern
+	var rows := 6
+	for k in rows:
+		var u := float(k) / (rows - 1)
+		var y := 0.1 - u * 0.24
+		var w := 0.066 * sin(PI * (0.24 + u * 0.68))
+		var cnt := 3 if k % 2 == 0 else 2
+		if k == rows - 1: cnt = 1
+		for j in cnt:
+			var x := 0.0 if cnt == 1 else lerpf(-w, w, float(j) / (cnt - 1)) * (0.62 if cnt == 2 else 1.0)
+			var sz := 0.042 - u * 0.01
+			var br := cyl(em, sz, 0.0, sz * 1.9, Vector3(x, y, 0.075 - k * 0.003), cm if (j + k) % 2 else cm2, Vector3(0, 0, -x * 2.5), 8)   # spitzes Deckblatt
+			br.scale = Vector3(1.0, 1.0, 0.3)
+			ball(em, sz * 0.75, Vector3(x, y + sz * 0.75, 0.074 - k * 0.003), cm if (j + k) % 2 else cm2, Vector3(1.0, 0.45, 0.3))   # runde Oberkante
+
 func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	# Pflanzrunde (alle 8 setzen) → alles wächst gemeinsam die Stangen hoch → Gerüst für Gerüst ernten
 	# (Rebe für Rebe herunterreißen, Stummel bleibt, Dolden bündeln, zum Abholplatz) → neu pflanzen
@@ -2275,10 +2306,10 @@ func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 	var cutting := -1
 	for i in np:
 		if ph == "plant":
-			st[i] = 3   # bis zur Neupflanzung bleiben die Stummel stehen
+			st[i] = 0   # vor dem Pflanzen nur der Erdhaufen
 			if s.begins_with("sow"):
 				var k := int(s.substr(3))
-				st[i] = 1 if i < k or (i == k and f > 0.4) else 3
+				st[i] = 1 if i < k or (i == k and f > 0.4) else 0
 		elif ph == "grow":
 			st[i] = 2 if g > 0.03 else 1
 		else:
@@ -2298,9 +2329,9 @@ func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 		match int(st[i]):
 			1: show = 2
 			2: show = maxi(2, int(ceil(float(gr[i / 2]) * n)))
-			3: show = 3   # Stummel über dem Boden
+			3: show = 0   # geerntet: ganze Rebe weg, nur der Erdhaufen bleibt (Kingman)
 		if i == cutting:
-			show = int(lerpf(n, 3, ss(f)))
+			show = int(lerpf(n, 0, ss(f)))
 		for k in n:
 			parts[k].visible = k < show
 			parts[k].rotation.y = sin(t * 0.8 + i + k * 0.2) * 0.03
