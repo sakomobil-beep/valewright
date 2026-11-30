@@ -53,36 +53,36 @@ const STEPS := {
 		{"id": "burn", "p": [0.5, 3.6], "l": [1.6, 2.9], "a": "stoke", "t": 0.26},
 		{"id": "rake", "p": [2.7, 2.1], "l": [2.9, 1.7], "a": "shovel", "t": 0.18}],
 	"metzger": [
-		{"id": "cut", "p": [1.8, 1.55], "l": [1.8, 0.8], "a": "hammer", "t": 0.36},
-		{"id": "salt", "p": [1.8, 1.55], "l": [1.8, 0.8], "a": "carve", "t": 0.16},
-		{"id": "hang", "hw": "schinken", "p": [2.55, 1.3], "l": [2.45, 0.3], "a": "push", "t": 0.2}],
+		{"id": "cut", "p": [1.8, 1.35], "l": [1.8, 0.8], "a": "hammer", "t": 0.36},
+		{"id": "salt", "p": [1.8, 1.35], "l": [1.8, 0.8], "a": "carve", "t": 0.16},
+		{"id": "hang", "hw": "schinken", "p": [2.2, 0.15], "l": [2.62, 0.1], "a": "push", "t": 0.2}],
 	"raeucherei": [
 		{"id": "gut", "p": [2.6, 1.75], "l": [2.6, 1.2], "a": "carve", "t": 0.2},
-		{"id": "load", "hw": "fisch", "p": [1.95, 1.45], "l": [1.95, 0.3], "a": "push", "t": 0.14},
-		{"id": "smoke", "p": [1.6, 1.35], "l": [1.95, 0.3], "a": "stoke", "t": 0.32},
-		{"id": "unload", "p": [1.95, 1.45], "l": [1.95, 0.3], "a": "push", "t": 0.14}],
+		{"id": "load", "hw": "fisch", "p": [1.95, 0.95], "l": [1.95, 0.2], "a": "push", "t": 0.14},
+		{"id": "smoke", "p": [1.95, 0.95], "l": [1.95, 0.2], "a": "stoke", "t": 0.32},
+		{"id": "unload", "hw": "raeucherfisch", "p": [1.95, 0.95], "l": [1.95, 0.2], "a": "push", "t": 0.14}],
 	"brauerei": [
 		{"id": "mash", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "push", "t": 0.14},
 		{"id": "boil", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "stoke", "t": 0.36},
-		{"id": "fill", "p": [2.55, 1.75], "l": [2.55, 1.15], "a": "push", "t": 0.2}],
+		{"id": "fill", "hw": "bier", "p": [2.6, 0.75], "l": [2.85, 0.45], "a": "push", "t": 0.2}],
 	"kelterei": [
 		{"id": "load", "p": [1.9, 1.5], "l": [1.9, 0.5], "a": "push", "t": 0.14},
 		{"id": "press", "p": [1.25, 0.5], "l": [1.9, 0.5], "a": "push", "t": 0.36},
 		{"id": "fill", "p": [2.55, 1.75], "l": [2.55, 1.15], "a": "push", "t": 0.18}],
 	"kaeserei": [
 		{"id": "heat", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "stoke", "t": 0.3},
-		{"id": "mould", "p": [2.55, 1.6], "l": [2.55, 1.0], "a": "push", "t": 0.24},
-		{"id": "shelf", "hw": "kaese", "p": [2.1, 0.35], "l": [2.6, -0.3], "a": "push", "t": 0.14}],
+		{"id": "mould", "p": [2.55, 1.75], "l": [2.55, 1.15], "a": "push", "t": 0.24},
+		{"id": "shelf", "hw": "kaese", "p": [2.15, 1.65], "l": [2.45, 1.5], "a": "push", "t": 0.14}],
 	"konditorei": [
-		{"id": "mix", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.2},
-		{"id": "knead", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "push", "t": 0.14},
-		{"id": "bake", "p": [2.2, 0.6], "l": [2.45, -0.15], "a": "stoke", "t": 0.26},
-		{"id": "decor", "hw": "kuchen", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.14}],
+		{"id": "mix", "p": [1.85, 1.4], "l": [1.85, 0.9], "a": "carve", "t": 0.2},
+		{"id": "knead", "p": [1.85, 1.4], "l": [1.85, 0.9], "a": "push", "t": 0.14},
+		{"id": "bake", "p": [2.45, 0.45], "l": [2.45, -0.2], "a": "stoke", "t": 0.26},
+		{"id": "decor", "hw": "kuchen", "p": [1.85, 1.4], "l": [1.85, 0.9], "a": "carve", "t": 0.14}],
 	"baeckerei": [
-		{"id": "knead", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "push", "t": 0.18},
-		{"id": "shape", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "carve", "t": 0.14},
-		{"id": "bake", "p": [1.85, 1.45], "l": [1.85, 0.3], "a": "stoke", "t": 0.3},
-		{"id": "take", "hw": "brot", "p": [1.85, 1.45], "l": [1.85, 0.3], "a": "push", "t": 0.12}],
+		{"id": "knead", "p": [2.55, 1.6], "l": [2.55, 1.15], "a": "push", "t": 0.18},
+		{"id": "shape", "p": [2.55, 1.6], "l": [2.55, 1.15], "a": "carve", "t": 0.14},
+		{"id": "bake", "p": [1.95, 0.95], "l": [1.95, 0.15], "a": "stoke", "t": 0.3},
+		{"id": "take", "hw": "brot", "p": [1.95, 0.95], "l": [1.95, 0.15], "a": "push", "t": 0.12}],
 	"toepfer": [
 		{"id": "wedge", "p": [-1.6, 1.85], "l": [-1.6, 1.2], "a": "push", "t": 0.18},
 		{"id": "mould", "p": [-0.45, 1.85], "l": [-0.45, 1.25], "a": "carve", "t": 0.22},
@@ -771,32 +771,33 @@ func _a_koehler(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t:
 # METZGER: Hackklotz, Beil, Salzfass, Räucherstange mit Schinken
 # =====================================================================
 func _b_metzger(r: Node3D, P: Dictionary) -> void:
-	cyl(r, 0.28, 0.3, 0.55, Vector3(1.8, 0.27, 0.8), _mat(Color(0.5, 0.33, 0.2)))
-	cyl(r, 0.28, 0.28, 0.02, Vector3(1.8, 0.56, 0.8), _mat(Color(0.72, 0.58, 0.42)))
-	P.meat = box(r, Vector3(0.34, 0.14, 0.22), Vector3(1.8, 0.63, 0.8), _mat(Color(0.86, 0.5, 0.48)))
+	# Geräte-Baukasten: Schlachttisch mit Pökelfass und Hakengestell, Rauchkammer
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.8 / hs
+	tool(r, "schlachttisch_w", Vector3(1.8, 0, 0.8), 0.0, 0.8)
+	var kr := 0.62 / hs
+	tool(r, "rauchkammer_w", Vector3(2.62, 0, 0.1), -PI / 2, 0.62)
+	var top := 0.855 * k
+	P.meat = box(r, Vector3(0.24, 0.1, 0.16), Vector3(1.75, top + 0.05, 0.8), _mat(Color(0.86, 0.5, 0.48)))
 	P.pieces = []
 	for i in 3:
-		var pc := box(r, Vector3(0.1, 0.12, 0.2), Vector3(1.68 + i * 0.12, 0.63, 0.8), _mat(Color(0.86, 0.5, 0.48)))
+		var pc := box(r, Vector3(0.07, 0.09, 0.15), Vector3(1.66 + i * 0.09, top + 0.045, 0.8), _mat(Color(0.86, 0.5, 0.48)))
 		pc.visible = false
 		P.pieces.append(pc)
-	P.cleaver = pivot(r, Vector3(1.98, 0.6, 0.7))
-	box(P.cleaver, Vector3(0.14, 0.1, 0.01), Vector3(0, 0.0, 0), _mat(IRON, 0.0, 0.8, 0.3))
-	box(P.cleaver, Vector3(0.03, 0.03, 0.14), Vector3(0, 0.0, 0.07), _mat(DARK))
-	# Salzfass
-	cyl(r, 0.16, 0.14, 0.32, Vector3(2.45, 0.16, 1.15), _mat(WOOD))
-	cyl(r, 0.15, 0.15, 0.02, Vector3(2.45, 0.31, 1.15), _mat(Color(0.95, 0.95, 0.95)))
-	# Gestell mit Haken
-	for z in [-0.1, 0.65]:
-		box(r, Vector3(0.07, 1.4, 0.07), Vector3(2.6, 0.7, z), _mat(DARK))
-	box(r, Vector3(0.06, 0.06, 0.85), Vector3(2.6, 1.38, 0.28), _mat(DARK))
+	P.cleaver = pivot(r, Vector3(1.95, top + 0.04, 0.72))
+	box(P.cleaver, Vector3(0.1, 0.07, 0.01), Vector3(0, 0.0, 0), _mat(IRON, 0.0, 0.35, 0.3))
+	box(P.cleaver, Vector3(0.025, 0.025, 0.12), Vector3(0, 0.0, 0.06), _mat(DARK))
+	P.cleaver_y = top + 0.04
+	# Schinken hängen in der Rauchkammer (Tür zeigt zum Hof)
 	P.hams = []
 	for i in 3:
-		var hp := pivot(r, Vector3(2.6, 1.34, 0.0 + i * 0.26))
-		cyl(hp, 0.005, 0.005, 0.16, Vector3(0, -0.08, 0), _mat(IRON))
-		var ham: Node3D = item(hp, "schinken", Vector3(0, -0.3, 0), 0.9)
+		var hp := pivot(r, Vector3(2.62, 1.6 * kr, 0.1 + (i - 1) * 0.17))
+		cyl(hp, 0.004, 0.004, 0.1, Vector3(0, -0.05, 0), _mat(IRON))
+		var ham: Node3D = item(hp, "schinken", Vector3(0, -0.2, 0), 0.6)
 		ham.rotation = Vector3(0, 0, PI / 2)
 		P.hams.append(hp)
 	P.n_hams = 1
+	P.smoke = fx(r, "smoke", Vector3(2.62, 2.25 * kr, 0.1))
 
 func _a_metzger(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var chop := 0.0
@@ -828,8 +829,9 @@ func _a_metzger(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t:
 			P.n_hams = 1
 		"":
 			P.meat.visible = false
-	P.cleaver.position.y = 0.6 + chop * 0.35
+	P.cleaver.position.y = float(P.cleaver_y) + chop * 0.25
 	P.cleaver.rotation.x = -chop * 1.2
+	P.smoke.emitting = working
 	for i in 3:
 		var hp: Node3D = P.hams[i]
 		hp.visible = i < int(P.n_hams)
@@ -839,37 +841,33 @@ func _a_metzger(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t:
 # RÄUCHEREI: Fische ausnehmen, in den Räucherschrank hängen, räuchern
 # =====================================================================
 func _b_raeucherei(r: Node3D, P: Dictionary) -> void:
-	# Räucherschrank aus Brettern mit Klapptür vorne
-	var cab := Vector3(1.95, 0.0, 0.25)
-	box(r, Vector3(0.8, 0.08, 0.7), cab + Vector3(0, 1.4, 0), _mat(DARK))
-	for x in [-0.37, 0.37]:
-		box(r, Vector3(0.06, 1.4, 0.66), cab + Vector3(x, 0.7, 0), _mat(WOOD))
-	box(r, Vector3(0.8, 1.4, 0.06), cab + Vector3(0, 0.7, -0.33), _mat(WOOD))
-	cyl(r, 0.08, 0.09, 0.5, cab + Vector3(0.2, 1.65, -0.15), _mat(STONE))
-	P.fire = box(r, Vector3(0.5, 0.08, 0.4), cab + Vector3(0, 0.1, 0), _mat(Color(1, 0.35, 0.05), 0.6))
-	box(r, Vector3(0.6, 0.12, 0.5), cab + Vector3(0, 0.04, 0), _mat(STONE.darkened(0.2)))
-	P.door = pivot(r, cab + Vector3(-0.4, 0.0, 0.34))
-	box(P.door, Vector3(0.78, 1.32, 0.04), Vector3(0.4, 0.72, 0), _mat(WOOD.darkened(0.1)))
-	box(P.door, Vector3(0.04, 0.08, 0.06), Vector3(0.72, 0.72, 0.04), _mat(IRON))
+	# Geräte-Baukasten: gemauerter Räucherofen (Tür und Fische beweglich), Spießbank
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.78 / hs
+	var cab := Vector3(1.95, 0.0, 0.2)
+	tool(r, "raeucherofen_w", cab, 0.0, 0.78)
+	P.fire = box(r, Vector3(0.75 * k, 0.04, 0.6 * k), cab + Vector3(0, 0.2 * k, 0), _mat(Color(1, 0.35, 0.05), 0.6))
+	P.door = pivot(r, cab + Vector3(-0.5 * k, 0.0, 0.48 * k))
+	box(P.door, Vector3(1.0 * k, 1.5 * k, 0.03), Vector3(0.5 * k, 0.95 * k, 0), _mat(WOOD.darkened(0.1)))
+	box(P.door, Vector3(0.03, 0.05, 0.04), Vector3(0.92 * k, 0.95 * k, 0.03), _mat(IRON))
 	P.fish = []
 	P.tint = StandardMaterial3D.new()
 	P.tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	P.tint.albedo_color = Color(0.85, 0.5, 0.12, 0.0)
 	for i in 4:
-		var fp := pivot(r, cab + Vector3(-0.24 + i * 0.16, 1.22, 0.0))
-		var fsh := item(fp, "fisch", Vector3(0, -0.2, 0), 0.8)
+		var fp := pivot(r, cab + Vector3((-0.3 + i * 0.2) * k, 1.6 * k, 0.05 * k))
+		var fsh := item(fp, "fisch", Vector3(0, -0.14, 0), 0.6)
 		fsh.rotation = Vector3(0, PI / 2, PI / 2)
 		if fsh is MeshInstance3D:
 			(fsh as MeshInstance3D).material_overlay = P.tint   # goldbraun geräuchert
 		P.fish.append(fp)
-	P.smoke = fx(r, "smoke", cab + Vector3(0.2, 1.95, -0.15))
-	P.inner = fx(r, "smoke", cab + Vector3(0, 0.3, 0.35))
+	P.smoke = fx(r, "smoke", cab + Vector3(0, 2.4 * k, -0.15 * k))
+	P.inner = fx(r, "smoke", cab + Vector3(0, 0.4 * k, 0.4 * k))
 	P.inner.amount = 6
-	# Ausnehm-Tisch
-	box(r, Vector3(0.6, 0.05, 0.36), Vector3(2.6, 0.72, 1.2), _mat(WOOD))
-	box(r, Vector3(0.5, 0.7, 0.28), Vector3(2.6, 0.35, 1.2), _mat(DARK))
-	P.table_fish = item(r, "fisch", Vector3(2.6, 0.78, 1.2), 0.9)
-	cyl(r, 0.12, 0.1, 0.16, Vector3(2.95, 0.08, 1.45), _mat(WOOD))
+	# Spießbank zum Ausnehmen
+	var kb := 0.85 / hs
+	tool(r, "spiessbank", Vector3(2.6, 0, 1.2), 0.0, 0.85)
+	P.table_fish = item(r, "fisch", Vector3(2.5, 0.82 * kb + 0.03, 1.2), 0.8)
 
 func _a_raeucherei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var door := 0.0
@@ -911,26 +909,30 @@ func _a_raeucherei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float,
 # BRAUEREI: Malz einmaischen, Sud kochen und rühren, Fass abfüllen
 # =====================================================================
 func _b_brauerei(r: Node3D, P: Dictionary) -> void:
-	# gemauerter Herd mit Kupferkessel
-	cyl(r, 0.42, 0.46, 0.45, Vector3(1.85, 0.22, 0.55), _mat(STONE), Vector3.ZERO, 16)
-	P.fire = box(r, Vector3(0.3, 0.16, 0.04), Vector3(1.85, 0.16, 0.98), _mat(Color(1, 0.35, 0.05), 0.8))
-	cyl(r, 0.4, 0.33, 0.42, Vector3(1.85, 0.66, 0.55), _mat(COPPER, 0.0, 0.8, 0.35), Vector3.ZERO, 18)
-	torus(r, 0.38, 0.43, Vector3(1.85, 0.87, 0.55), _mat(COPPER.darkened(0.2), 0.0, 0.8, 0.35))
-	P.wort = cyl(r, 0.37, 0.37, 0.02, Vector3(1.85, 0.6, 0.55), _mat(Color(0.75, 0.55, 0.2), 0.0, 0.1, 0.2), Vector3.ZERO, 18)
-	P.paddle = pivot(r, Vector3(1.85, 0.7, 0.55))
-	cyl(P.paddle, 0.018, 0.018, 0.9, Vector3(0.2, 0.25, 0), _mat(WOOD), Vector3(0, 0, 0.35))
-	box(P.paddle, Vector3(0.12, 0.2, 0.02), Vector3(0.13, -0.12, 0), _mat(WOOD))
-	P.steam = fx(r, "steam", Vector3(1.85, 0.95, 0.55))
-	P.grain = pivot(r, Vector3(1.35, 0.0, 1.15))
-	cyl(P.grain, 0.15, 0.17, 0.35, Vector3(0, 0.17, 0), _mat(Color(0.82, 0.72, 0.5)))
-	ball(P.grain, 0.15, Vector3(0, 0.36, 0), _mat(Color(0.85, 0.72, 0.38)), Vector3(1, 0.4, 1))
-	# Fass mit Hahn
-	P.keg = pivot(r, Vector3(2.55, 0.0, 1.15))
-	cyl(P.keg, 0.2, 0.2, 0.46, Vector3(0, 0.23, 0), _mat(WOOD), Vector3.ZERO, 14)
-	for y in [0.07, 0.39]:
-		torus(P.keg, 0.19, 0.215, Vector3(0, y, 0), _mat(IRON))
-	P.foam = cyl(P.keg, 0.18, 0.18, 0.01, Vector3(0, 0.47, 0), _mat(Color(0.98, 0.96, 0.88)))
-	P.pour = cyl(r, 0.02, 0.02, 0.45, Vector3(2.4, 0.72, 1.0), _mat(Color(0.85, 0.6, 0.15), 0.4), Vector3(0.6, 0, 0.5))
+	# Geräte-Baukasten: Kupfer-Sudkessel auf gemauertem Feuer, Gärbottich mit Fasslager, Kühlschiff + Maischbottich (Deko)
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.8 / hs
+	tool(r, "sudkessel_w", Vector3(1.85, 0, 0.55), 0.0, 0.8)
+	tool(r, "gaerbottich", Vector3(2.5, 0, -0.35), PI / 2, 0.62)
+	tool(r, "kuehlschiff", Vector3(2.0, 0, 1.55), PI, 0.55)
+	P.fire = box(r, Vector3(0.26 * k, 0.18 * k, 0.04), Vector3(1.85, 0.12 * k, 0.55 + 0.6 * k), _mat(Color(1, 0.35, 0.05), 0.8))
+	P.wort = cyl(r, 0.53 * k, 0.53 * k, 0.012, Vector3(1.85, 1.05 * k, 0.55), _mat(Color(0.75, 0.55, 0.2), 0.0, 0.1, 0.2), Vector3.ZERO, 20)
+	P.wort_lo = 0.7 * k
+	P.wort_hi = 1.06 * k
+	P.paddle = pivot(r, Vector3(1.85, 1.0 * k, 0.55))
+	cyl(P.paddle, 0.014, 0.014, 0.75, Vector3(0.14, 0.25, 0), _mat(WOOD), Vector3(0, 0, 0.35))
+	box(P.paddle, Vector3(0.08, 0.16, 0.015), Vector3(0.08, -0.08, 0), _mat(WOOD))
+	P.steam = fx(r, "steam", Vector3(1.85, 1.15 * k, 0.55))
+	P.grain = pivot(r, Vector3(1.4, 0.0, 1.05))
+	cyl(P.grain, 0.12, 0.14, 0.3, Vector3(0, 0.15, 0), _mat(Color(0.82, 0.72, 0.5)))
+	ball(P.grain, 0.12, Vector3(0, 0.31, 0), _mat(Color(0.85, 0.72, 0.38)), Vector3(1, 0.4, 1))
+	# Fass zum Abfüllen am Zapfhahn des Gärbottichs
+	P.keg = pivot(r, Vector3(2.85, 0.0, 0.45))
+	cyl(P.keg, 0.16, 0.16, 0.38, Vector3(0, 0.19, 0), _mat(WOOD), Vector3.ZERO, 14)
+	for y in [0.06, 0.32]:
+		torus(P.keg, 0.155, 0.175, Vector3(0, y, 0), _mat(IRON))
+	P.foam = cyl(P.keg, 0.14, 0.14, 0.01, Vector3(0, 0.385, 0), _mat(Color(0.98, 0.96, 0.88)))
+	P.pour = cyl(r, 0.015, 0.015, 0.25, Vector3(2.85, 0.52, 0.42), _mat(Color(0.85, 0.6, 0.15), 0.4), Vector3(0.3, 0, 0))
 	P.pour.visible = false
 
 func _a_brauerei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
@@ -959,7 +961,7 @@ func _a_brauerei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 			(P.wort.material_override as StandardMaterial3D).albedo_color = Color(0.75, 0.55, 0.2)
 		"out":
 			P.foam.visible = true
-	P.wort.position.y = 0.48 + lvl * 0.36
+	P.wort.position.y = lerpf(float(P.wort_lo), float(P.wort_hi), lvl)
 	P.paddle.rotation.y += dt * stir * 2.2
 	glow(P.fire, fire, Color(1.0, 0.35, 0.05), Color(0.15, 0.12, 0.1))
 
@@ -1026,38 +1028,33 @@ func _a_kelterei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 # KÄSEREI: Milch im Kessel erwärmen, Bruch in die Form, ins Reiferegal
 # =====================================================================
 func _b_kaeserei(r: Node3D, P: Dictionary) -> void:
-	cyl(r, 0.36, 0.4, 0.4, Vector3(1.85, 0.2, 0.55), _mat(STONE), Vector3.ZERO, 16)
-	P.fire = box(r, Vector3(0.24, 0.14, 0.04), Vector3(1.85, 0.14, 0.92), _mat(Color(1, 0.35, 0.05), 0.8))
-	cyl(r, 0.33, 0.28, 0.34, Vector3(1.85, 0.57, 0.55), _mat(COPPER, 0.0, 0.8, 0.35), Vector3.ZERO, 18)
-	P.milk = cyl(r, 0.3, 0.3, 0.02, Vector3(1.85, 0.68, 0.55), _mat(Color(0.98, 0.97, 0.92)), Vector3.ZERO, 18)
-	P.curd = pivot(r, Vector3(1.85, 0.69, 0.55))
+	# Geräte-Baukasten: Kupferkessel am Schwenkgalgen über offenem Feuer, Käsepresse mit Reiferegal
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.85 / hs
+	tool(r, "kaesekessel", Vector3(1.9, 0, 0.55), 0.0, 0.85)
+	var kp := 0.7 / hs
+	tool(r, "kaesepresse", Vector3(2.55, 0, 1.15), PI, 0.7)
+	P.fire = box(r, Vector3(0.24 * k, 0.05, 0.24 * k), Vector3(1.9, 0.07 * k, 0.55), _mat(Color(1, 0.35, 0.05), 0.8))
+	P.milk_y = 0.735 * k
+	P.milk = cyl(r, 0.355 * k, 0.355 * k, 0.012, Vector3(1.9, P.milk_y, 0.55), _mat(Color(0.98, 0.97, 0.92)), Vector3.ZERO, 18)
+	P.curd = pivot(r, Vector3(1.9, P.milk_y + 0.01, 0.55))
 	for i in 6:
-		ball(P.curd, 0.06, Vector3(randf_range(-0.18, 0.18), 0.0, randf_range(-0.18, 0.18)), _mat(Color(0.98, 0.93, 0.7)), Vector3(1, 0.5, 1))
-	P.stick = pivot(r, Vector3(1.85, 0.7, 0.55))
-	cyl(P.stick, 0.015, 0.015, 0.7, Vector3(0.15, 0.22, 0), _mat(WOOD), Vector3(0, 0, 0.4))
-	P.steam = fx(r, "steam", Vector3(1.85, 0.8, 0.55))
-	# Käsepresse
-	box(r, Vector3(0.5, 0.06, 0.4), Vector3(2.55, 0.6, 1.0), _mat(WOOD))
-	box(r, Vector3(0.44, 0.58, 0.34), Vector3(2.55, 0.29, 1.0), _mat(DARK))
-	cyl(r, 0.13, 0.13, 0.12, Vector3(2.55, 0.69, 1.0), _mat(WOOD.lightened(0.15)))
-	P.press = pivot(r, Vector3(2.55, 1.0, 1.0))
-	cyl(P.press, 0.12, 0.12, 0.04, Vector3(0, -0.2, 0), _mat(WOOD))
-	cyl(P.press, 0.02, 0.02, 0.5, Vector3(0, 0.05, 0), _mat(IRON))
-	for x in [-0.2, 0.2]:
-		box(r, Vector3(0.04, 0.6, 0.04), Vector3(2.55 + x, 0.92, 1.0), _mat(DARK))
-	box(r, Vector3(0.46, 0.05, 0.06), Vector3(2.55, 1.22, 1.0), _mat(DARK))
-	P.wheel = cyl(r, 0.12, 0.12, 0.1, Vector3(2.55, 0.69, 1.0), _mat(Color(0.98, 0.9, 0.6)))
+		ball(P.curd, 0.04, Vector3(randf_range(-0.14, 0.14), 0.0, randf_range(-0.14, 0.14)), _mat(Color(0.98, 0.93, 0.7)), Vector3(1, 0.5, 1))
+	P.stick = pivot(r, Vector3(1.9, P.milk_y, 0.55))
+	cyl(P.stick, 0.012, 0.012, 0.55, Vector3(0.12, 0.18, 0), _mat(WOOD), Vector3(0, 0, 0.4))
+	P.steam = fx(r, "steam", Vector3(1.9, P.milk_y + 0.1, 0.55))
+	# beweglicher Pressdeckel + frischer Laib in der Form (Presse ist um 180° gedreht)
+	P.press = pivot(r, Vector3(2.55 + 0.15 * kp, 0.95 * kp, 1.15))
+	cyl(P.press, 0.09, 0.09, 0.03, Vector3(0, 0, 0), _mat(WOOD))
+	P.press_y = 0.95 * kp
+	P.wheel = cyl(r, 0.085, 0.085, 0.08, Vector3(2.55 + 0.15 * kp, 0.78 * kp, 1.15), _mat(Color(0.98, 0.9, 0.6)))
 	P.wheel.visible = false
-	# Reiferegal an der Hauswand
-	for y in [0.35, 0.75, 1.15]:
-		box(r, Vector3(0.7, 0.04, 0.3), Vector3(2.4, y, -0.35), _mat(WOOD))
-	for x in [-0.33, 0.33]:
-		box(r, Vector3(0.04, 1.3, 0.3), Vector3(2.4 + x, 0.65, -0.35), _mat(DARK))
 	P.shelf = []
-	for i in 6:
-		var w := cyl(r, 0.1, 0.1, 0.08, Vector3(2.22 + (i % 3) * 0.18, 0.41 + floor(i / 3.0) * 0.4, -0.35), _mat(Color(0.95, 0.78, 0.35).darkened(i * 0.05)))
+	for i in 6:   # Laibe kommen auf das unterste Reifebrett
+		var w := cyl(r, 0.075, 0.075, 0.07, Vector3(2.55 + (-0.39 + (i % 4) * 0.26) * kp, (0.52 + 0.06) * kp + 0.035, 1.15 + 0.55 * kp), _mat(Color(0.95, 0.78, 0.35).darkened(i * 0.04)))
+		w.visible = false
 		P.shelf.append(w)
-	P.n_shelf = 3
+	P.n_shelf = 0
 
 func _a_kaeserei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var fire := 0.2 + 0.05 * sin(t * 6.0)
@@ -1073,7 +1070,7 @@ func _a_kaeserei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 			P.curd.scale = Vector3.ONE * ss(seg(f, 0.5, 1.0))
 			P.stick.rotation.y += dt * 2.0
 		"mould":
-			P.milk.position.y = 0.68 - ss(f) * 0.15
+			P.milk.position.y = float(P.milk_y) - ss(f) * 0.1
 			P.wheel.visible = true
 			down = ss(seg(f, 0.2, 0.7))
 		"shelf":
@@ -1082,42 +1079,43 @@ func _a_kaeserei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 				P.n_shelf = mini(6, int(P.n_shelf) + 0) if P.get("placed", false) else mini(6, int(P.n_shelf) + 1)
 				P.placed = true
 		"fetch":
-			P.milk.position.y = 0.68
+			P.milk.position.y = float(P.milk_y)
 			P.placed = false
-			if int(P.n_shelf) >= 6:
-				P.n_shelf = 3
-	P.press.position.y = 1.0 - down * 0.14
+			if int(P.n_shelf) >= 4:
+				P.n_shelf = 0
+	P.press.position.y = float(P.press_y) - down * 0.08
 	for i in 6:
-		P.shelf[i].visible = i < int(P.n_shelf)
+		P.shelf[i].visible = i < mini(4, int(P.n_shelf))
 	glow(P.fire, fire, Color(1.0, 0.35, 0.05), Color(0.15, 0.12, 0.1))
 
 # =====================================================================
 # KONDITOREI: Teig rühren, kneten, im kleinen Ofen backen, verzieren
 # =====================================================================
 func _b_konditorei(r: Node3D, P: Dictionary) -> void:
-	box(r, Vector3(0.8, 0.06, 0.42), Vector3(1.8, 0.78, 0.85), _mat(Color(0.82, 0.7, 0.52)))
-	for x in [-0.34, 0.34]:
-		for z in [-0.16, 0.16]:
-			box(r, Vector3(0.06, 0.76, 0.06), Vector3(1.8 + x, 0.38, 0.85 + z), _mat(DARK))
-	P.bowl = cyl(r, 0.13, 0.09, 0.1, Vector3(1.62, 0.86, 0.85), _mat(Color(0.85, 0.82, 0.75)))
-	P.spoon = pivot(r, Vector3(1.62, 0.9, 0.85))
-	cyl(P.spoon, 0.01, 0.01, 0.22, Vector3(0.05, 0.08, 0), _mat(WOOD), Vector3(0, 0, 0.4))
-	P.dough = ball(r, 0.1, Vector3(1.9, 0.86, 0.85), _mat(Color(0.96, 0.88, 0.68)), Vector3(1, 0.6, 1))
-	P.cake = pivot(r, Vector3(1.95, 0.81, 0.85))
-	cyl(P.cake, 0.15, 0.15, 0.12, Vector3(0, 0.06, 0), _mat(Color(0.72, 0.45, 0.22)))
-	P.icing = cyl(P.cake, 0.155, 0.155, 0.03, Vector3(0, 0.13, 0), _mat(Color(0.98, 0.9, 0.92)))
+	# Geräte-Baukasten: Rührtisch (Schüssel, Teig und Kuchen beweglich) und kleiner Holzbackofen
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.85 / hs
+	tool(r, "ruehrtisch_w", Vector3(1.85, 0, 0.9), 0.0, 0.85)
+	var top := 0.85 * k
+	P.bowl = cyl(r, 0.1, 0.07, 0.08, Vector3(1.66, top + 0.04, 0.9), _mat(Color(0.35, 0.45, 0.6)))
+	P.spoon = pivot(r, Vector3(1.66, top + 0.07, 0.9))
+	cyl(P.spoon, 0.008, 0.008, 0.18, Vector3(0.04, 0.06, 0), _mat(WOOD), Vector3(0, 0, 0.4))
+	P.dough = ball(r, 0.08, Vector3(1.85, top + 0.04, 0.95), _mat(Color(0.96, 0.88, 0.68)), Vector3(1, 0.6, 1))
+	P.cake = pivot(r, Vector3(2.05, top + 0.005, 0.97))
+	cyl(P.cake, 0.11, 0.11, 0.09, Vector3(0, 0.045, 0), _mat(Color(0.72, 0.45, 0.22)))
+	P.icing = cyl(P.cake, 0.115, 0.115, 0.025, Vector3(0, 0.1, 0), _mat(Color(0.98, 0.9, 0.92)))
 	P.cherries = []
 	for i in 6:
 		var a := TAU * i / 6.0
-		P.cherries.append(ball(P.cake, 0.025, Vector3(cos(a) * 0.1, 0.16, sin(a) * 0.1), _mat(Color(0.8, 0.05, 0.1), 0.0, 0.1, 0.2)))
-	# kleiner Backofen
-	box(r, Vector3(0.6, 0.7, 0.5), Vector3(2.45, 0.35, -0.15), _mat(Color(0.75, 0.5, 0.38)))
-	box(r, Vector3(0.64, 0.06, 0.54), Vector3(2.45, 0.73, -0.15), _mat(STONE))
-	P.glow = box(r, Vector3(0.3, 0.2, 0.02), Vector3(2.45, 0.36, 0.11), _mat(Color(1, 0.45, 0.1), 0.4))
-	P.door = pivot(r, Vector3(2.3, 0.26, 0.13))
-	box(P.door, Vector3(0.32, 0.22, 0.03), Vector3(0.15, 0.11, 0), _mat(IRON))
-	cyl(r, 0.06, 0.07, 0.5, Vector3(2.55, 1.0, -0.25), _mat(STONE))
-	P.flour = fx(r, "flour", Vector3(1.9, 0.9, 0.85))
+		P.cherries.append(ball(P.cake, 0.02, Vector3(cos(a) * 0.075, 0.12, sin(a) * 0.075), _mat(Color(0.8, 0.05, 0.1), 0.0, 0.1, 0.2)))
+	# kleiner Holzbackofen (gleiches Modell wie in der Bäckerei, kleiner)
+	var ko := 0.55 / hs
+	var o := Vector3(2.45, 0, -0.2)
+	tool(r, "backofen_w", o, 0.0, 0.55)
+	P.glow = box(r, Vector3(0.36 * ko, 0.3 * ko, 0.02), o + Vector3(0, 0.88 * ko, 0.64 * ko), _mat(Color(1, 0.45, 0.1), 0.4))
+	P.door = pivot(r, o + Vector3(-0.2 * ko, 0.66 * ko, 0.68 * ko))
+	box(P.door, Vector3(0.4 * ko, 0.42 * ko, 0.02), Vector3(0.2 * ko, 0.21 * ko, 0), _mat(IRON))
+	P.flour = fx(r, "flour", Vector3(1.85, top + 0.08, 0.95))
 
 func _a_konditorei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var heat := 0.15
@@ -1152,40 +1150,40 @@ func _a_konditorei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float,
 # BÄCKEREI: Teig kneten, Laibe formen, mit dem Schieber in den Holzofen
 # =====================================================================
 func _b_baeckerei(r: Node3D, P: Dictionary) -> void:
-	# Kuppelofen aus Lehm mit Tür und Glut
-	var o := Vector3(1.85, 0.0, -0.05)
-	box(r, Vector3(1.0, 0.5, 0.95), o + Vector3(0, 0.25, 0), _mat(STONE))
-	ball(r, 0.5, o + Vector3(0, 0.5, 0), _mat(Color(0.78, 0.52, 0.38)), Vector3(1.0, 0.78, 0.95))
-	cyl(r, 0.08, 0.1, 0.45, o + Vector3(0.0, 1.05, -0.25), _mat(STONE))
-	box(r, Vector3(0.36, 0.28, 0.12), o + Vector3(0, 0.66, 0.42), _mat(Color(0.7, 0.45, 0.33)))
-	P.glow = box(r, Vector3(0.26, 0.18, 0.02), o + Vector3(0, 0.64, 0.49), _mat(Color(1, 0.45, 0.1), 0.4))
-	P.door = pivot(r, o + Vector3(-0.15, 0.55, 0.5))
-	box(P.door, Vector3(0.3, 0.22, 0.03), Vector3(0.15, 0.1, 0), _mat(IRON))
-	P.smoke = fx(r, "smoke", o + Vector3(0, 1.3, -0.25))
-	# Brotschieber
-	P.peel = pivot(r, o + Vector3(0, 0.66, 0.9))
-	cyl(P.peel, 0.015, 0.015, 1.1, Vector3(0, 0, 0.3), _mat(WOOD), Vector3(PI / 2, 0, 0))
-	box(P.peel, Vector3(0.24, 0.015, 0.22), Vector3(0, 0, -0.32), _mat(WOOD.lightened(0.1)))
-	# Knettisch und Teig
-	box(r, Vector3(0.7, 0.06, 0.4), Vector3(2.6, 0.76, 1.15), _mat(Color(0.82, 0.7, 0.52)))
-	for x in [-0.3, 0.3]:
-		box(r, Vector3(0.06, 0.74, 0.32), Vector3(2.6 + x, 0.37, 1.15), _mat(DARK))
-	P.dough = ball(r, 0.14, Vector3(2.6, 0.84, 1.15), _mat(Color(0.96, 0.88, 0.68)), Vector3(1, 0.6, 1))
+	# Geräte-Baukasten: Holzbackofen mit Schutzdach (Tür beweglich), Backtrog mit Gärkörben
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.8 / hs
+	var o := Vector3(1.95, 0.0, -0.2)
+	tool(r, "backofen_w", o, 0.0, 0.8)
+	P.glow = box(r, Vector3(0.36 * k, 0.3 * k, 0.02), o + Vector3(0, 0.88 * k, 0.64 * k), _mat(Color(1, 0.45, 0.1), 0.4))
+	P.door = pivot(r, o + Vector3(-0.2 * k, 0.66 * k, 0.68 * k))
+	box(P.door, Vector3(0.4 * k, 0.42 * k, 0.02), Vector3(0.2 * k, 0.21 * k, 0), _mat(IRON))
+	P.smoke = fx(r, "smoke", o + Vector3(0, 1.55 * k, 0.35 * k))
+	# Brotschieber (beweglich) vor dem Ofenmund
+	P.peel = pivot(r, o + Vector3(0, 0.88 * k, 0.64 * k + 0.45))
+	cyl(P.peel, 0.012, 0.012, 0.9, Vector3(0, 0, 0.25), _mat(WOOD), Vector3(PI / 2, 0, 0))
+	box(P.peel, Vector3(0.18, 0.012, 0.16), Vector3(0, 0, -0.25), _mat(WOOD.lightened(0.1)))
+	# Backtrog
+	var kt := 0.9 / hs
+	var tp := Vector3(2.55, 0, 1.15)
+	tool(r, "backtrog_w", tp, 0.0, 0.9)
+	var top := 0.74 * kt
+	P.dough = ball(r, 0.11, tp + Vector3(-0.08, top + 0.02, 0), _mat(Color(0.96, 0.88, 0.68)), Vector3(1, 0.6, 1))
 	P.loaves = []
 	for i in 3:
-		var l := ball(r, 0.07, Vector3(2.45 + i * 0.15, 0.82, 1.15), _mat(Color(0.96, 0.88, 0.68)), Vector3(1.3, 0.7, 0.9))
+		var l := ball(r, 0.055, tp + Vector3(0.05 + i * 0.1, top + 0.02, 0.0), _mat(Color(0.96, 0.88, 0.68)), Vector3(1.3, 0.7, 0.9))
 		P.loaves.append(l)
-	# Brotregal
-	box(r, Vector3(0.5, 0.04, 0.3), Vector3(2.65, 0.45, 0.35), _mat(WOOD))
-	box(r, Vector3(0.5, 0.04, 0.3), Vector3(2.65, 0.85, 0.35), _mat(WOOD))
-	for x in [-0.23, 0.23]:
-		box(r, Vector3(0.04, 0.9, 0.3), Vector3(2.65 + x, 0.45, 0.35), _mat(DARK))
+	# Brotregal neben dem Ofen
+	box(r, Vector3(0.45, 0.035, 0.26), Vector3(2.75, 0.42, 0.45), _mat(WOOD))
+	box(r, Vector3(0.45, 0.035, 0.26), Vector3(2.75, 0.8, 0.45), _mat(WOOD))
+	for x in [-0.21, 0.21]:
+		box(r, Vector3(0.035, 0.85, 0.26), Vector3(2.75 + x, 0.42, 0.45), _mat(DARK))
 	P.rack = []
 	for i in 6:
-		var bb: Node3D = item(r, "brot", Vector3(2.5 + (i % 3) * 0.15, 0.52 + floor(i / 3.0) * 0.4, 0.35), 0.7)
+		var bb: Node3D = item(r, "brot", Vector3(2.61 + (i % 3) * 0.14, 0.49 + floor(i / 3.0) * 0.38, 0.45), 0.65)
 		P.rack.append(bb)
 	P.n_rack = 2
-	P.flour = fx(r, "flour", Vector3(2.6, 0.85, 1.15))
+	P.flour = fx(r, "flour", tp + Vector3(0, top + 0.05, 0))
 
 func _a_baeckerei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var heat := 0.35 + 0.08 * sin(t * 5.0) if working else 0.1
