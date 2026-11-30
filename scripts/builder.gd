@@ -829,6 +829,10 @@ func model(t: String, lvl := 0) -> Node3D:
 			for g in n.find_children(nm, "", true, false):
 				g.get_parent().remove_child(g)
 				g.free()   # Flachsbündel an der Hauswand links weg
+	if t == "winzer":
+		for nm in ["Node52/Node50", "Node52/Node51"]:   # zwei Traubenkörbe neben der Haustür weg
+			if n.has_node(nm):
+				n.get_node(nm).free()
 	if t == "hopfenbauer" and n.has_node("Node10/Node8"):
 		n.get_node("Node10/Node8").free()   # lose Hopfendolden neben der Tür weg
 	if t == "hopfenbauer":
@@ -2291,8 +2295,10 @@ func place_loaded(sv: Dictionary) -> void:
 		n.scale = Vector3.ONE * SCALE
 		# fertige Gebäude stehen auf eingeebnetem Platz
 		if t != "bruecke":
-			rec.flat = terrain.add_flat(p.x, p.z, (float(economy.type_info(t).r) + 0.4) * SCALE, 1.0)
+			rec.flat = terrain.add_flat(p.x, p.z, ((1.2 if t == "winzer" else float(economy.type_info(t).r)) + 0.4) * SCALE, 1.0)
 			n.position.y = rec.flat.y
+			if t == "winzer":
+				rec.vineyard = terrain.add_vineyard(p, n.rotation.y, SCALE, rec.flat.y)   # Weinberg: Hang glätten + freiräumen
 		if military and military.is_military(t):
 			military.load_tower(rec, sv.get("garrison", 0))
 		elif settlers:

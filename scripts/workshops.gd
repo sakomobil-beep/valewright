@@ -2103,6 +2103,7 @@ func _b_winzer(r: Node3D, P: Dictionary) -> void:
 	var wire_m := _mat(Color(0.55, 0.55, 0.55), 0.0, 0.6, 0.4)
 	var bark := _mat(Color(0.33, 0.24, 0.17))
 	var leaf_ms := [_mat(Color(0.28, 0.5, 0.18)), _mat(Color(0.36, 0.58, 0.2)), _mat(Color(0.45, 0.62, 0.22)), _mat(Color(0.72, 0.66, 0.25))]
+	_wine_emblem(r)
 	P.grape_m = _mat(Color(0.5, 0.68, 0.3), 0.0, 0.0, 0.45)
 	P.rows = []
 	var rng := RandomNumberGenerator.new()
@@ -2294,6 +2295,40 @@ func _flax_emblem(r: Node3D, pos: Vector3) -> void:
 		var a := j * TAU / 5.0 + PI / 2
 		ball(em, 0.065, fc + Vector3(cos(a), sin(a), 0) * 0.062, blue if j % 2 else blue2, Vector3(0.75, 1.0, 0.22)).rotation = Vector3(0, 0, a - PI / 2)
 	ball(em, 0.028, fc + Vector3(0, 0, 0.012), _mat(Color(0.98, 0.84, 0.3)), Vector3(1, 1, 0.5))   # gelbe Mitte
+
+# Winzer-Schild: schmiedeeiserner Ausleger an der vorderen Hausecke (Obergeschoss), daran hängt die Holzscheibe
+# mit einer dunkelblauen Traube, Weinblatt und Ranke – von vorn gut zu sehen
+func _wine_emblem(r: Node3D) -> void:
+	var iron := _mat(Color(0.13, 0.12, 0.12), 0.0, 0.6, 0.5)
+	var y := 1.78
+	var z := 1.04
+	cyl(r, 0.014, 0.014, 0.5, Vector3(1.42, y, z), iron, Vector3(0, 0, PI / 2), 6)   # Ausleger
+	var br := Vector3(1.5, y, z) - Vector3(1.19, y - 0.3, z)
+	cyl(r, 0.01, 0.01, br.length(), Vector3(1.19, y - 0.3, z) + br * 0.5, iron, Vector3(0, 0, -atan2(br.x, br.y)), 5)   # Strebe
+	box(r, Vector3(0.03, 0.12, 0.05), Vector3(1.18, y - 0.02, z), iron)   # Wandhalter
+	box(r, Vector3(0.03, 0.08, 0.05), Vector3(1.18, y - 0.3, z), iron)
+	ball(r, 0.025, Vector3(1.68, y, z), iron)   # Zierkugel am Ende
+	for cx in [1.34, 1.56]:
+		cyl(r, 0.005, 0.005, 0.08, Vector3(cx, y - 0.045, z), iron, Vector3.ZERO, 4)   # Kettchen
+	var em := _sign_disc(r, Vector3(1.45, y - 0.29, z - 0.025))
+	var leaf := _mat(Color(0.25, 0.5, 0.18))
+	var leaf2 := _mat(Color(0.33, 0.58, 0.2))
+	var stem := _mat(Color(0.42, 0.28, 0.14))
+	cyl(em, 0.012, 0.012, 0.1, Vector3(0.0, 0.15, 0.035), stem, Vector3(0, 0, -0.3), 5)   # Stiel
+	for lj in 5:   # Weinblatt oben links, fünflappig
+		var la := -0.3 + (lj - 2) * 0.55
+		ball(em, 0.05, Vector3(-0.07, 0.12, 0.034) + Vector3(sin(la), cos(la), 0) * 0.04, leaf if lj % 2 else leaf2, Vector3(0.6, 1.0, 0.2)).rotation = Vector3(0, 0, -la)
+	for k in 4:   # Ranke oben rechts
+		var a := k * 1.3
+		ball(em, 0.009, Vector3(0.07 + cos(a) * 0.025 * (1.0 - k * 0.15), 0.14 + sin(a) * 0.025 * (1.0 - k * 0.15), 0.035), leaf2)
+	var g1 := _mat(Color(0.3, 0.13, 0.38))
+	var g2 := _mat(Color(0.4, 0.2, 0.5))
+	var rows := [4, 3, 4, 3, 2, 1]
+	for ri in rows.size():
+		var n: int = rows[ri]
+		for j in n:
+			var x := (j - (n - 1) * 0.5) * 0.052
+			ball(em, 0.03, Vector3(x, 0.08 - ri * 0.047, 0.05 + (ri % 2) * 0.004), g1 if (j + ri) % 2 else g2, Vector3(1, 1, 0.7))   # Beeren
 
 # Hausschild am Obergeschoss: runde Holzscheibe mit großer Hopfendolde und zwei Blättern
 func _hop_emblem(r: Node3D, pos: Vector3, cm: Material, cm2: Material, lm: Material, lm2: Material) -> void:

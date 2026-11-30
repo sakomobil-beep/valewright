@@ -34,9 +34,13 @@ func start(b: Dictionary, delivered := {}) -> void:
 	var r: float = float(economy.type_info(b.type).r)
 	# Bauplatz einebnen (Stufe 1) – wie im Browser über eine Höhenfläche
 	var lv0: float = 1.0   # kein Einebnen mehr: der Bauplatz ist sofort eben
+	if b.type == "winzer":
+		r = 1.2   # Winzer: nur der Hausplatz wird eben, der Weinberg bleibt Hang (add_vineyard)
 	b.flat = terrain.add_flat(b.pos.x, b.pos.z, (r + 0.4) * float(b.s), lv0)
 	n.position.y = b.flat.y
 	b.pos.y = b.flat.y
+	if b.type == "winzer" and not b.has("vineyard"):
+		b.vineyard = terrain.add_vineyard(b.pos, n.rotation.y, float(b.s), b.flat.y)
 	# Modellteile nach Höhe sortieren – sie erscheinen von unten nach oben
 	# Schnittebene: alle Materialien des Modells durch das Baustellen-Material ersetzen
 	# Variante A: das Haus setzt sich Stück für Stück aus seinen echten Bauteilen zusammen

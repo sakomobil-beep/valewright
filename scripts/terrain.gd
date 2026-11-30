@@ -189,7 +189,89 @@ func height(x: float, z: float) -> float:
 		if d > f.r + f.fall:
 			continue
 		h += (f.y - h) * (1.0 - smoothstep(f.r, f.r + f.fall, d)) * f.k
+	for sl in slopes:   # geglättete Hänge (Weinberg): gleichmäßig schräge Ebene im Rechteck, weicher Rand
+		var dx: float = x - sl.cx
+		var dz: float = z - sl.cz
+		var lx: float = dx * sl.ux + dz * sl.uz
+		var lz: float = -dx * sl.uz + dz * sl.ux
+		var ox := maxf(absf(lx) - sl.hx, 0.0)
+		var oz := maxf(absf(lz) - sl.hz, 0.0)
+		var o := sqrt(ox * ox + oz * oz)
+		if o >= sl.fall:
+			continue
+		h += (sl.y0 + sl.gx * dx + sl.gz * dz - h) * (1.0 - smoothstep(0.0, sl.fall, o))
 	return h
+
+# geglättete Hänge (z. B. Weinberg am Berg): Rechteck um (cx, cz), gedreht um rot, halbe Kantenlängen hx/hz.
+# Die Schräge folgt dem Berg (Ausgleichsebene durch das Urgelände) und wird so verschoben,
+# dass sie am Ankerpunkt (ax, az) genau die Höhe ay hat – dort schließt sie an den Hausplatz an.
+var slopes: Array = []
+func add_slope(cx: float, cz: float, rot: float, hx: float, hz: float, fall: float, ax: float, az: float, ay: float) -> Dictionary:
+	var ux := cos(rot)
+	var uz := -sin(rot)
+	var sxx := 0.0; var szz := 0.0; var sxz := 0.0; var sxh := 0.0; var szh := 0.0; var sh := 0.0; var n := 0.0
+	for i in 9:
+		for j in 9:
+			var lx := lerpf(-hx, hx, i / 8.0)
+			var lz := lerpf(-hz, hz, j / 8.0)
+			var dx := lx * ux - lz * uz
+			var dz := lx * uz + lz * ux
+			var hh := height0(cx + dx, cz + dz)
+			sxx += dx * dx; szz += dz * dz; sxz += dx * dz; sxh += dx * hh; szh += dz * hh; sh += hh; n += 1.0
+	var det := sxx * szz - sxz * sxz
+	var gx := 0.0
+	var gz := 0.0
+	if absf(det) > 1e-6:
+		gx = (sxh * szz - szh * sxz) / det
+		gz = (szh * sxx - sxh * sxz) / det
+	var y0: float = ay - gx * (ax - cx) - gz * (az - cz)
+	var sl := {"cx": cx, "cz": cz, "ux": ux, "uz": uz, "hx": hx, "hz": hz, "fall": fall, "gx": gx, "gz": gz, "y0": y0,
+		"x": cx, "z": cz, "r": sqrt(hx * hx + hz * hz), "k": 1.0}
+	slopes.append(sl)
+	update_flat(sl)
+	return sl
+
+# Weinberg des Winzers: Hang rechts hinter dem Haus glätten (Rebzeilen bleiben am Berg) und freiräumen
+const VINEYARD_RECT := [2.85, -1.7, 1.4, 1.8]   # Mitte x, z und halbe Kanten im Modellmaß (Rebzeilen + Rand)
+func add_vineyard(pos: Vector3, rot: float, s: float, house_y: float) -> Dictionary:
+	var c := (Vector3(VINEYARD_RECT[0], 0, VINEYARD_RECT[1]) * s).rotated(Vector3.UP, rot)
+	var a := (Vector3(VINEYARD_RECT[0] - VINEYARD_RECT[2], 0, VINEYARD_RECT[1]) * s).rotated(Vector3.UP, rot)   # Hausseite
+	var sl := add_slope(pos.x + c.x, pos.z + c.z, rot, VINEYARD_RECT[2] * s, VINEYARD_RECT[3] * s, 1.5, pos.x + a.x, pos.z + a.z, house_y)
+	clear_slope(sl)
+	return sl
+
+func remove_slope(sl: Dictionary) -> void:
+	slopes.erase(sl)
+	update_flat(sl)
+
+# alles, was im Rechteck eines geglätteten Hangs steht, verschwindet: Bäume, Büsche, Farne, Felsen, Bergdeko
+func clear_slope(sl: Dictionary, margin := 0.6) -> void:
+	var inside := func(x: float, z: float) -> bool:
+		var dx: float = x - sl.cx
+		var dz: float = z - sl.cz
+		return absf(dx * sl.ux + dz * sl.uz) < sl.hx + margin and absf(-dx * sl.uz + dz * sl.ux) < sl.hz + margin
+	for t in trees:
+		if inside.call(t.pos.x, t.pos.z):
+			if t.alive:
+				fell_tree(t, null, true)
+			t.blocked = true   # Förster pflanzt hier nicht wieder
+			if t.has("stump"):
+				_show_stump(t, false)
+	for k in rocks:
+		if k.left > 0 and inside.call(k.pos.x, k.pos.z):
+			k.left = 0
+			rock_mm.set_instance_transform(k.i, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), k.pos))
+	for c in get_children():
+		if not (c is MultiMeshInstance3D):
+			continue
+		var nm := String(c.name)
+		if not (nm == "Buesche" or nm == "Farne" or nm.begins_with("Alp_")):
+			continue
+		var mm: MultiMesh = (c as MultiMeshInstance3D).multimesh
+		for i in mm.instance_count:
+			var tr: Transform3D = mm.get_instance_transform(i)
+			if inside.call(tr.origin.x, tr.origin.z):
+				mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), tr.origin))
 
 func height0(x: float, z: float) -> float:
 	var h := 1.6 + absf(noise.get_noise_2d(x, z)) * hill_amp + detail.get_noise_2d(x, z) * 0.4
