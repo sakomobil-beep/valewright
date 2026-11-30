@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.68: Rohstoffbetriebe mit Hof-Geräten – Holzfäller längt am Sägebock ab (Hackklotz mit Axt daneben), Förster holt Setzlinge im Pflanzgarten, Fischer legt den Fang am Netzgestell in den Korb, Bauer stellt Garben an der Hocke auf, Rutengänger trägt Funde auf der Karte ein.
 • Alpha 0.0.0.4.67: Köhlerei neu – der Köhler schichtet den Meiler sichtbar auf, deckt ihn mit Erde und Rasensoden ab, der Meiler raucht und glüht, danach wird die Holzkohle auf dem Kohlenplatz ausgezogen.
 • Alpha 0.0.0.4.66: Bergwerke (Eisen, Kohle, Gold) mit sichtbarem Ablauf – Bergmann holt Essen, fährt ein, der Hunt rollt voll aus dem Schacht, Erz wird an der Scheidebank zerschlagen. Steinbruch mit Keilen in der Felswand und Dreibock zum Heben. Steinmetz behaut seine Steine jetzt an der Steinmetzbank am Haus.
 • Alpha 0.0.0.4.65: Kelterei neu – Trauben im Bottich stampfen, an der Spindelkelter pressen (Spindel dreht sich nach unten, Most läuft in den Zuber), Fasslager als Deko.

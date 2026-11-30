@@ -570,6 +570,7 @@ func _next_job(w: Dictionary) -> void:
 				{"wait": 1.5},
 				{"fn": func(): _next_job(w)},
 			]
+			_yard_before_home(w, b)   # Stamm am Sägebock ablängen
 			# jeden dritten Baum pflanzt er neu (wie im Browser)
 			b.cut = int(b.get("cut", 0)) + 1
 			if b.cut % 3 == 0 and not tr_.get("blocked", false) and Vector2(tr_.pos.x - b.pos.x, tr_.pos.z - b.pos.z).length() > 6.0:
@@ -666,6 +667,7 @@ func _next_job(w: Dictionary) -> void:
 					{"wait": 1.0},
 					{"fn": func(): _next_job(w)},
 				]
+				_yard_before_home(w, b)   # Garben an der Hocke aufstellen
 			elif empty:
 				empty.reserved = true
 				b.status = "ST_SOW"
@@ -819,14 +821,15 @@ func _next_job(w: Dictionary) -> void:
 				return
 			b.status = "ST_WORKING"
 			reserved[tr_.pos] = true
-			w.q = [
+			w.q = _yard_steps(w, b)   # Setzling im Pflanzgarten holen
+			w.q.append_array([
 				{"go": _beside(tr_.pos, b.pos)},
 				{"anim": "plant", "wait": 1.8},
 				{"fn": func(): terrain.plant_tree(tr_); reserved.erase(tr_.pos)},
 				{"go": door_of(b)},
 				{"wait": 1.2},
 				{"fn": func(): _next_job(w)},
-			]
+			])
 		"rutengaenger":
 			# wie im Browser: sucht zufällig unerforschte Bergstellen ab (Umkreis 40)
 			if not b.has("searched"):
@@ -878,6 +881,7 @@ func _next_job(w: Dictionary) -> void:
 				{"wait": 3.0},
 				{"fn": func(): _next_job(w)},
 			]
+			_yard_before_home(w, b)   # Fund auf der Karte eintragen
 		_:
 			# arbeitet sichtbar am Arbeitsplatz vor dem Haus (wie im Browser), sonst drinnen
 			b.worker_inside = true
@@ -2397,6 +2401,26 @@ func _seq_for(t: String) -> Array:
 	steps.append({"p": [0.4, 1.5], "l": [0.4, 0.5], "a": "push", "t": 0.12, "h": "OUT"})
 	return steps
 
+# kurzer, sichtbarer Arbeitsschritt am Hof-Gerät (Sägebock, Pflanzgarten, Netzgestell … – workshops.gd YARD)
+func _yard_steps(w: Dictionary, b: Dictionary) -> Array:
+	if not b.has("ws") or not Workshops.YARD.has(b.type):
+		return []
+	var y: Array = Workshops.YARD[b.type]
+	return [{"go": _local(b, [y[0], y[1]])}, {"face": _local(b, [y[2], y[3]])}, {"anim": String(y[4]), "wait": float(y[5])}]
+
+# setzt den Hof-Schritt vor den Heimweg (erstes „go“ zur Tür)
+func _yard_before_home(w: Dictionary, b: Dictionary) -> void:
+	var ys := _yard_steps(w, b)
+	if ys.is_empty():
+		return
+	var d := door_of(b)
+	for i in w.q.size():
+		var e = w.q[i]
+		if e is Dictionary and e.has("go") and e.go is Vector3 and (e.go as Vector3).distance_to(d) < 0.01:
+			for j in ys.size():
+				w.q.insert(i + j, ys[j])
+			return
+
 func _local(b: Dictionary, q: Array) -> Vector3:
 	var p: Vector3 = b.pos + (Vector3(float(q[0]), 0, float(q[1])) * float(b.get("s", 1.5))).rotated(Vector3.UP, b.node.rotation.y)
 	p.y = terrain.walk_height(p.x, p.z)
@@ -2592,6 +2616,7 @@ func _fisher_job(w: Dictionary, b: Dictionary) -> void:
 			{"wait": 2.0},
 			{"fn": func(): _next_job(w)},
 		]
+		_yard_before_home(w, b)   # Fisch am Netzgestell in den Korb
 		return
 	# Fluss: Anlegestelle vom Fangplatz Richtung Haus bis ans Ufer
 	if not b.has("boat"):
@@ -2628,6 +2653,7 @@ func _fisher_job(w: Dictionary, b: Dictionary) -> void:
 		{"wait": 2.0},
 		{"fn": func(): _next_job(w)},
 	]
+	_yard_before_home(w, b)
 
 
 # Förster: freie Stelle im Umkreis für einen neuen Baum suchen (nicht auf Gebäude, Felder, Wasser, Türen)

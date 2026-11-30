@@ -181,7 +181,10 @@ const SAME := {"waffenschmied": "schmied", "kohlemine": "eisenmine"}
 # Gebäude, deren Hof-Ausstattung bleibt (Werkstatt kommt dazu statt an ihre Stelle)
 const KEEP := ["eisenmine", "goldmine", "steinmine", "muehle", "saegewerk", "schmelze", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
 # nur Geräte am Haus, ohne eigenen Ablauf (der Arbeiter arbeitet im Gelände, settlers.gd)
-const DECO_ONLY := ["steinmetz"]
+const DECO_ONLY := ["steinmetz", "holzfaeller", "foerster", "fischer", "bauernhof", "rutengaenger"]
+# kurzer Arbeitsschritt am Hof-Gerät: [steh x, z, blick x, z, Bewegung, Sekunden]
+const YARD := {"holzfaeller": [2.0, 1.25, 2.3, 0.75, "saw", 2.5], "foerster": [2.2, 1.2, 2.2, 0.6, "plant", 1.6],
+	"fischer": [2.04, 0.95, 2.04, 0.49, "push", 1.5], "bauernhof": [2.3, 1.15, 2.3, 0.6, "push", 2.0], "rutengaenger": [2.2, 1.05, 2.2, 0.6, "carve", 2.0]}
 # ohne Eingangsware (holen nichts aus dem Lager)
 const NO_FETCH := ["muehle", "saegewerk", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
 
@@ -1887,6 +1890,25 @@ func _b_steinmetz(r: Node3D, P: Dictionary) -> void:
 
 func _a_steinmetz(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	pass
+
+# =====================================================================
+# ROHSTOFFBETRIEBE: nur Hof-Geräte – der kurze Arbeitsschritt dort steht in settlers._yard_steps (YARD)
+# =====================================================================
+func _b_holzfaeller(r: Node3D, P: Dictionary) -> void:
+	tool(r, "saegebock", Vector3(2.2, 0, 0.75), 0.0, 0.8)
+	tool(r, "hackklotz", Vector3(2.6, 0, -0.2), 0.0, 0.8)
+
+func _b_foerster(r: Node3D, P: Dictionary) -> void:
+	tool(r, "pflanzgarten", Vector3(2.2, 0, 0.6), 0.0, 0.8)
+
+func _b_fischer(r: Node3D, P: Dictionary) -> void:
+	tool(r, "netzgestell", Vector3(2.2, 0, 0.2), 0.0, 0.8)
+
+func _b_bauernhof(r: Node3D, P: Dictionary) -> void:
+	tool(r, "garbenhocke", Vector3(2.3, 0, 0.6), 0.0, 0.8)
+
+func _b_rutengaenger(r: Node3D, P: Dictionary) -> void:
+	tool(r, "kartentisch", Vector3(2.2, 0, 0.6), 0.0, 0.8)
 
 # =====================================================================
 # IMKER: Beute öffnen, Waben schleudern, Honig abfüllen, Kerzen ziehen
