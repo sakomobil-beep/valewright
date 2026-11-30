@@ -96,7 +96,7 @@ func pickup_of(b: Dictionary) -> Vector3:
 	return p
 
 # ---------- Bringplatz: hier legt der Träger die Ware ab, die der Betrieb braucht (Kingmans Ablauf) ----------
-const NO_DROP := ["lager", "umschlag", "wohnhaus", "kaserne", "denkmal", "markt", "handwerkskammer", "burg", "wirtshaus"]
+const NO_DROP := ["lager", "umschlag", "denkmal", "markt", "handwerkskammer", "burg", "wirtshaus"]
 const DROP_CAND := [Vector2(3.3, 0.0), Vector2(3.1, 1.1), Vector2(1.7, 1.6), Vector2(-0.3, 1.7), Vector2(3.5, -1.1), Vector2(1.2, 2.4), Vector2(3.4, 2.0), Vector2(4.5, 0.4)]
 
 func uses_drop(b) -> bool:
@@ -193,11 +193,13 @@ func _update_drops() -> void:
 			rn.position = Vector3(x, 0.04, 0)
 			n.add_child(rn)
 		var col := 0
-		var keys: Array = b["in"].keys()
+		var keys: Array = []
+		for k in b["in"].keys():
+			if int(b["in"][k]) > 0 and Items3D.has(String(k)):
+				keys.append(k)
+		var many := keys.size() > 3   # Wohnhaus/Kaserne: viele Sorten → 3 × 2 Felder, je höchstens 2 Stück
 		for k in keys:
-			var cnt: int = mini(int(b["in"][k]), 6)
-			if cnt <= 0 or not Items3D.has(String(k)):
-				continue
+			var cnt: int = mini(int(b["in"][k]), 2 if many else 6)
 			var am: ArrayMesh = Items3D.mesh(String(k))
 			var a: AABB = am.get_aabb()
 			var sc: float = clampf(0.36 / maxf(0.01, maxf(a.size.x, a.size.z)), 0.4, 1.0)
@@ -207,7 +209,11 @@ func _update_drops() -> void:
 				var layer := j / 2
 				mi.scale = Vector3.ONE * sc
 				mi.rotation.y = 0.15 * ((j * 7 + col * 3) % 5 - 2)
-				mi.position = Vector3(-0.3 + col * 0.42 + (0.0 if keys.size() > 1 else 0.15), 0.105 - a.position.y * sc + layer * (a.size.y * sc + 0.02), -0.2 + (j % 2) * 0.4)
+				if many:
+					mi.scale = Vector3.ONE * sc * 0.75
+					mi.position = Vector3(-0.36 + (col % 3) * 0.36, 0.105 - a.position.y * sc * 0.75 + (a.size.y * sc * 0.75 + 0.02) * (j % 2), -0.22 + (col / 3) * 0.44)
+				else:
+					mi.position = Vector3(-0.3 + col * 0.42 + (0.0 if keys.size() > 1 else 0.15), 0.105 - a.position.y * sc + layer * (a.size.y * sc + 0.02), -0.2 + (j % 2) * 0.4)
 				n.add_child(mi)
 			col += 1
 
