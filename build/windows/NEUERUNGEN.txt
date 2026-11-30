@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.66: Bergwerke (Eisen, Kohle, Gold) mit sichtbarem Ablauf – Bergmann holt Essen, fährt ein, der Hunt rollt voll aus dem Schacht, Erz wird an der Scheidebank zerschlagen. Steinbruch mit Keilen in der Felswand und Dreibock zum Heben. Steinmetz behaut seine Steine jetzt an der Steinmetzbank am Haus.
 • Alpha 0.0.0.4.65: Kelterei neu – Trauben im Bottich stampfen, an der Spindelkelter pressen (Spindel dreht sich nach unten, Most läuft in den Zuber), Fasslager als Deko.
 • Alpha 0.0.0.4.64: Weberei, Schneiderei, Seilerei, Bogenbauer, Waffenschnitzer und Wagner mit detaillierten Arbeitsgeräten (Webstuhl, Spinnrad, Zuschneidetisch, Nähbank, Hechelbank, Seilerrad mit Seilerbahn, Schnitzbank, Tillerbrett, Radbock, Esse) und vereinfachten Abläufen.
 • 30.11.2026 07:02 – Alpha 0.0.0.4.63: Detaillierte Geräte „Feuer und Kessel“ an sechs Betrieben – Bäckerei mit Holzbackofen unter Schutzdach und Backtrog, Brauerei mit Kupfer-Sudkessel, Gärbottich, Fasslager und Kühlschiff, Käserei mit Kessel am Schwenkgalgen und Käsepresse mit Reiferegal, Räucherei mit gemauertem Räucherofen und Spießbank, Metzger mit Schlachttisch, Pökelfass und Rauchkammer, Konditorei mit Rührtisch und kleinem Backofen.

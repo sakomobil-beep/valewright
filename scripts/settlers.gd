@@ -591,11 +591,22 @@ func _next_job(w: Dictionary) -> void:
 				{"face": rk.pos},
 				{"anim": "chop", "wait": 3.5},
 				{"fn": func(): terrain.mine_rock(rk); reserved.erase(rk.pos); _carry(w, "stein")},
+			]
+			if b.has("ws") and b.ws.P.has("block"):   # an der Steinmetzbank behauen (workshops.gd)
+				var P: Dictionary = b.ws.P
+				w.q.append_array([
+					{"go": _local(b, [2.1, 1.4])},
+					{"face": _local(b, [2.1, 0.8])},
+					{"fn": func(): _carry(w, null); P.block.visible = true; P.dust.emitting = true},
+					{"anim": "build", "wait": 3.0},
+					{"fn": func(): P.block.visible = false; P.dust.emitting = false; _carry(w, "stein")},
+				])
+			w.q.append_array([
 				{"go": door_of(b)},
 				{"fn": func(): _carry(w, null); economy.put_out(b, "stein", 1)},
 				{"wait": 1.5},
 				{"fn": func(): _next_job(w)},
-			]
+			])
 		"brunnen":
 			# schöpft sichtbar Wasser am Brunnen und bringt es ins Haus (wie im Browser)
 			if economy.stock_full("wasser") and not b.get("paused", false):
@@ -867,19 +878,6 @@ func _next_job(w: Dictionary) -> void:
 				{"wait": 3.0},
 				{"fn": func(): _next_job(w)},
 			]
-		"eisenmine", "kohlemine":
-			# Zeche: Bergmann geht neben den Schienen zum Schachtkranz und fährt ein
-			if w.node.visible and not w.get("in_shaft", false):
-				w.q = [
-					{"walk": _local(b, [1.05, 2.3]), "checked": true},
-					{"walk": _local(b, [1.05, 0.9]), "checked": true},
-					{"walk": _local(b, [0.5, 0.45]), "checked": true},
-					{"fn": func(): w.in_shaft = true; w.node.visible = false; b.worker_inside = true; w.inside_b = b},
-				]
-				return
-			b.worker_inside = true
-			w.inside_b = b
-			w.node.visible = false
 		_:
 			# arbeitet sichtbar am Arbeitsplatz vor dem Haus (wie im Browser), sonst drinnen
 			b.worker_inside = true
@@ -2480,7 +2478,11 @@ func _seq_next(w: Dictionary) -> void:
 		var own_pile: bool = b.type in ["saegewerk", "muehle"]
 		if si == ci and economy.sync_out(b.type) and own_pile:
 			q.append({"fn": func(): economy.finish_cycle(b)})   # erst jetzt liegt die Ware wirklich am Abholplatz
+		if st.get("vanish", false):   # Bergmann fährt ein: während des Schritts unsichtbar
+			q.append({"fn": func(): w.node.visible = false})
 		q.append({"anim": anim, "wait": dur})
+		if st.get("vanish", false):
+			q.append({"fn": func(): w.node.visible = true})
 		if si == ci and economy.sync_out(b.type) and not own_pile and out != null:
 			# fertige Ware selbst zum Abholplatz vor dem Haus tragen und dort ablegen – erst dann zählt sie
 			var fwd: Vector3 = Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)

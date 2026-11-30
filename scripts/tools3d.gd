@@ -8,7 +8,7 @@ const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", 
 	"backofen", "backtrog", "sudkessel", "gaerbottich", "kuehlschiff", "kaesekessel", "kaesepresse", "raeucherofen", "spiessbank", "schlachttisch", "rauchkammer", "ruehrtisch",
 	"spinnrad", "webstuhl", "waschzuber", "zuschneidetisch", "naehbank", "schneiderpuppe", "hechelbank", "seilerrad", "schnitzbank", "tillerbrett", "radbock",
 	"spindelkelter", "traubenbottich", "fasslager",
-	"hunt", "scheidebank", "felswand", "dreibock", "steinbank", "quaderstapel"]
+	"hunt", "huntwagen", "scheidebank", "felswand", "dreibock", "steinbank", "quaderstapel"]
 
 # "<gerät>_w" = Werkstatt-Fassung: ohne die Teile, die im Spiel beweglich nachgebaut werden (Paddel, Fische, Tür, Schüssel …)
 static var _w := false
@@ -1318,14 +1318,21 @@ static func _fasslager(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 
 # Grubenhunt: Holzkasten mit Eisenbeschlägen auf vier Spurkranzrädern, Schienenstück auf Schwellen, Erzladung (in _w ohne Ladung)
 static func _hunt(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	_hunt_impl(K, rng, true)
+
+# nur der Wagen (ohne Gleis), für Bergwerke mit eigenem Gleis im Modell
+static func _huntwagen(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	_hunt_impl(K, rng, false)
+
+static func _hunt_impl(K: Goods3D.Kit, rng: RandomNumberGenerator, gleis: bool) -> void:
 	var W := _woods(K)
 	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.35)
 	var rail := K.mat(Color(0.35, 0.3, 0.27), 0.45, 0.5)
 	var ore := [K.mat(Color(0.42, 0.3, 0.24), 0.9), K.mat(Color(0.33, 0.27, 0.24), 0.9)]
 	# Gleis: Schwellen + zwei Schienen (2,4 m)
-	for i in 7:
+	for i in (7 if gleis else 0):
 		K.add(_box(0.12, 0.06, 0.7), W[i % 3], Vector3(-1.1 + i * 0.37, 0.03, 0))
-	for s in [-1, 1]:
+	for s in ([-1, 1] if gleis else []):
 		K.add(_box(2.4, 0.05, 0.04), rail, Vector3(0, 0.085, s * 0.22))
 	# Räder
 	for x in [-0.28, 0.28]:

@@ -113,6 +113,17 @@ const STEPS := {
 		{"id": "spokes", "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3},
 		{"id": "heat", "p": [2.45, 0.1], "l": [2.45, -0.45], "a": "stoke", "t": 0.22},
 		{"id": "rim", "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3}],
+	"eisenmine": [
+		{"id": "dig", "via": [1.05, 0.9], "p": [0.8, 0.7], "l": [0.49, 0.3], "a": "push", "t": 0.42, "vanish": true},
+		{"id": "unload", "p": [1.05, 1.6], "l": [0.49, 1.6], "a": "push", "t": 0.14},
+		{"id": "sort", "hw": "OUT", "p": [-0.95, 1.6], "l": [-0.45, 1.6], "a": "hammer", "t": 0.26}],
+	"goldmine": [
+		{"id": "dig", "p": [-0.3, 0.95], "l": [-0.3, 0.4], "a": "push", "t": 0.42, "vanish": true},
+		{"id": "unload", "p": [0.15, 1.3], "l": [-0.3, 1.3], "a": "push", "t": 0.14},
+		{"id": "sort", "hw": "OUT", "p": [1.0, 1.45], "l": [1.0, 1.9], "a": "hammer", "t": 0.26}],
+	"steinmine": [
+		{"id": "wedge", "p": [0.6, -0.35], "l": [0.6, -0.95], "a": "hammer", "t": 0.42},
+		{"id": "lift", "hw": "OUT", "p": [1.35, 0.35], "l": [1.35, -0.35], "a": "push", "t": 0.3}],
 	"imker": [
 		{"id": "smoke", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "push", "t": 0.14},
 		{"id": "open", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "carve", "t": 0.26},
@@ -166,9 +177,11 @@ const STEPS := {
 		{"id": "knead", "p": [1.25, -0.0], "l": [1.25, -0.55], "a": "push", "t": 0.2},
 		{"id": "form", "hw": "lehm", "p": [1.25, -0.0], "l": [1.25, -0.55], "a": "carve", "t": 0.1}],
 }
-const SAME := {"waffenschmied": "schmied"}
+const SAME := {"waffenschmied": "schmied", "kohlemine": "eisenmine"}
 # Gebäude, deren Hof-Ausstattung bleibt (Werkstatt kommt dazu statt an ihre Stelle)
-const KEEP := ["muehle", "saegewerk", "schmelze", "koehler", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
+const KEEP := ["eisenmine", "goldmine", "steinmine", "muehle", "saegewerk", "schmelze", "koehler", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
+# nur Geräte am Haus, ohne eigenen Ablauf (der Arbeiter arbeitet im Gelände, settlers.gd)
+const DECO_ONLY := ["steinmetz"]
 # ohne Eingangsware (holen nichts aus dem Lager)
 const NO_FETCH := ["muehle", "saegewerk", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
 
@@ -364,7 +377,7 @@ func _setup(b: Dictionary) -> void:
 	b.node.add_child(root)
 	if not k in KEEP:
 		_hide_yard(b.node, root)
-	var P := {"root": root}
+	var P := {"root": root, "type": b.type}
 	call("_b_" + k, root, P)
 	_snap_ground.call_deferred(root)
 	b.ws = {"root": root, "P": P, "k": k, "fx": root.find_children("*", "CPUParticles3D", true, false)}
@@ -398,12 +411,14 @@ func _process(dt: float) -> void:
 	var cp: Vector3 = rig.target if rig and "target" in rig else Vector3.ZERO
 	var far: float = (rig.dist * 1.6 + 40.0) if rig and "dist" in rig else 120.0
 	for b in economy.buildings:
-		if b.get("owner", 0) != 0 or b.build < 1.0 or b.get("removed", false) or not has(b.type):
+		if b.get("owner", 0) != 0 or b.build < 1.0 or b.get("removed", false) or not (has(b.type) or b.type in DECO_ONLY):
 			continue
 		if not is_instance_valid(b.node):
 			continue
 		if not b.has("ws") or not is_instance_valid(b.ws.root):
 			_setup(b)
+		if b.type in DECO_ONLY:
+			continue
 		if Vector2(b.pos.x - cp.x, b.pos.z - cp.z).length() > far:
 			continue
 		var working: bool = b.get("running", false) and not b.get("paused", false)
@@ -1718,6 +1733,134 @@ func _a_wagner(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: 
 	P.tyre.position.y = lerpf(0.3, 0.0, tyre)
 	glow(P.tyre, hot)
 	glow(P.coal, clampf(fire, 0.2, 1.2) / 1.2, Color(1.0, 0.35, 0.05), Color(0.12, 0.1, 0.1))
+
+# =====================================================================
+# BERGWERKE (Eisen, Kohle, Gold): Bergmann fährt ein, Hunt rollt voll heraus, Erz an der Scheidebank zerschlagen
+# =====================================================================
+const ORE_COL := {"eisenmine": Color(0.45, 0.28, 0.2), "kohlemine": Color(0.12, 0.11, 0.11), "goldmine": Color(0.62, 0.5, 0.22)}
+
+func _mine_build(r: Node3D, P: Dictionary, cx: float, zin: float, zout: float, sb: Vector3, sb_ry: float) -> void:
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var oc: Color = ORE_COL.get(String(P.get("type", "eisenmine")), ORE_COL.eisenmine)
+	var om := _mat(oc)
+	var om2 := _mat(oc.darkened(0.25))
+	P.cart = tool(r, "huntwagen_w", Vector3(cx, 0, zout), PI / 2, 1.5)
+	P.ore = pivot(P.cart, Vector3.ZERO)
+	box(P.ore, Vector3(0.82, 0.2, 0.5), Vector3(0, 0.62, 0), om)
+	for i in 12:
+		box(P.ore, Vector3(0.12, 0.08, 0.1), Vector3(randf_range(-0.35, 0.35), 0.74 + randf() * 0.05, randf_range(-0.2, 0.2)), om if i % 2 else om2, Vector3(randf(), randf() * 3, randf()))
+	P.zin = zin
+	P.zout = zout
+	tool(r, "scheidebank_w", sb, sb_ry, 1.0)
+	var piv := pivot(r, sb, Vector3(0, sb_ry, 0))
+	piv.scale = Vector3.ONE / hs
+	P.chunks = pivot(piv, Vector3.ZERO)
+	for i in 6:
+		box(P.chunks, Vector3(0.09, 0.06, 0.08), Vector3(-0.3 + randf_range(-0.12, 0.12), 0.95, randf_range(-0.15, 0.15)), om if i % 2 else om2, Vector3(0, randf() * 3, 0))
+	P.hammer = pivot(piv, Vector3(-0.1, 0.95, 0.1))
+	cyl(P.hammer, 0.018, 0.018, 0.32, Vector3(0.16, 0, 0), _mat(WOOD), Vector3(0, 0, PI / 2))
+	box(P.hammer, Vector3(0.06, 0.07, 0.12), Vector3.ZERO, _mat(IRON, 0.0, 0.6, 0.4))
+	P.dust = fx(r, "chips", sb + Vector3(0, 0.6, 0))
+
+func _b_eisenmine(r: Node3D, P: Dictionary) -> void:
+	_mine_build(r, P, 0.49, 0.55, 1.6, Vector3(-0.45, 0, 1.6), PI / 2)
+
+func _b_goldmine(r: Node3D, P: Dictionary) -> void:
+	_mine_build(r, P, -0.27, 0.6, 1.3, Vector3(1.0, 0, 1.9), 0.0)
+
+func _a_eisenmine(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
+	var zin: float = P.zin
+	var zout: float = P.zout
+	var z := zout
+	var full := false
+	var shown := true
+	var chunks := false
+	var hit := 0.0
+	P.dust.emitting = false
+	match s:
+		"fetch":
+			z = lerpf(zout, zin, ss(f))   # leerer Hunt rollt zurück zum Schacht
+			shown = f < 0.95
+		"dig":
+			shown = f > 0.8
+			full = true
+			z = lerpf(zin, zout, ss(seg(f, 0.8, 1.0)))
+		"unload":
+			full = f < 0.6
+			chunks = f > 0.4
+		"sort":
+			chunks = f < 0.9
+			hit = absf(sin(t * 5.5))
+			P.dust.emitting = hit > 0.85
+	P.cart.visible = shown
+	P.cart.position.z = z
+	P.ore.visible = full
+	P.chunks.visible = chunks
+	P.chunks.scale = Vector3.ONE * (1.0 - (ss(f) * 0.5 if s == "sort" else 0.0))
+	P.hammer.rotation.z = hit * 0.9
+
+func _a_goldmine(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
+	_a_eisenmine(b, P, s, f, dt, t, working)
+
+# =====================================================================
+# STEINBRUCH: Keile in die Felswand treiben, Block mit dem Dreibock heben
+# =====================================================================
+func _b_steinmine(r: Node3D, P: Dictionary) -> void:
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.85 / hs
+	var c := Vector3(1.35, 0, -0.35)
+	tool(r, "dreibock_w", c, 0.0, 0.85)
+	var stone := _mat(Color(0.6, 0.56, 0.5))
+	P.block = box(r, Vector3(0.6, 0.42, 0.4) * k, c + Vector3(0, 0.21 * k, 0), stone)
+	P.tong = pivot(r, c + Vector3(0, 0.63 * k, 0))
+	for sx in [-1, 1]:
+		box(P.tong, Vector3(0.02, 0.4, 0.02) * k, Vector3(sx * 0.16, -0.2, 0) * k, _mat(IRON), Vector3(0, 0, sx * 0.7))
+	P.c = c
+	P.k = k
+	P.wedges = []
+	for i in 3:
+		P.wedges.append(box(r, Vector3(0.04, 0.12, 0.04), Vector3(0.45 + i * 0.15, 0.32, -0.86), _mat(IRON, 0.0, 0.6, 0.4)))
+	P.crack = box(r, Vector3(0.5, 0.015, 0.02), Vector3(0.6, 0.27, -0.85), _mat(Color(0.15, 0.14, 0.13)))
+	P.dust = fx(r, "chips", Vector3(0.6, 0.3, -0.8))
+
+func _a_steinmine(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
+	var c: Vector3 = P.c
+	var k: float = P.k
+	var drive := 0.0
+	var lift := 0.0
+	var block := false
+	P.dust.emitting = false
+	match s:
+		"wedge":
+			drive = ss(f)
+			P.dust.emitting = fmod(t * 1.8, 1.0) > 0.75
+			block = f > 0.75
+		"lift":
+			block = f < 0.92
+			lift = ss(seg(f, 0.1, 0.8))
+	for i in 3:
+		P.wedges[i].visible = s == "wedge"
+		P.wedges[i].position.y = 0.34 - drive * 0.06
+	P.crack.visible = s == "wedge" and f > 0.4
+	P.block.visible = block
+	P.block.position.y = c.y + (0.21 + lift * 0.6) * k
+	P.tong.visible = s == "lift"
+	P.tong.position.y = P.block.position.y + 0.42 * k
+
+# =====================================================================
+# STEINMETZ: nur Geräte am Haus (Steinmetzbank, Quaderstapel) – behauen wird in settlers.gd
+# =====================================================================
+func _b_steinmetz(r: Node3D, P: Dictionary) -> void:
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 0.8 / hs
+	tool(r, "steinbank_w", Vector3(2.1, 0, 0.8), 0.0, 0.8)
+	P.block = box(r, Vector3(0.7, 0.4, 0.45) * k, Vector3(2.1, 0.84 * k, 0.8), _mat(Color(0.6, 0.56, 0.5)))
+	P.block.visible = false
+	P.dust = fx(r, "chips", Vector3(2.1, 1.0 * k, 0.8))
+	tool(r, "quaderstapel", Vector3(2.55, 0, -0.25), 0.0, 0.55)
+
+func _a_steinmetz(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
+	pass
 
 # =====================================================================
 # IMKER: Beute öffnen, Waben schleudern, Honig abfüllen, Kerzen ziehen

@@ -17,7 +17,11 @@ static func has(t: String) -> bool:
 	_load()
 	return _data.has(t)
 
-static func _mesh(parts: Array) -> ArrayMesh:
+# eingebackene Förderwagen – werden ausgeschnitten, weil der Hunt jetzt beweglich ist (workshops.gd)
+const CUT := {"eisenmine": AABB(Vector3(0.15, 0.13, 1.2), Vector3(0.7, 0.52, 0.8)), "kohlemine": AABB(Vector3(0.15, 0.13, 1.2), Vector3(0.7, 0.52, 0.8)),
+	"goldmine": AABB(Vector3(-0.5, 0.12, 0.9), Vector3(0.5, 0.5, 0.75))}
+
+static func _mesh(parts: Array, cut := AABB()) -> ArrayMesh:
 	var am := ArrayMesh.new()
 	for part in parts:
 		var v: Array = part.v
@@ -26,10 +30,17 @@ static func _mesh(parts: Array) -> ArrayMesh:
 		var norms := PackedVector3Array()
 		var i := 0
 		while i + 8 < v.size():
+			if cut.size != Vector3.ZERO:
+				var c := Vector3((v[i] + v[i + 3] + v[i + 6]) / 3.0, (v[i + 1] + v[i + 4] + v[i + 7]) / 3.0, (v[i + 2] + v[i + 5] + v[i + 8]) / 3.0)
+				if cut.has_point(c):
+					i += 9
+					continue
 			for j in [0, 2, 1]:   # three.js gegen den Uhrzeigersinn → Godot im Uhrzeigersinn
 				verts.append(Vector3(v[i + j * 3], v[i + j * 3 + 1], v[i + j * 3 + 2]))
 				norms.append(Vector3(n[i + j * 3], n[i + j * 3 + 1], n[i + j * 3 + 2]))
 			i += 9
+		if verts.is_empty():
+			continue
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = verts
@@ -57,7 +68,7 @@ static func build(t: String) -> Node3D:
 		var gd: Dictionary = _data[t][gname]
 		var key: String = t + "/" + gname
 		if not _cache.has(key):
-			_cache[key] = _mesh(gd.parts)
+			_cache[key] = _mesh(gd.parts, CUT.get(t, AABB()) if gname == "_" else AABB())
 		var mi := MeshInstance3D.new()
 		mi.mesh = _cache[key]
 		if gname == "_":
