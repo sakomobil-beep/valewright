@@ -2262,14 +2262,42 @@ func _b_hopfenbauer(r: Node3D, P: Dictionary) -> void:
 			parts.append(seg)
 		P.bines.append(parts)
 
-# Hausschild am Obergeschoss: runde Holzscheibe mit großer Hopfendolde und zwei Blättern
-func _hop_emblem(r: Node3D, pos: Vector3, cm: Material, cm2: Material, lm: Material, lm2: Material) -> void:
+# Berufsschild-Grundform: runde Holzscheibe mit dunklem Rahmen und heller Fläche (Motiv davor ab z ≈ 0.03)
+func _sign_disc(r: Node3D, pos: Vector3) -> Node3D:
 	var em := pivot(r, pos)
 	em.scale = Vector3.ONE * 0.8
-	var wood := _mat(Color(0.36, 0.22, 0.12))
-	var face := _mat(Color(0.86, 0.78, 0.58))
-	cyl(em, 0.26, 0.26, 0.04, Vector3.ZERO, wood, Vector3(PI / 2, 0, 0), 20)   # Rahmen
-	cyl(em, 0.22, 0.22, 0.02, Vector3(0, 0, 0.022), face, Vector3(PI / 2, 0, 0), 20)   # helle Fläche
+	cyl(em, 0.26, 0.26, 0.04, Vector3.ZERO, _mat(Color(0.36, 0.22, 0.12)), Vector3(PI / 2, 0, 0), 20)   # Rahmen
+	cyl(em, 0.22, 0.22, 0.02, Vector3(0, 0, 0.022), _mat(Color(0.86, 0.78, 0.58)), Vector3(PI / 2, 0, 0), 20)   # helle Fläche
+	return em
+
+# Flachs-Schild: goldenes Flachsbündel mit Schnur, davor eine große blaue Flachsblüte
+func _flax_emblem(r: Node3D, pos: Vector3) -> void:
+	var em := _sign_disc(r, pos)
+	var gold := _mat(Color(0.88, 0.72, 0.32))
+	var gold2 := _mat(Color(0.74, 0.57, 0.22))
+	var tie := Vector3(0, -0.1, 0.035)
+	for k in 11:   # Stängel: unten gebündelt, nach oben weit aufgefächert, unten kurz gespreizt
+		var u := (k - 5) / 5.0
+		var m: Material = gold if k % 2 else gold2
+		var up := Vector3(u * 0.15, 0.27, 0.0)
+		var top := tie + up
+		var v := up
+		cyl(em, 0.011, 0.011, v.length(), tie + v * 0.5 + Vector3(0, 0, abs(u) * 0.003), m, Vector3(0, 0, -atan2(v.x, v.y)), 5).scale = Vector3(1, 1, 0.6)
+		ball(em, 0.022, top, gold2 if k % 2 else gold, Vector3(1, 1.2, 0.6))   # Samenkapsel
+		var dn := Vector3(u * 0.05, -0.09, 0.0)
+		cyl(em, 0.011, 0.011, dn.length(), tie + dn * 0.5, m, Vector3(0, 0, -atan2(dn.x, dn.y)), 5).scale = Vector3(1, 1, 0.6)
+	cyl(em, 0.045, 0.045, 0.035, tie + Vector3(0, 0, 0.008), _mat(Color(0.48, 0.28, 0.13)), Vector3.ZERO, 12).scale = Vector3(1.15, 1, 0.5)   # Schnur
+	var blue := _mat(Color(0.28, 0.45, 0.95))
+	var blue2 := _mat(Color(0.4, 0.58, 1.0))
+	var fc := Vector3(0, 0.04, 0.075)
+	for j in 5:   # fünf Blütenblätter
+		var a := j * TAU / 5.0 + PI / 2
+		ball(em, 0.065, fc + Vector3(cos(a), sin(a), 0) * 0.062, blue if j % 2 else blue2, Vector3(0.75, 1.0, 0.22)).rotation = Vector3(0, 0, a - PI / 2)
+	ball(em, 0.028, fc + Vector3(0, 0, 0.012), _mat(Color(0.98, 0.84, 0.3)), Vector3(1, 1, 0.5))   # gelbe Mitte
+
+# Hausschild am Obergeschoss: runde Holzscheibe mit großer Hopfendolde und zwei Blättern
+func _hop_emblem(r: Node3D, pos: Vector3, cm: Material, cm2: Material, lm: Material, lm2: Material) -> void:
+	var em := _sign_disc(r, pos)
 	var dark := _mat(Color(0.16, 0.36, 0.12))
 	cyl(em, 0.012, 0.012, 0.1, Vector3(0, 0.17, 0.035), _mat(Color(0.3, 0.42, 0.18)), Vector3.ZERO, 5)   # Stiel
 	for e in [-1, 1]:   # zwei große dreilappige Blätter hinter der Dolde
@@ -2347,6 +2375,7 @@ func _b_flachsbauer(r: Node3D, P: Dictionary) -> void:
 	P.flower_m = _mat(Color(0.25, 0.38, 0.95))
 	P.caps_m = _mat(Color(0.5, 0.68, 0.3))
 	P.seed_m = _mat(Color(0.26, 0.42, 0.14))
+	_flax_emblem(r, Vector3(0.56, 1.66, 1.02))
 	P.beds = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
