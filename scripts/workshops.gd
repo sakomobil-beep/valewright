@@ -158,54 +158,52 @@ const STEPS := {
 		{"id": "tend3", "via": [2.95, 1.6], "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "dig", "t": 0.4},
 		{"id": "pick3", "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "reap", "t": 0.4},
 		{"id": "put", "hw": "trauben", "via": [2.95, 1.6], "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.2}],
-	"hopfenbauer": [   # Gerüst 0 – jedes der 4 Gerüste ist ein eigener Durchgang (UNITS, Kingman)
-		{"id": "sow0", "via": [-1.9, 1.9], "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "sow", "t": 0.08},
-		{"id": "sow1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "sow", "t": 0.08},
-		{"id": "tend", "p": [-2.4, 1.9], "l": [-2.4, 0.2], "a": "dig", "t": 0.36},
-		{"id": "pull0", "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "reap", "t": 0.12},
-		{"id": "pull1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "reap", "t": 0.12},
-		{"id": "bundle", "hw": "hopfen", "via": [-1.9, 1.9], "p": [-0.9, 2.2], "l": [-0.4, 2.6], "a": "push", "t": 0.08}],
+	"hopfenbauer_plant": [   # Pflanzrunde: alle 8 Pflanzen setzen (ohne Ware) – danach wächst alles gemeinsam (CROP_GROW)
+		{"id": "sow0", "via": [-1.9, 1.9], "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "sow", "t": 0.1},
+		{"id": "sow1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "sow", "t": 0.1},
+		{"id": "sow2", "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "sow", "t": 0.1},
+		{"id": "sow3", "p": [-2.7, 0.72], "l": [-3.1, 0.47], "a": "sow", "t": 0.1},
+		{"id": "sow4", "via": [2.2, 2.0], "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "sow", "t": 0.1},
+		{"id": "sow5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "sow", "t": 0.1},
+		{"id": "sow6", "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "sow", "t": 0.1},
+		{"id": "sow7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "sow", "t": 0.1}],
+	"hopfenbauer": [   # Ernte Gerüst 0 – jedes Gerüst ein eigener Durchgang
+		{"id": "tend", "via": [-1.9, 1.9], "p": [-2.4, 1.9], "l": [-2.4, 0.2], "a": "dig", "t": 0.2},
+		{"id": "pull0", "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "reap", "t": 0.25},
+		{"id": "pull1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "reap", "t": 0.25},
+		{"id": "bundle", "hw": "hopfen", "via": [-1.9, 1.9], "p": [-0.9, 2.2], "l": [-0.4, 2.6], "a": "push", "t": 0.1}],
 	"hopfenbauer_1": [
-		{"id": "sow2", "via": [-1.9, 1.9], "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "sow", "t": 0.08},
-		{"id": "sow3", "p": [-2.7, 0.72], "l": [-3.1, 0.47], "a": "sow", "t": 0.08},
-		{"id": "tend", "p": [-3.4, 1.9], "l": [-3.4, 0.2], "a": "dig", "t": 0.36},
-		{"id": "pull2", "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "reap", "t": 0.12},
-		{"id": "pull3", "p": [-2.7, 0.72], "l": [-3.1, 0.47], "a": "reap", "t": 0.12},
-		{"id": "bundle", "hw": "hopfen", "via": [-1.9, 1.9], "p": [-0.9, 2.2], "l": [-0.4, 2.6], "a": "push", "t": 0.08}],
+		{"id": "tend", "via": [-1.9, 1.9], "p": [-3.4, 1.9], "l": [-3.4, 0.2], "a": "dig", "t": 0.2},
+		{"id": "pull2", "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "reap", "t": 0.25},
+		{"id": "pull3", "p": [-2.7, 0.72], "l": [-3.1, 0.47], "a": "reap", "t": 0.25},
+		{"id": "bundle", "hw": "hopfen", "via": [-1.9, 1.9], "p": [-0.9, 2.2], "l": [-0.4, 2.6], "a": "push", "t": 0.1}],
 	"hopfenbauer_2": [
-		{"id": "sow4", "via": [2.2, 2.0], "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "sow", "t": 0.08},
-		{"id": "sow5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "sow", "t": 0.08},
-		{"id": "tend", "p": [2.6, 1.9], "l": [2.6, 0.2], "a": "dig", "t": 0.36},
-		{"id": "pull4", "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "reap", "t": 0.12},
-		{"id": "pull5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "reap", "t": 0.12},
-		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.08}],
+		{"id": "tend", "via": [2.2, 2.0], "p": [2.6, 1.9], "l": [2.6, 0.2], "a": "dig", "t": 0.2},
+		{"id": "pull4", "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "reap", "t": 0.25},
+		{"id": "pull5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "reap", "t": 0.25},
+		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.1}],
 	"hopfenbauer_3": [
-		{"id": "sow6", "via": [2.2, 2.0], "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "sow", "t": 0.08},
-		{"id": "sow7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "sow", "t": 0.08},
-		{"id": "tend", "p": [3.6, 1.9], "l": [3.6, 0.2], "a": "dig", "t": 0.36},
-		{"id": "pull6", "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "reap", "t": 0.12},
-		{"id": "pull7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "reap", "t": 0.12},
-		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.08}],
-	"flachsbauer": [   # Beet 0 – jedes der 4 Beete ist ein eigener Durchgang (UNITS)
-		{"id": "sow0", "p": [-2.9, 1.15], "l": [-2.9, 0.3], "a": "sow", "t": 0.14},
-		{"id": "tend", "p": [-2.9, 1.75], "l": [-2.9, 0.3], "a": "dig", "t": 0.5},
-		{"id": "pull0", "p": [-2.9, 1.15], "l": [-2.9, 0.3], "a": "reap", "t": 0.2},
-		{"id": "bundle", "hw": "flachs", "p": [-2.9, 1.15], "l": [-2.9, 0.3], "a": "push", "t": 0.1}],
+		{"id": "tend", "via": [2.2, 2.0], "p": [3.6, 1.9], "l": [3.6, 0.2], "a": "dig", "t": 0.2},
+		{"id": "pull6", "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "reap", "t": 0.25},
+		{"id": "pull7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "reap", "t": 0.25},
+		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.1}],
+	"flachsbauer_plant": [   # Säen: alle 4 Beete (ohne Ware) – danach wächst alles gemeinsam (CROP_GROW)
+		{"id": "sow0", "p": [-2.9, 1.15], "l": [-2.9, 0.3], "a": "sow", "t": 0.2},
+		{"id": "sow1", "via": [0.0, 2.75], "p": [2.3, 3.85], "l": [2.3, 3.05], "a": "sow", "t": 0.2},
+		{"id": "sow2", "via": [3.6, 2.2], "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "sow", "t": 0.2},
+		{"id": "sow3", "via": [3.6, 2.2], "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "sow", "t": 0.2}],
+	"flachsbauer": [   # Ernte Beet 0 – jedes Beet ein eigener Durchgang
+		{"id": "pull0", "p": [-2.9, 1.15], "l": [-2.9, 0.3], "a": "reap", "t": 0.6},
+		{"id": "bundle", "hw": "flachs", "p": [-2.9, 1.15], "l": [-2.9, 0.3], "a": "push", "t": 0.25}],
 	"flachsbauer_1": [
-		{"id": "sow1", "via": [0.0, 2.75], "p": [2.3, 3.85], "l": [2.3, 3.05], "a": "sow", "t": 0.14},
-		{"id": "tend", "p": [3.0, 3.85], "l": [2.3, 3.05], "a": "dig", "t": 0.5},
-		{"id": "pull1", "p": [2.3, 3.85], "l": [2.3, 3.05], "a": "reap", "t": 0.2},
-		{"id": "bundle", "hw": "flachs", "p": [2.3, 3.85], "l": [2.3, 3.05], "a": "push", "t": 0.1}],
+		{"id": "pull1", "via": [0.0, 2.75], "p": [2.3, 3.85], "l": [2.3, 3.05], "a": "reap", "t": 0.6},
+		{"id": "bundle", "hw": "flachs", "p": [2.3, 3.85], "l": [2.3, 3.05], "a": "push", "t": 0.25}],
 	"flachsbauer_2": [
-		{"id": "sow2", "via": [3.6, 2.2], "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "sow", "t": 0.14},
-		{"id": "tend", "p": [4.05, 1.45], "l": [3.05, 0.85], "a": "dig", "t": 0.5},
-		{"id": "pull2", "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "reap", "t": 0.2},
-		{"id": "bundle", "hw": "flachs", "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "push", "t": 0.1}],
+		{"id": "pull2", "via": [3.6, 2.2], "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "reap", "t": 0.6},
+		{"id": "bundle", "hw": "flachs", "p": [4.05, 0.85], "l": [3.05, 0.85], "a": "push", "t": 0.25}],
 	"flachsbauer_3": [
-		{"id": "sow3", "via": [3.6, 2.2], "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "sow", "t": 0.14},
-		{"id": "tend", "p": [4.05, -0.65], "l": [3.05, -1.25], "a": "dig", "t": 0.5},
-		{"id": "pull3", "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "reap", "t": 0.2},
-		{"id": "bundle", "hw": "flachs", "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "push", "t": 0.1}],
+		{"id": "pull3", "via": [3.6, 2.2], "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "reap", "t": 0.6},
+		{"id": "bundle", "hw": "flachs", "p": [4.05, -1.25], "l": [3.05, -1.25], "a": "push", "t": 0.25}],
 	"lehmgrube": [
 		{"id": "dig", "p": [1.45, 2.4], "l": [1.45, 1.6], "a": "shovel", "t": 0.3},
 		{"id": "dig2", "p": [0.75, 1.75], "l": [1.45, 1.6], "a": "shovel", "t": 0.18},
@@ -222,13 +220,15 @@ const DECO_ONLY := ["steinmetz", "holzfaeller", "foerster", "fischer", "bauernho
 const YARD := {"holzfaeller": [2.0, 1.25, 2.3, 0.75, "saw", 2.5], "foerster": [2.2, 1.2, 2.2, 0.6, "plant", 1.6],
 	"fischer": [2.04, 0.95, 2.04, 0.49, "push", 1.5], "bauernhof": [2.3, 1.15, 2.3, 0.6, "push", 2.0], "rutengaenger": [2.2, 1.05, 2.2, 0.6, "carve", 2.0]}
 # ohne Eingangsware (holen nichts aus dem Lager)
-const NO_FETCH := ["muehle", "saegewerk", "imker", "imker_0", "imker_2", "winzer", "winzer_1", "winzer_2", "winzer_3", "hopfenbauer", "hopfenbauer_1", "hopfenbauer_2", "hopfenbauer_3", "flachsbauer", "flachsbauer_1", "flachsbauer_2", "flachsbauer_3", "lehmgrube"]
+const NO_FETCH := ["muehle", "saegewerk", "imker", "imker_0", "imker_2", "winzer", "winzer_1", "winzer_2", "winzer_3", "hopfenbauer", "hopfenbauer_1", "hopfenbauer_2", "hopfenbauer_3", "flachsbauer", "flachsbauer_1", "flachsbauer_2", "flachsbauer_3", "flachsbauer_plant", "hopfenbauer_plant", "lehmgrube"]
 
 static func kind(t: String) -> String:
 	return String(SAME.get(t, t))
 
 # Ablauf des laufenden Durchgangs: Hopfen links/rechts, Imker Kasten 0/1/2 (je ein eigener Durchgang)
 static func cur_kind(b: Dictionary) -> String:
+	if b.type in UNITS and int(b.get("unit_cur", 0)) < 0:
+		return "%s_plant" % b.type   # Pflanzrunde
 	if b.type in UNITS and int(b.get("unit_cur", 0)) > 0:
 		return "%s_%d" % [b.type, int(b.get("unit_cur", 0))]
 	if b.type == "imker" and int(b.get("hive_cur", 1)) != 1:
@@ -238,7 +238,23 @@ static func cur_kind(b: Dictionary) -> String:
 # Betriebe, bei denen jedes Gerüst/Beet/jede Rebzeile ein eigener Durchgang ist (abwechselnd der Reihe nach)
 const UNITS := {"hopfenbauer": 4, "winzer": 4, "flachsbauer": 4}
 
-const HIVE_REST := 60.0   # Sekunden Ruhezeit je Bienenkasten nach der Honigernte
+const HIVE_REST := 60.0
+const VINE_RIPEN := 75.0   # Sekunden, bis nach der Lese aller 4 Zeilen wieder überall reife Trauben hängen
+# Feldbetriebe (Kingman, 30.11.): alles wächst gemeinsam; erst wenn alles reif ist, wird Einheit für Einheit geerntet
+# (je ein Durchgang mit Ware); danach Neupflanzung (Hopfen, Flachs) bzw. Nachwachsen (Wein)
+const CROP_GROW := {"hopfenbauer": 75.0, "flachsbauer": 60.0, "winzer": VINE_RIPEN}
+const CROP_PLANT := ["hopfenbauer", "flachsbauer"]
+static func grow_time(t: String) -> float:
+	return float(CROP_GROW.get(t, 60.0)) * (0.2 if OS.get_environment("VW_FAST") != "" else 1.0)   # VW_FAST nur für Tests
+# Wachstum 0–1 des Feldes gerade jetzt (für die Animation)
+func crop_growth(b: Dictionary) -> float:
+	var ph := String(b.get("crop", "plant"))
+	if ph == "harvest":
+		return 1.0
+	if ph != "grow":
+		return 0.0
+	var now: float = economy.gtime if economy != null else 0.0
+	return clampf(1.0 - (float(b.get("crop_ready", 0.0)) - now) / grow_time(b.type), 0.0, 1.0)   # Sekunden Ruhezeit je Bienenkasten nach der Honigernte
 
 static func has(t: String) -> bool:
 	return STEPS.has(kind(t))
@@ -2105,6 +2121,9 @@ func _b_winzer(r: Node3D, P: Dictionary) -> void:
 		var rw: Vector3 = VINE_ROWS[ri]
 		var row := pivot(r, Vector3(rw.x, 0, rw.z), Vector3(0, rw.y, 0))
 		var clusters: Array = []
+		var gm: StandardMaterial3D = P.grape_m.duplicate()   # jede Zeile reift für sich
+		P.grape_ms = P.get("grape_ms", [])
+		P.grape_ms.append(gm)
 		for k in 5:   # Endpfähle (2) + 3 Rebstöcke, jedes Teil einzeln auf die Hanghöhe
 			var x := -0.62 + k * 0.31
 			var part := pivot(row, Vector3(x, 0, 0))
@@ -2129,7 +2148,7 @@ func _b_winzer(r: Node3D, P: Dictionary) -> void:
 					var w := 3 - row2 / 2
 					for jj in w:
 						var a := jj * TAU / w + row2 * 0.6
-						ball(cl, 0.022, Vector3(cos(a) * 0.02 * (w - 1), -0.04 - row2 * 0.031, sin(a) * 0.02 * (w - 1)), P.grape_m)
+						ball(cl, 0.022, Vector3(cos(a) * 0.02 * (w - 1), -0.04 - row2 * 0.031, sin(a) * 0.02 * (w - 1)), gm)
 				clusters.append(cl)
 		P.rows.append(clusters)
 	# Bütte zum Sammeln an der Hausecke
@@ -2141,34 +2160,26 @@ func _b_winzer(r: Node3D, P: Dictionary) -> void:
 	P.fill = ball(P.basket, 0.17, Vector3(0, 0.33, 0), _mat(Color(0.24, 0.22, 0.42), 0.0, 0.0, 0.45), Vector3(1, 0.4, 1))
 
 func _a_winzer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	# Zeile für Zeile pflegen (Trauben wachsen und färben sich), dann Zeile für Zeile lesen und in die Bütte;
-	# zum Schluss die Trauben aus der Bütte zum Abholplatz tragen
-	var ripe: Array = P.get("ripe", [0.2, 0.2, 0.2, 0.2])
-	var picked: Array = P.get("picked", [6, 6, 6, 6])
-	var fill := float(P.get("fillv", 0.0))
+	# alle 4 Zeilen wachsen gemeinsam (klein und grün → groß und dunkelblau, VINE_RIPEN Sekunden); sind alle reif,
+	# liest der Winzer Zeile für Zeile (Reife prüfen, Rebe für Rebe lesen, Bütte zum Abholplatz); gelesene Zeilen bleiben leer
 	var u := int(b.get("unit_cur", 0))
-	if s.begins_with("tend"):
-		ripe[u] = lerpf(0.25, 1.0, ss(f))
-		picked[u] = 0
-		fill = 0.0
-	elif s.begins_with("pick"):
-		ripe[u] = 1.0
-		picked[u] = int(f * 6.0)
+	var done: Array = b.get("units_done", [])
+	var ripe := crop_growth(b)
+	var fill := 0.0
+	var pick_u := -1
+	if s.begins_with("pick"):
+		pick_u = int(f * 6.0)
 		fill = f * 0.5
 	elif s == "put":
-		picked[u] = 6
+		pick_u = 6
 		fill = 0.5 * (1.0 - ss(f))
-	P.ripe = ripe
-	P.picked = picked
-	P.fillv = fill
-	var avg: float = (float(ripe[0]) + float(ripe[1]) + float(ripe[2]) + float(ripe[3])) / 4.0
-	P.grape_m.albedo_color = Color(0.5, 0.68, 0.3).lerp(Color(0.22, 0.2, 0.4), clampf((avg - 0.45) / 0.5, 0.0, 1.0))
 	for ri in 4:
+		P.grape_ms[ri].albedo_color = Color(0.5, 0.68, 0.3).lerp(Color(0.22, 0.2, 0.4), clampf((ripe - 0.45) / 0.5, 0.0, 1.0))
 		var cls: Array = P.rows[ri]
 		for i in cls.size():
 			var cl: Node3D = cls[i]
-			cl.visible = i >= int(picked[ri]) and float(ripe[ri]) > 0.25
-			cl.scale = Vector3.ONE * lerpf(0.45, 1.0, float(ripe[ri]))
+			cl.visible = ripe > 0.04 and not (ri in done) and not (ri == u and pick_u >= 0 and i < pick_u)
+			cl.scale = Vector3.ONE * lerpf(0.3, 1.0, ripe)
 			cl.rotation.z = sin(t * 1.2 + i + ri) * 0.04
 	P.fill.visible = fill > 0.02
 	P.fill.scale = Vector3(1, 0.4, 1) * maxf(0.05, fill)
@@ -2261,46 +2272,42 @@ func _b_hopfenbauer(r: Node3D, P: Dictionary) -> void:
 		P.bines.append(parts)
 
 func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	# jedes Gerüst ist ein eigener Durchgang (je 2 Pflanzen): pflanzen → wachsen → Rebe für Rebe
-	# herunterreißen (Stummel bleibt) → Dolden bündeln, zum Abholplatz; das andere Feld bleibt, wie es ist
+	# Pflanzrunde (alle 8 setzen) → alles wächst gemeinsam die Stangen hoch → Gerüst für Gerüst ernten
+	# (Rebe für Rebe herunterreißen, Stummel bleibt, Dolden bündeln, zum Abholplatz) → neu pflanzen
 	var np: int = HOP_PLANTS.size()
-	var st: Array = P.get("st", [])   # 0 leer · 1 gepflanzt · 2 gewachsen · 3 geerntet
-	if st.size() != np:
-		st = []
-		st.resize(np)
-		st.fill(3)
-	var gr: Array = P.get("gr", [1.0, 1.0, 1.0, 1.0])
+	var st: Array = []   # 0 leer · 1 gepflanzt · 2 gewachsen · 3 geerntet (Stummel)
+	st.resize(np)
+	var g := crop_growth(b)
+	var ph := String(b.get("crop", "plant"))
+	var done: Array = b.get("units_done", [])
 	var u := int(b.get("unit_cur", 0))
-	var lo := u * 2
-	var hi := lo + 2
 	var cutting := -1
-	if s.begins_with("sow"):
-		var k := int(s.substr(3))
-		for i in range(lo, hi):
-			st[i] = 1 if i < k or (i == k and f > 0.4) else (0 if i > k else st[i])
-		gr[u] = 0.08
-	elif s == "tend":
-		for i in range(lo, hi):
-			st[i] = 2
-		gr[u] = lerpf(0.08, 1.0, ss(f))
-	elif s.begins_with("pull"):
-		var k := int(s.substr(4))
-		gr[u] = 1.0
-		for i in range(lo, hi):
-			st[i] = 3 if i < k else 2
-		cutting = k
-	elif s == "bundle":
-		for i in range(lo, hi):
-			st[i] = 3
-	P.st = st
-	P.gr = gr
+	for i in np:
+		if ph == "plant":
+			st[i] = 0
+			if s.begins_with("sow"):
+				var k := int(s.substr(3))
+				st[i] = 1 if i < k or (i == k and f > 0.4) else 0
+		elif ph == "grow":
+			st[i] = 2 if g > 0.03 else 1
+		else:
+			st[i] = 3 if (i / 2) in done else 2
+			if i / 2 == u:
+				if s.begins_with("pull"):
+					var k := int(s.substr(4))
+					st[i] = 3 if i < k else 2
+					if i == k:
+						cutting = k
+				elif s == "bundle":
+					st[i] = 3
+	var gr: Array = [g, g, g, g] if ph == "grow" else [1.0, 1.0, 1.0, 1.0]
 	for i in np:
 		var parts: Array = P.bines[i]
 		var n := parts.size()
 		var show := 0
 		match int(st[i]):
 			1: show = 2
-			2: show = int(ceil(float(gr[i / 2]) * n))
+			2: show = maxi(2, int(ceil(float(gr[i / 2]) * n)))
 			3: show = 3   # Stummel über dem Boden
 		if i == cutting:
 			show = int(lerpf(n, 3, ss(f)))
@@ -2355,30 +2362,33 @@ func _b_flachsbauer(r: Node3D, P: Dictionary) -> void:
 		P.beds.append(bed)
 
 func _a_flachsbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	# Zustand je Beet: 0 leer · 1 eingesät (Keimlinge) · 2 wächst/reif · 3 gerauft – jedes Beet ein eigener Durchgang
-	var st: Array = P.get("st", [3, 3, 3, 3])
-	var gs: Array = P.get("gs", [1.0, 1.0, 1.0, 1.0])
-	var sts: Array = P.get("sts", [2.0, 2.0, 2.0, 2.0])
+	# Säen (alle 4 Beete) → alles wächst gemeinsam, blüht blau, reift goldgelb → Beet für Beet raufen und bündeln → neu säen
+	var st: Array = [0, 0, 0, 0]   # 0 leer · 1 eingesät · 2 wächst/reif · 3 gerauft
+	var gs: Array = [0.0, 0.0, 0.0, 0.0]
+	var sts: Array = [0.0, 0.0, 0.0, 0.0]
+	var cg := crop_growth(b)
+	var ph := String(b.get("crop", "plant"))
+	var done: Array = b.get("units_done", [])
 	var u := int(b.get("unit_cur", 0))
 	var pulling := -1
-	if s.begins_with("sow"):
-		st[u] = 1 if f > 0.4 else 0
-		gs[u] = 0.0
-		sts[u] = 0.0
-	elif s == "tend":
-		st[u] = 2
-		gs[u] = lerpf(0.04, 1.0, ss(minf(1.0, f / 0.55)))
-		sts[u] = clampf((f - 0.45) / 0.25, 0.0, 1.0) + clampf((f - 0.75) / 0.25, 0.0, 1.0)
-	elif s.begins_with("pull"):
-		gs[u] = 1.0
-		sts[u] = 2.0
-		st[u] = 2
-		pulling = u
-	elif s == "bundle":
-		st[u] = 3
-	P.st = st
-	P.gs = gs
-	P.sts = sts
+	for bi in 4:
+		if ph == "plant":
+			if s.begins_with("sow"):
+				var k := int(s.substr(3))
+				st[bi] = 1 if bi < k or (bi == k and f > 0.4) else 0
+		elif ph == "grow":
+			st[bi] = 2 if cg > 0.04 else 1
+			gs[bi] = lerpf(0.04, 1.0, ss(minf(1.0, cg / 0.55)))
+			sts[bi] = clampf((cg - 0.45) / 0.25, 0.0, 1.0) + clampf((cg - 0.75) / 0.25, 0.0, 1.0)
+		else:
+			st[bi] = 3 if bi in done else 2
+			gs[bi] = 1.0
+			sts[bi] = 2.0
+			if bi == u:
+				if s.begins_with("pull"):
+					pulling = bi
+				elif s == "bundle":
+					st[bi] = 3
 	for bi in 4:
 		var g: float = gs[bi]
 		var stage: float = sts[bi]

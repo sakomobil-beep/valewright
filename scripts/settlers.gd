@@ -2439,10 +2439,9 @@ func _seq_next(w: Dictionary) -> void:
 		return
 	var steps := _seq_for(b.type)
 	var working: bool = b.get("running", false) and not b.get("paused", false)
-	if b.type in Workshops.UNITS and working:   # Hopfen je Gerüst, Winzer je Rebzeile, Flachs je Beet: der Reihe nach je ein eigener Durchgang
-		b.unit_cur = int(b.get("unit_next", 0)) % int(Workshops.UNITS[b.type])
-		b.unit_next = (int(b.unit_cur) + 1) % int(Workshops.UNITS[b.type])
-		steps = Workshops.steps(Workshops.cur_kind(b))
+	if b.type in Workshops.UNITS and working:   # Hopfen je Gerüst, Winzer je Rebzeile, Flachs je Beet: je ein eigener Durchgang
+		steps = Workshops.steps(Workshops.cur_kind(b))   # Einheit/Pflanzrunde wählt economy._pick_crop
+	var no_ware: bool = b.type in Workshops.UNITS and int(b.get("unit_cur", 0)) < 0   # Pflanzrunde: nichts zum Abholplatz
 	if b.type == "imker" and working:   # Imker: der Kasten, der am längsten bereit ist (economy wählt ihn beim Start)
 		steps = Workshops.steps(Workshops.cur_kind(b))
 	if not steps.is_empty() and not working:
@@ -2521,7 +2520,9 @@ func _seq_next(w: Dictionary) -> void:
 		q.append({"anim": anim, "wait": dur})
 		if st.get("vanish", false):
 			q.append({"fn": func(): w.node.visible = true})
-		if si == ci and economy.sync_out(b.type) and not own_pile and out != null:
+		if si == ci and no_ware:
+			q.append({"fn": func(): economy.finish_cycle(b)})
+		if si == ci and economy.sync_out(b.type) and not own_pile and out != null and not no_ware:
 			# fertige Ware selbst zum Abholplatz vor dem Haus tragen und dort ablegen – erst dann zählt sie
 			var fwd: Vector3 = Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)
 			var pp: Vector3 = pickup_of(b)

@@ -460,6 +460,51 @@ func _pick_hive(b: Dictionary) -> bool:
 	b.hive_cur = best
 	return true
 
+# Feldbetriebe (Hopfen, Flachs, Wein): alles wächst gemeinsam (Workshops.CROP_GROW); erst wenn alles reif ist,
+# wird Einheit für Einheit geerntet (je ein Durchgang mit Ware); danach neu pflanzen bzw. nachwachsen (Kingman, 30.11.)
+func _pick_crop(b: Dictionary) -> bool:
+	var ph := String(b.get("crop", ""))
+	if ph == "":
+		ph = "plant" if b.type in Workshops.CROP_PLANT else "grow"
+		b.crop = ph
+		b.crop_ready = gtime + Workshops.grow_time(b.type)
+	if ph == "plant":
+		b.unit_cur = -1   # Pflanzrunde ohne Ware
+		return true
+	if ph == "grow":
+		if gtime < float(b.get("crop_ready", 0.0)):
+			return false
+		b.crop = "harvest"
+		b.units_done = []
+	var done: Array = b.get("units_done", [])
+	b.units_done = done
+	for k in int(Workshops.UNITS[b.type]):
+		if not (k in done):
+			b.unit_cur = k
+			return true
+	return false
+
+# Ende eines Feld-Durchgangs: gibt true zurück, wenn dabei keine Ware entsteht (Pflanzrunde)
+func _crop_end(b: Dictionary) -> bool:
+	if not (b.type in Workshops.UNITS) or not b.has("crop"):
+		return false
+	if String(b.crop) == "plant":
+		b.crop = "grow"
+		b.crop_ready = gtime + Workshops.grow_time(b.type)
+		return true
+	if String(b.crop) == "harvest":
+		var u := int(b.get("unit_cur", 0))
+		if not (u in b.units_done):
+			b.units_done.append(u)
+		if b.units_done.size() >= int(Workshops.UNITS[b.type]):
+			b.units_done = []
+			if b.type in Workshops.CROP_PLANT:
+				b.crop = "plant"
+			else:
+				b.crop = "grow"
+				b.crop_ready = gtime + Workshops.grow_time(b.type)
+	return false
+
 func _hive_rest(b: Dictionary) -> void:
 	if b.type == "imker" and b.has("hive_ready"):
 		b.hive_ready[int(b.get("hive_cur", 1))] = gtime + Workshops.HIVE_REST
@@ -472,12 +517,15 @@ func finish_cycle(b: Dictionary) -> void:
 	if not b.get("running", false) or not b.has("cur"):
 		return
 	_hive_rest(b)
+	var no_ware := _crop_end(b)
 	b.running = false
 	b.t = 0.0
 	b.fin_gt = gtime
 	b.idle_t = 0.0   # gleich den nächsten Durchgang beginnen
-	b.cyc = int(b.get("cyc", 0)) + 1
 	var r: Array = b.cur
+	if no_ware:
+		return
+	b.cyc = int(b.get("cyc", 0)) + 1
 	put_out(b, r[1], int(r[2]))
 	# kleine Meilensteine mit Namen („Anna Becker hat 100× Brot gemacht!“)
 	if int(b.get("owner", 0)) == 0 and String(b.get("wname", "")) != "" and b.cyc in [25, 100, 250, 500, 1000]:
@@ -495,6 +543,9 @@ func _produce(b: Dictionary, dt: float) -> void:
 		b.idle_t = 2.0
 		if out_total(b) >= 6:   # Platz vor dem Haus voll: warten, bis abgeholt wird
 			b.status = "ST_OUT_FULL"
+			return
+		if b.type in Workshops.UNITS and not _pick_crop(b):
+			b.status = "ST_GRAPES_RIPEN" if b.type == "winzer" else "ST_CROP_GROW"   # alles wächst noch
 			return
 		if b.type == "imker" and not _pick_hive(b):
 			b.status = "ST_BEES_REST"   # alle drei Kästen ruhen – die Bienen sammeln erst wieder Honig
@@ -520,7 +571,8 @@ func _produce(b: Dictionary, dt: float) -> void:
 		if b.type == "goldmine" and b.get("gold_dep") != null:
 			b.gold_dep.left = maxi(0, int(b.gold_dep.left) - int(r[2]))
 		_hive_rest(b)
-		put_out(b, r[1], int(r[2]))
+		if not _crop_end(b):
+			put_out(b, r[1], int(r[2]))
 
 # ---------- Wohnhäuser (Waren werden ins Haus geliefert, Bier im Wirtshaus) ----------
 func near_pub(b: Dictionary):

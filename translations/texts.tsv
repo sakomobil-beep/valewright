@@ -438,6 +438,8 @@ ST_HARVEST	Erntet Getreide	Harvesting grain
 ST_SOW	Sät	Sowing
 ST_WAIT_RIPE	Wartet, bis das Getreide reif ist	Waiting for the grain to ripen
 ST_BEES_REST	Alle Bienenkästen ruhen – die Bienen sammeln Honig	All hives are resting – the bees are collecting honey
+ST_GRAPES_RIPEN	Die Trauben wachsen noch und sind nicht reif	The grapes are still growing and not ripe yet
+ST_CROP_GROW	Die Pflanzen wachsen noch und sind nicht reif	The plants are still growing and not ripe yet
 ST_FETCH_PIG	Holt ein großes Schwein	Fetching a grown pig
 ST_FEED	Füttert die Ferkel	Feeding the piglets
 ST_PLANT	Pflanzt neuen Baum	Planting a new tree
