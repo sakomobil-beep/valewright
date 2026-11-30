@@ -488,6 +488,7 @@ func _pick_crop(b: Dictionary) -> bool:
 func _crop_end(b: Dictionary) -> bool:
 	if not (b.type in Workshops.UNITS) or not b.has("crop"):
 		return false
+	b.erase("ws_i")   # letzter Schritt (z. B. „bündeln“) darf nicht auf die nächste Einheit übergehen – sonst wirkt sie kurz abgeerntet
 	if String(b.crop) == "plant":
 		b.crop = "grow"
 		b.crop_ready = gtime + Workshops.grow_time(b.type)

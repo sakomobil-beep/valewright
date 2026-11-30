@@ -2491,10 +2491,13 @@ func _seq_next(w: Dictionary) -> void:
 		w.spd = 1.3   # Werkstatt-Arbeiter laufen auf ihrem Hof flott von Station zu Station
 	var anim_tot: float = maxf(budget * 0.3, budget - walk_len / (SPEED * float(w.get("spd", 1.0))) - 2.5)   # 2,5 s für Drehen/Aufnehmen
 	# geschätzte Dauer des ganzen Rundgangs – die Sicherung in economy.gd wartet mindestens so lange (Hopfenbauer: sehr lange Wege)
-	b.seq_t = walk_len / (SPEED * float(w.get("spd", 1.0))) + maxf(anim_tot, steps.size() * 0.4) + steps.size() * 0.9 + 4.0
+	var min_sum := 0.0
+	for st0 in steps:
+		min_sum += float(st0.get("min", 0.4))
+	b.seq_t = walk_len / (SPEED * float(w.get("spd", 1.0))) + maxf(anim_tot, min_sum) + steps.size() * 0.9 + 4.0
 	for si in steps.size():
 		var st: Dictionary = steps[si]
-		var dur: float = maxf(0.4, anim_tot * float(st.get("t", 0.2)) / tot)
+		var dur: float = maxf(float(st.get("min", 0.4)), anim_tot * float(st.get("t", 0.2)) / tot)   # „min“: Feldarbeit soll man sehen (Kingman)
 		var h = st.get("h")
 		if h == "IN": h = first
 		elif h == "OUT": h = out
