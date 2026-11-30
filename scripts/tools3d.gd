@@ -4,7 +4,8 @@ class_name Tools3D
 # Gruppe 1: Schmiede-Satz – Esse mit Blasebalg, Amboss, Löschtrog, Schleifstein, Werkzeugwand, Rennofen, Schmelztiegel, Prägestock.
 
 static var _cache: Dictionary = {}
-const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", "rennofen", "schmelztiegel", "tiegelofen", "praegestock"]
+const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", "rennofen", "schmelztiegel", "tiegelofen", "praegestock",
+	"backofen", "backtrog", "sudkessel", "gaerbottich", "kuehlschiff", "kaesekessel", "kaesepresse", "raeucherofen", "spiessbank", "schlachttisch", "rauchkammer", "ruehrtisch"]
 
 static func has(k: String) -> bool:
 	return k in KINDS
@@ -410,3 +411,435 @@ static func _praegestock(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 	for s in 3:
 		for i in 4 + s * 2:
 			K.add(_cyl(0.026, 0.026, 0.006, 12), gold, Vector3(-0.3 + s * 0.0, 0.698 + i * 0.0065, -0.1 + s * 0.07))
+
+# =====================================================================
+# Gruppe 2: Feuer und Kessel – Bäckerei, Brauerei, Käserei, Räucherei, Metzger, Konditorei
+# =====================================================================
+
+# Fass-Helfer: Dauben-Fass liegend oder stehend
+static func _barrel(K: Goods3D.Kit, pos: Vector3, h: float, r: float, lying: bool, W: Array, iron: String) -> void:
+	# erst stehend gedacht, dann als Ganzes gedreht (liegend: um z gekippt)
+	var B := Basis.from_euler(Vector3(0, 0, PI / 2)) if lying else Basis.IDENTITY
+	for i in 14:
+		var a := i * TAU / 14.0
+		for sg in [-1, 0, 1]:
+			var rr: float = r if sg == 0 else r * 0.92
+			var lp := Vector3(sin(a) * rr, sg * h * 0.3, cos(a) * rr)
+			var lb := Basis.from_euler(Vector3(-sg * 0.1, a, 0))
+			K.add(_box(r * 0.45, h * 0.36, 0.02), W[i % 3], pos + B * lp, (B * lb).get_euler())
+	for y in [-0.42, -0.15, 0.15, 0.42]:
+		var rr: float = r * (1.0 - absf(y) * 0.18)
+		K.add(_tor(rr - 0.004, rr + 0.012, 22), iron, pos + B * Vector3(0, y * h, 0), B.get_euler(), Vector3(1, 1, 1))
+	for sgn in [-1, 1]:
+		K.add(_cyl(r * 0.88, r * 0.88, 0.02, 18), W[1], pos + B * Vector3(0, sgn * h * 0.48, 0), B.get_euler())
+
+# Backofen: gewölbter Holzbackofen aus Lehm auf gemauertem Sockel, Ofenmund mit Eisentür, Rauchloch,
+# Holzschuppen-Dach, Glut im Ofen, Brotschieber und Ofenbesen angelehnt, Holzstapel
+static func _backofen(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var stones := [K.mat(Color(0.42, 0.38, 0.34), 0.95), K.mat(Color(0.36, 0.33, 0.3), 0.95), K.mat(Color(0.47, 0.42, 0.36), 0.95)]
+	var clay := K.mat(Color(0.6, 0.44, 0.3), 0.95)
+	var clay2 := K.mat(Color(0.52, 0.37, 0.25), 0.95)
+	var soot := K.mat(Color(0.12, 0.11, 0.1), 0.95)
+	var glow := K.mat(Color(1.0, 0.45, 0.1), 0.6, 0.0, 3.0)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var W := _woods(K)
+	# Sockel aus Bruchstein (1,6 × 1,4 × 0,8)
+	K.add(_box(1.56, 0.78, 1.36), stones[1], Vector3(0, 0.39, 0))
+	for row in 4:
+		for i in 7:
+			var x := -0.68 + i * 0.23 + (0.11 if row % 2 else 0.0)
+			if x > 0.72: continue
+			K.add(_box(0.21, 0.17, 0.06), stones[(i + row) % 3], Vector3(x, 0.1 + row * 0.19, 0.69), Vector3(0, 0, rng.randf_range(-0.04, 0.04)))
+	K.add(_box(1.64, 0.06, 1.44), stones[2], Vector3(0, 0.8, 0))
+	# Kuppel aus Lehm (Halbkugel, leicht gestreckt), Streichspuren
+	K.add(_sph(0.7, 22), clay, Vector3(0, 0.82, -0.05), Vector3.ZERO, Vector3(1.05, 0.78, 0.95))
+	for i in 10:
+		var a := rng.randf() * PI
+		K.add(_box(0.015, 0.3, 0.06), clay2, Vector3(cos(a) * 0.62, 1.0 + rng.randf_range(0, 0.2), -0.05 - sin(a) * 0.5), Vector3(rng.randf_range(-0.4, 0.4), -a, 0))
+	# Ofenmund vorne: Gewölbebogen aus Ziegeln, dunkle Öffnung, Glut, Eisentür angelehnt
+	for i in 9:
+		var a := PI * i / 8.0
+		K.add(_box(0.1, 0.07, 0.12), K.mat(Color(0.58, 0.26, 0.16), 0.9), Vector3(cos(a) * 0.26, 0.86 + sin(a) * 0.24, 0.62), Vector3(0, 0, a + PI / 2))
+	K.add(_cyl(0.22, 0.22, 0.1, 16), soot, Vector3(0, 0.86, 0.6), Vector3(PI / 2, 0, 0), Vector3(1, 1, 1))
+	K.add(_box(0.44, 0.02, 0.3), soot, Vector3(0, 0.84, 0.55))
+	for i in 8:
+		K.add(_sph(0.035, 5), glow, Vector3(rng.randf_range(-0.15, 0.15), 0.86, 0.45 + rng.randf_range(-0.05, 0.05)))
+	K.add(_box(0.38, 0.4, 0.03), iron, Vector3(0.45, 0.4 + 0.42, 0.74), Vector3(0, 0.2, 0.08))   # Ofentür
+	K.add(_box(0.06, 0.03, 0.04), iron, Vector3(0.45, 0.85, 0.77))
+	# Rauchloch oben vorne mit kleinem Kamin
+	K.add(_cyl(0.07, 0.09, 0.25, 10), clay2, Vector3(0, 1.4, 0.35))
+	K.add(_tor(0.05, 0.08, 10), soot, Vector3(0, 1.53, 0.35))
+	# Schutzdach auf vier Pfosten
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_rod(K, W[1], Vector3(sx * 0.95, 0, sz * 0.85), Vector3(sx * 0.95, 1.75, sz * 0.85), 0.05, 8)
+	for sx in [-1, 1]:
+		K.add(_box(1.0, 0.04, 2.0), W[0], Vector3(sx * 0.5, 1.95, 0), Vector3(0, 0, -sx * 0.38))
+		for i in 8:
+			K.add(_box(1.02, 0.02, 0.02), W[2], Vector3(sx * 0.5, 1.98, -0.9 + i * 0.26), Vector3(0, 0, -sx * 0.38))
+	K.add(_box(0.06, 0.08, 2.05), W[1], Vector3(0, 2.15, 0))
+	# Brotschieber (lang) und Ofenbesen lehnen am Pfosten
+	_rod(K, W[2], Vector3(-0.92, 0.02, 1.0), Vector3(-0.98, 2.0, 0.85), 0.016, 6)
+	K.add(_box(0.3, 0.012, 0.28), W[0], Vector3(-0.91, 0.18, 1.0), Vector3(PI / 2 - 0.05, 0, 0))
+	_rod(K, W[1], Vector3(-0.78, 0.02, 1.0), Vector3(-0.86, 1.7, 0.86), 0.014, 6)
+	for i in 8:
+		_rod(K, K.mat(Color(0.62, 0.55, 0.32), 0.95), Vector3(-0.78, 0.02, 1.0), Vector3(-0.72 + i * 0.012 - 0.04, 0.3, 0.98), 0.006, 3)
+	# Holzstapel seitlich
+	for row in 3:
+		for i in 5 - row:
+			_rod(K, W[i % 3], Vector3(1.15 + row * 0.0, 0.07 + row * 0.12, -0.5 + i * 0.13 + row * 0.065), Vector3(1.55, 0.07 + row * 0.12, -0.5 + i * 0.13 + row * 0.065), 0.06, 7)
+
+# Backtrog: Holzmulde auf Beinen mit Teig, Mehlsack daneben, Gärkörbe mit Laiben
+static func _backtrog(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var dough := K.mat(Color(0.93, 0.85, 0.68), 0.9)
+	var flour := K.mat(Color(0.96, 0.95, 0.9), 1.0)
+	var sack := K.mat(Color(0.78, 0.68, 0.5), 1.0)
+	var wick := K.mat(Color(0.62, 0.47, 0.28), 0.9)
+	# Mulde: schräge Seitenbretter, Boden
+	K.add(_box(1.1, 0.04, 0.32), W[1], Vector3(0, 0.7, 0))
+	for sz in [-1, 1]:
+		K.add(_box(1.14, 0.24, 0.04), W[0], Vector3(0, 0.8, sz * 0.22), Vector3(sz * 0.35, 0, 0))
+	for sx in [-1, 1]:
+		K.add(_box(0.04, 0.24, 0.5), W[2], Vector3(sx * 0.57, 0.8, 0))
+		_rod(K, W[1], Vector3(sx * 0.45, 0, -0.18), Vector3(sx * 0.45, 0.7, -0.12), 0.035, 6)
+		_rod(K, W[1], Vector3(sx * 0.45, 0, 0.18), Vector3(sx * 0.45, 0.7, 0.12), 0.035, 6)
+	K.add(_sph(0.24, 12), dough, Vector3(-0.15, 0.76, 0), Vector3.ZERO, Vector3(1.4, 0.4, 0.75))
+	K.add(_box(0.3, 0.01, 0.2), flour, Vector3(0.25, 0.73, 0))
+	# Mehlsack
+	K.add(_sph(0.2, 12), sack, Vector3(0.85, 0.25, 0.1), Vector3.ZERO, Vector3(0.9, 1.3, 0.8))
+	K.add(_cyl(0.07, 0.12, 0.12, 10), sack, Vector3(0.85, 0.55, 0.1))
+	K.add(_tor(0.06, 0.08, 10), K.mat(Color(0.6, 0.5, 0.3), 0.9), Vector3(0.85, 0.52, 0.1))
+	# Gärkörbe auf Brett mit Laiben
+	K.add(_box(0.8, 0.04, 0.3), W[2], Vector3(-0.2, 0.35, 0.0))
+	for i in 3:
+		var p := Vector3(-0.45 + i * 0.25, 0.42, 0.0)
+		K.add(_cyl(0.11, 0.09, 0.08, 14), wick, p)
+		K.add(_sph(0.09, 10), dough, p + Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(1, 0.45, 1))
+
+# Sudkessel: gemauerter Feuerherd mit großem Kupferkessel (genietet), Rührpaddel, Holzdeckel halb offen, Dampf-Platzhalter, Schöpfkelle
+static func _sudkessel(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var stones := [K.mat(Color(0.42, 0.38, 0.34), 0.95), K.mat(Color(0.36, 0.33, 0.3), 0.95), K.mat(Color(0.47, 0.42, 0.36), 0.95)]
+	var copper := K.mat(Color(0.72, 0.4, 0.22), 0.35, 0.3)
+	var copper2 := K.mat(Color(0.55, 0.32, 0.2), 0.4, 0.3)
+	var wort := K.mat(Color(0.55, 0.33, 0.1), 0.15)
+	var glow := K.mat(Color(1.0, 0.45, 0.1), 0.6, 0.0, 3.0)
+	var soot := K.mat(Color(0.12, 0.11, 0.1), 0.95)
+	var W := _woods(K)
+	# runder Feuerherd
+	for row in 4:
+		for i in 12:
+			var a := i * TAU / 12.0 + row * 0.26
+			K.add(_box(0.24, 0.16, 0.12), stones[(i + row) % 3], Vector3(cos(a) * 0.55, 0.09 + row * 0.17, sin(a) * 0.55), Vector3(0, -a + PI / 2, 0))
+	K.add(_box(0.3, 0.25, 0.14), soot, Vector3(0, 0.15, 0.56))   # Feuerloch
+	for i in 6:
+		K.add(_sph(0.04, 5), glow, Vector3(rng.randf_range(-0.1, 0.1), 0.08, 0.5))
+	# Kessel
+	K.add(_sph(0.56, 22), copper, Vector3(0, 0.85, 0), Vector3.ZERO, Vector3(1, 0.62, 1))
+	K.add(_cyl(0.56, 0.56, 0.22, 24), copper, Vector3(0, 0.98, 0))
+	K.add(_tor(0.55, 0.6, 26), copper2, Vector3(0, 1.09, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+	K.add(_cyl(0.54, 0.54, 0.01, 24), wort, Vector3(0, 1.05, 0))
+	for i in 16:   # Nieten
+		var a := i * TAU / 16.0
+		K.add(_sph(0.012, 5), copper2, Vector3(cos(a) * 0.565, 0.98, sin(a) * 0.565))
+	# Holzdeckel halb drauf
+	K.add(_cyl(0.3, 0.3, 0.04, 16), W[0], Vector3(-0.28, 1.11, -0.05), Vector3(0, 0, 0.05), Vector3(1, 1, 1.6))
+	_rod(K, W[2], Vector3(-0.4, 1.14, -0.05), Vector3(-0.16, 1.14, -0.05), 0.02, 6)
+	# Rührpaddel im Kessel
+	_rod(K, W[1], Vector3(0.18, 0.95, 0.1), Vector3(0.45, 1.9, 0.25), 0.02, 6)
+	K.add(_box(0.1, 0.22, 0.02), W[1], Vector3(0.16, 0.95, 0.09), Vector3(0, 0.5, 0.28))
+	# Schöpfkelle am Rand
+	_rod(K, W[2], Vector3(0.5, 1.12, -0.25), Vector3(0.85, 1.4, -0.4), 0.012, 6)
+	K.add(_sph(0.06, 10), copper2, Vector3(0.45, 1.1, -0.22), Vector3.ZERO, Vector3(1, 0.6, 1))
+	# Hopfensack und Treppchen
+	K.add(_sph(0.18, 12), K.mat(Color(0.7, 0.62, 0.45), 1.0), Vector3(0.85, 0.2, 0.45), Vector3.ZERO, Vector3(0.9, 1.2, 0.8))
+	for i in 5:
+		K.add(_sph(0.03, 6), K.mat(Color(0.55, 0.7, 0.3), 0.8), Vector3(0.82 + rng.randf_range(-0.05, 0.05), 0.44, 0.45 + rng.randf_range(-0.05, 0.05)), Vector3.ZERO, Vector3(1, 1.3, 1))
+	K.add(_box(0.5, 0.3, 0.3), W[1], Vector3(-0.2, 0.15, 0.85))
+	K.add(_box(0.5, 0.15, 0.3), W[0], Vector3(-0.2, 0.38, 0.75))
+
+# Gärbottich: großer offener Holzbottich mit Eisenreifen, Schaum, Holzsteg, Zapfhahn, daneben Fasslager
+static func _gaerbottich(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var foam := K.mat(Color(0.96, 0.92, 0.8), 0.9)
+	var beer := K.mat(Color(0.75, 0.48, 0.12), 0.2)
+	var brass := K.mat(Color(0.78, 0.6, 0.3), 0.4, 0.3)
+	for i in 22:
+		var a := i * TAU / 22.0
+		K.add(_box(0.17, 0.95, 0.04), W[i % 3], Vector3(sin(a) * 0.55, 0.5, cos(a) * 0.55), Vector3(0.05, a, 0))
+	for y in [0.15, 0.5, 0.85]:
+		var rr: float = 0.55 + y * 0.03
+		K.add(_tor(rr, rr + 0.025, 26), iron, Vector3(0, y, 0), Vector3.ZERO, Vector3(1, 1.6, 1))
+	K.add(_cyl(0.56, 0.56, 0.01, 22), beer, Vector3(0, 0.92, 0))
+	for i in 26:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * 0.5
+		K.add(_sph(rng.randf_range(0.04, 0.07), 7), foam, Vector3(cos(a) * r, 0.93, sin(a) * r), Vector3.ZERO, Vector3(1, 0.45, 1))
+	_rod(K, brass, Vector3(0, 0.15, 0.56), Vector3(0, 0.15, 0.7), 0.02, 8)   # Zapfhahn
+	K.add(_box(0.03, 0.06, 0.02), brass, Vector3(0, 0.19, 0.69))
+	# Holzsteg zum Hineinschauen
+	K.add(_box(0.5, 0.05, 0.3), W[2], Vector3(-0.85, 0.5, 0))
+	for sx in [-1, 1]:
+		_rod(K, W[1], Vector3(-0.85 + sx * 0.2, 0, 0), Vector3(-0.85 + sx * 0.2, 0.48, 0), 0.03, 6)
+	# Fasslager daneben: zwei liegende Fässer auf Bock
+	K.add(_box(0.12, 0.12, 1.0), W[1], Vector3(0.95, 0.06, -0.1))
+	K.add(_box(0.12, 0.12, 1.0), W[1], Vector3(1.35, 0.06, -0.1))
+	for i in 2:
+		_barrel(K, Vector3(1.15, 0.38, -0.38 + i * 0.56), 0.55, 0.24, true, W, iron)
+
+# Maischbottich + Kühlschiff (Deko der Brauerei)
+static func _kuehlschiff(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var wort := K.mat(Color(0.55, 0.33, 0.1), 0.15)
+	# flache Kühlwanne auf Böcken
+	K.add(_box(1.6, 0.04, 0.9), W[1], Vector3(0, 0.62, 0))
+	for sz in [-1, 1]:
+		K.add(_box(1.6, 0.14, 0.04), W[0], Vector3(0, 0.69, sz * 0.45))
+	for sx in [-1, 1]:
+		K.add(_box(0.04, 0.14, 0.9), W[0], Vector3(sx * 0.8, 0.69, 0))
+		for sz in [-1, 1]:
+			_rod(K, W[2], Vector3(sx * 0.65, 0, sz * 0.35), Vector3(sx * 0.65, 0.6, sz * 0.35), 0.04, 6)
+	K.add(_box(1.54, 0.01, 0.84), wort, Vector3(0, 0.7, 0))
+	# Maischbottich daneben mit Maischholz
+	var mx := -1.25
+	for i in 16:
+		var a := i * TAU / 16.0
+		K.add(_box(0.14, 0.7, 0.04), W[i % 3], Vector3(mx + sin(a) * 0.38, 0.36, cos(a) * 0.38), Vector3(0, a, 0))
+	for y in [0.12, 0.6]:
+		K.add(_tor(0.38, 0.4, 20), iron, Vector3(mx, y, 0), Vector3.ZERO, Vector3(1, 1.6, 1))
+	K.add(_cyl(0.37, 0.37, 0.01, 18), K.mat(Color(0.82, 0.68, 0.42), 0.8), Vector3(mx, 0.66, 0))
+	_rod(K, W[2], Vector3(mx + 0.05, 0.6, 0.05), Vector3(mx + 0.35, 1.5, 0.2), 0.02, 6)
+	K.add(_box(0.12, 0.25, 0.03), W[2], Vector3(mx + 0.03, 0.6, 0.04), Vector3(0, 0.5, 0.3))
+
+# Käsekessel: Kupferkessel am Schwenkgalgen über offenem Feuer, Käseharfe, Bruch im Kessel
+static func _kaesekessel(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var stones := [K.mat(Color(0.42, 0.38, 0.34), 0.95), K.mat(Color(0.36, 0.33, 0.3), 0.95)]
+	var copper := K.mat(Color(0.72, 0.4, 0.22), 0.35, 0.3)
+	var copper2 := K.mat(Color(0.55, 0.32, 0.2), 0.4, 0.3)
+	var milk := K.mat(Color(0.97, 0.95, 0.86), 0.5)
+	var curd := K.mat(Color(0.98, 0.92, 0.7), 0.8)
+	var glow := K.mat(Color(1.0, 0.45, 0.1), 0.6, 0.0, 3.0)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var W := _woods(K)
+	for i in 10:   # Feuerstelle (Steinkranz)
+		var a := i * TAU / 10.0
+		K.add(_sph(0.09, 6), stones[i % 2], Vector3(cos(a) * 0.38, 0.05, sin(a) * 0.38), Vector3(rng.randf(), rng.randf(), 0), Vector3(1.3, 0.8, 1))
+	for i in 5:
+		_rod(K, W[i % 3], Vector3(cos(i * 1.3) * 0.25, 0.04, sin(i * 1.3) * 0.25), Vector3(-cos(i * 1.3) * 0.05, 0.12, -sin(i * 1.3) * 0.05), 0.03, 6)
+	for i in 7:
+		K.add(_sph(0.035, 5), glow, Vector3(rng.randf_range(-0.12, 0.12), 0.08, rng.randf_range(-0.12, 0.12)))
+	# Schwenkgalgen
+	_rod(K, W[1], Vector3(-0.65, 0, 0), Vector3(-0.65, 1.5, 0), 0.06, 8)
+	_rod(K, W[2], Vector3(-0.7, 1.42, 0), Vector3(0.1, 1.42, 0), 0.04, 8)
+	_rod(K, W[2], Vector3(-0.65, 1.0, 0), Vector3(-0.3, 1.42, 0), 0.03, 6)
+	_rod(K, iron, Vector3(0.0, 1.42, 0), Vector3(0.0, 1.05, 0), 0.01, 5)
+	# Kessel am Bügel
+	K.add(_sph(0.38, 20), copper, Vector3(0, 0.55, 0), Vector3.ZERO, Vector3(1, 0.75, 1))
+	K.add(_cyl(0.38, 0.38, 0.18, 22), copper, Vector3(0, 0.66, 0))
+	K.add(_tor(0.37, 0.41, 22), copper2, Vector3(0, 0.75, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+	K.add(_cyl(0.36, 0.36, 0.01, 20), milk, Vector3(0, 0.72, 0))
+	for i in 14:
+		K.add(_box(0.05, 0.03, 0.05), curd, Vector3(rng.randf_range(-0.25, 0.25), 0.735, rng.randf_range(-0.25, 0.25)), Vector3(0, rng.randf(), 0))
+	K.add(_tor(0.36, 0.38, 22), iron, Vector3(0, 0.95, 0), Vector3(PI / 2, 0, 0), Vector3(1, 1, 0.75))   # Bügel
+	# Käseharfe (Rahmen mit Drähten) lehnt am Galgen
+	var hp := Vector3(-0.55, 0.0, 0.3)
+	_rod(K, W[2], hp, hp + Vector3(0.05, 1.3, 0), 0.015, 6)
+	K.add(_box(0.3, 0.02, 0.02), W[2], hp + Vector3(0.12, 0.25, 0))
+	K.add(_box(0.3, 0.02, 0.02), W[2], hp + Vector3(0.12, 0.65, 0))
+	K.add(_box(0.02, 0.42, 0.02), W[2], hp + Vector3(0.27, 0.45, 0))
+	for i in 6:
+		_rod(K, iron, hp + Vector3(0.03 + i * 0.045, 0.25, 0), hp + Vector3(0.03 + i * 0.045, 0.65, 0), 0.003, 3)
+
+# Käsepresse + Reifebrett: Hebelpresse mit Stein-Gewicht über zwei Käseformen, Regal mit reifenden Laiben
+static func _kaesepresse(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var cheese := K.mat(Color(0.95, 0.8, 0.4), 0.7)
+	var rind := K.mat(Color(0.85, 0.58, 0.2), 0.6)
+	var stone := K.mat(Color(0.5, 0.47, 0.42), 0.95)
+	var cloth := K.mat(Color(0.92, 0.9, 0.82), 1.0)
+	# Pressbank
+	K.add(_box(1.0, 0.08, 0.45), W[0], Vector3(0, 0.6, 0))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_rod(K, W[1], Vector3(sx * 0.42, 0, sz * 0.17), Vector3(sx * 0.42, 0.58, sz * 0.17), 0.04, 6)
+	K.add(_box(0.08, 0.8, 0.08), W[1], Vector3(-0.55, 0.95, 0))   # Säule
+	_rod(K, W[2], Vector3(-0.58, 1.1, 0), Vector3(0.55, 0.88, 0), 0.04, 8)   # Pressbaum
+	K.add(_box(0.24, 0.2, 0.24), stone, Vector3(0.5, 0.75, 0), Vector3(0, 0.3, 0))   # Gewicht
+	_rod(K, K.mat(Color(0.75, 0.66, 0.48), 0.95), Vector3(0.5, 0.88, 0), Vector3(0.5, 0.86, 0), 0.01, 4)
+	for i in 2:   # Formen mit Tuch und Pressdeckel
+		var x := -0.15 + i * 0.32
+		K.add(_cyl(0.13, 0.13, 0.14, 16), W[2], Vector3(x, 0.71, 0))
+		K.add(_cyl(0.135, 0.135, 0.03, 16), cloth, Vector3(x, 0.79, 0))
+		K.add(_cyl(0.11, 0.11, 0.03, 14), W[1], Vector3(x, 0.82, 0))
+		_rod(K, W[1], Vector3(x, 0.83, 0), Vector3(x, 0.96 - i * 0.07, 0), 0.025, 6)
+	# Reifebrett-Regal dahinter
+	for sx in [-1, 1]:
+		_rod(K, W[1], Vector3(sx * 0.55, 0, -0.55), Vector3(sx * 0.55, 1.6, -0.55), 0.035, 6)
+	for k in 3:
+		K.add(_box(1.15, 0.03, 0.3), W[k], Vector3(0, 0.45 + k * 0.5, -0.55))
+		for i in 4:
+			var p := Vector3(-0.39 + i * 0.26, 0.52 + k * 0.5, -0.55)
+			K.add(_cyl(0.11, 0.11, 0.1, 16), rind, p)
+			K.add(_cyl(0.1, 0.1, 0.002, 14), cheese if (i + k) % 3 == 0 else rind, p + Vector3(0, 0.051, 0))
+
+# Räucherofen: gemauerte Räucherkammer mit Holztür, Fischspieße auf Stangen sichtbar durch offene Klappe, Rauch-Kamin, Feuerloch unten
+static func _raeucherofen(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var stones := [K.mat(Color(0.42, 0.38, 0.34), 0.95), K.mat(Color(0.36, 0.33, 0.3), 0.95), K.mat(Color(0.47, 0.42, 0.36), 0.95)]
+	var soot := K.mat(Color(0.1, 0.09, 0.08), 0.95)
+	var glow := K.mat(Color(1.0, 0.45, 0.1), 0.6, 0.0, 3.0)
+	var fish := K.mat(Color(0.72, 0.46, 0.18), 0.45, 0.1)
+	var W := _woods(K)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	# Kammer 1,0 × 1,8 × 0,9 (Rückwand + Seiten), Front offen mit Tür
+	for row in 9:
+		for sx in [-1, 1]:
+			K.add(_box(0.12, 0.19, 0.9), stones[(row + (1 if sx > 0 else 0)) % 3], Vector3(sx * 0.5, 0.1 + row * 0.2, 0))
+		K.add(_box(1.12, 0.19, 0.12), stones[row % 3], Vector3(0, 0.1 + row * 0.2, -0.45))
+	K.add(_box(1.2, 0.08, 1.0), stones[2], Vector3(0, 1.85, 0))   # Deckplatte
+	K.add(_cyl(0.12, 0.15, 0.5, 8), stones[1], Vector3(0, 2.12, -0.15))   # Kamin
+	K.add(_cyl(0.18, 0.18, 0.04, 8), stones[2], Vector3(0, 2.38, -0.15))
+	K.add(_box(0.9, 1.7, 0.02), soot, Vector3(0, 0.95, -0.38))   # verrußte Innenwand
+	# Feuerloch unten mit Glut, Buchenholz
+	K.add(_box(0.88, 0.3, 0.8), soot, Vector3(0, 0.16, 0.0))
+	for i in 9:
+		K.add(_sph(0.035, 5), glow, Vector3(rng.randf_range(-0.3, 0.3), 0.12, rng.randf_range(-0.2, 0.25)))
+	# Fischstangen mit hängenden Fischen (3 Ebenen)
+	for lv in 3:
+		var y := 1.65 - lv * 0.38
+		_rod(K, W[2], Vector3(-0.45, y, 0.1), Vector3(0.45, y, 0.1), 0.012, 6)
+		for i in 5:
+			var x := -0.32 + i * 0.16
+			K.add(_sph(0.05, 8), fish, Vector3(x, y - 0.14, 0.1), Vector3.ZERO, Vector3(0.5, 2.4, 0.35))
+			K.add(_box(0.06, 0.04, 0.005), fish, Vector3(x, y - 0.025, 0.1))
+	# Holztür halb offen + Riegel
+	K.add(_box(0.5, 1.45, 0.04), W[0], Vector3(0.62, 0.95, 0.62), Vector3(0, -1.2, 0))
+	for i in 3:
+		K.add(_box(0.52, 0.06, 0.05), W[1], Vector3(0.62, 0.45 + i * 0.5, 0.64), Vector3(0, -1.2, 0))
+	K.add(_box(0.1, 0.03, 0.03), iron, Vector3(-0.42, 1.0, 0.47))
+
+# Spießbank: Arbeitstisch zum Ausnehmen, Fischkorb, Spieße, Messer, Eimer
+static func _spiessbank(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var fish := K.mat(Color(0.55, 0.6, 0.66), 0.3, 0.2)
+	var belly := K.mat(Color(0.88, 0.86, 0.8), 0.4)
+	var wick := K.mat(Color(0.62, 0.47, 0.28), 0.9)
+	var iron := K.mat(Color(0.55, 0.56, 0.58), 0.3, 0.4)
+	K.add(_box(1.2, 0.07, 0.5), W[0], Vector3(0, 0.78, 0))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_rod(K, W[1], Vector3(sx * 0.52, 0, sz * 0.2), Vector3(sx * 0.52, 0.76, sz * 0.2), 0.035, 6)
+	for i in 3:   # ausgenommene Fische
+		K.add(_sph(0.05, 8), fish, Vector3(-0.35 + i * 0.16, 0.84, -0.05), Vector3(0, 0.2 * i, 0), Vector3(3.0, 0.5, 0.8))
+		K.add(_box(0.18, 0.004, 0.03), belly, Vector3(-0.35 + i * 0.16, 0.865, -0.05), Vector3(0, 0.2 * i, 0))
+	K.add(_box(0.18, 0.006, 0.03), iron, Vector3(0.2, 0.825, 0.12), Vector3(0, 0.5, 0))   # Messer
+	_rod(K, W[2], Vector3(0.28, 0.825, 0.17), Vector3(0.36, 0.825, 0.22), 0.012, 6)
+	for i in 6:   # Spieße
+		_rod(K, W[2], Vector3(0.25, 0.83, -0.18 + i * 0.03), Vector3(0.55, 0.83, -0.2 + i * 0.03), 0.005, 4)
+	# Fischkorb und Eimer
+	K.add(_cyl(0.22, 0.18, 0.28, 16), wick, Vector3(-0.85, 0.14, 0.1))
+	for i in 5:
+		K.add(_sph(0.045, 8), fish, Vector3(-0.85 + rng.randf_range(-0.1, 0.1), 0.3, 0.1 + rng.randf_range(-0.1, 0.1)), Vector3(0, rng.randf() * 3, 0), Vector3(3.0, 0.6, 0.9))
+	K.add(_cyl(0.14, 0.12, 0.25, 14), W[1], Vector3(0.85, 0.125, 0.05))
+	K.add(_cyl(0.13, 0.13, 0.01, 14), K.mat(Color(0.3, 0.32, 0.3), 0.1), Vector3(0.85, 0.23, 0.05))
+
+# Schlachttisch + Pökelfass: schwerer Hackklotz-Tisch mit Beil und Messern, Fleischhaken-Gestell mit Keulen, Pökelfass mit Salz
+static func _schlachttisch(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.55, 0.56, 0.58), 0.3, 0.4)
+	var iron2 := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var meat := K.mat(Color(0.75, 0.32, 0.3), 0.6)
+	var fat := K.mat(Color(0.95, 0.88, 0.82), 0.7)
+	var salt := K.mat(Color(0.97, 0.97, 0.95), 1.0)
+	K.add(_box(1.2, 0.14, 0.6), W[0], Vector3(0, 0.78, 0))   # dicke Platte
+	for i in 4:
+		K.add(_box(1.2, 0.002, 0.003), W[1], Vector3(0, 0.851, -0.25 + i * 0.15))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			K.add(_box(0.12, 0.72, 0.12), W[1], Vector3(sx * 0.5, 0.36, sz * 0.22))
+	K.add(_sph(0.15, 12), meat, Vector3(-0.2, 0.9, 0), Vector3(0, 0.3, 0), Vector3(1.5, 0.6, 1))   # Keule
+	K.add(_sph(0.14, 12), fat, Vector3(-0.2, 0.92, 0.04), Vector3(0, 0.3, 0), Vector3(1.4, 0.5, 0.6))
+	K.add(_box(0.14, 0.11, 0.01), iron, Vector3(0.3, 0.92, 0.0), Vector3(0, 0, 0))   # Beil
+	_rod(K, W[2], Vector3(0.3, 0.86, 0), Vector3(0.55, 0.86, 0.1), 0.015, 6)
+	K.add(_box(0.2, 0.006, 0.03), iron, Vector3(0.15, 0.857, 0.2), Vector3(0, 0.3, 0))   # Messer
+	# Hakengestell mit Keulen
+	for sx in [-1, 1]:
+		_rod(K, W[1], Vector3(sx * 0.55, 0, -0.65), Vector3(sx * 0.55, 1.9, -0.65), 0.04, 6)
+	_rod(K, W[2], Vector3(-0.6, 1.85, -0.65), Vector3(0.6, 1.85, -0.65), 0.035, 6)
+	for i in 3:
+		var x := -0.3 + i * 0.3
+		_rod(K, iron2, Vector3(x, 1.85, -0.65), Vector3(x, 1.65, -0.65), 0.008, 4)
+		K.add(_sph(0.13, 12), meat, Vector3(x, 1.45, -0.65), Vector3.ZERO, Vector3(0.9, 1.6, 0.8))
+		K.add(_sph(0.12, 12), fat, Vector3(x, 1.47, -0.6), Vector3.ZERO, Vector3(0.8, 1.5, 0.5))
+	# Pökelfass mit Salz
+	_barrel(K, Vector3(0.95, 0.35, 0.1), 0.7, 0.28, false, W, iron2)
+	K.add(_cyl(0.25, 0.25, 0.02, 16), salt, Vector3(0.95, 0.68, 0.1))
+	K.add(_sph(0.05, 8), meat, Vector3(0.9, 0.7, 0.05), Vector3.ZERO, Vector3(1.6, 0.5, 1))
+
+# Rauchkammer: Holz-Räucherhäuschen mit Schindeldach, offene Tür, Schinken hängen im Rauch, Rauchöffnung
+static func _rauchkammer(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var soot := K.mat(Color(0.12, 0.1, 0.09), 0.95)
+	var ham := K.mat(Color(0.55, 0.25, 0.15), 0.55)
+	var ham2 := K.mat(Color(0.42, 0.2, 0.12), 0.55)
+	var glow := K.mat(Color(1.0, 0.45, 0.1), 0.6, 0.0, 3.0)
+	var stones := [K.mat(Color(0.42, 0.38, 0.34), 0.95), K.mat(Color(0.36, 0.33, 0.3), 0.95)]
+	for i in 6:   # Steinsockel
+		for sx in [-1, 1]:
+			K.add(_box(0.2, 0.25, 0.2), stones[i % 2], Vector3(sx * 0.45, 0.12, -0.45 + i * 0.18))
+	for sx in [-1, 1]:   # Bretterwände
+		for i in 6:
+			K.add(_box(0.03, 1.5, 0.16), W[i % 3], Vector3(sx * 0.5, 1.0, -0.42 + i * 0.165))
+	for i in 7:
+		K.add(_box(0.15, 1.5, 0.03), W[i % 3], Vector3(-0.45 + i * 0.15, 1.0, -0.5))
+	K.add(_box(1.0, 1.5, 0.02), soot, Vector3(0, 1.0, -0.47))
+	for sx in [-1, 1]:   # Satteldach
+		K.add(_box(0.7, 0.04, 1.2), W[1], Vector3(sx * 0.32, 1.92, 0), Vector3(0, 0, -sx * 0.6))
+		for k in 6:
+			K.add(_box(0.72, 0.012, 0.2), W[(k + 1) % 3], Vector3(sx * 0.32, 1.95, -0.5 + k * 0.2), Vector3(0, 0, -sx * 0.6))
+	K.add(_box(0.2, 0.15, 0.2), W[0], Vector3(0, 2.18, 0))   # Rauchhaube
+	# Schinken an Stange
+	_rod(K, W[2], Vector3(-0.45, 1.6, 0.0), Vector3(0.45, 1.6, 0.0), 0.02, 6)
+	for i in 3:
+		var x := -0.28 + i * 0.28
+		_rod(K, K.mat(Color(0.75, 0.66, 0.48), 0.95), Vector3(x, 1.6, 0), Vector3(x, 1.42, 0), 0.006, 4)
+		K.add(_sph(0.12, 12), ham, Vector3(x, 1.2, 0), Vector3.ZERO, Vector3(0.9, 1.7, 0.75))
+		K.add(_sph(0.11, 10), ham2, Vector3(x, 1.08, 0.02), Vector3.ZERO, Vector3(0.8, 1.0, 0.7))
+	# Glut unten, offene Tür
+	for i in 6:
+		K.add(_sph(0.03, 5), glow, Vector3(rng.randf_range(-0.25, 0.25), 0.3, rng.randf_range(-0.25, 0.25)))
+	K.add(_box(0.5, 1.4, 0.04), W[0], Vector3(0.6, 1.0, 0.65), Vector3(0, -1.3, 0))
+
+# Rührtisch der Konditorei: Tisch mit Rührschüssel und Kochlöffel, Honigtopf, Milchkrug, Eier, Teigrolle, Kuchen auf Gitter
+static func _ruehrtisch(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var crock := K.mat(Color(0.78, 0.66, 0.5), 0.6)
+	var crock2 := K.mat(Color(0.35, 0.45, 0.6), 0.5)
+	var dough := K.mat(Color(0.95, 0.85, 0.6), 0.8)
+	var honey := K.mat(Color(0.93, 0.62, 0.12), 0.2)
+	var egg := K.mat(Color(0.96, 0.92, 0.85), 0.6)
+	var cake := K.mat(Color(0.86, 0.62, 0.34), 0.8)
+	var cream := K.mat(Color(0.99, 0.97, 0.92), 0.7)
+	K.add(_box(1.3, 0.06, 0.6), W[0], Vector3(0, 0.82, 0))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_rod(K, W[1], Vector3(sx * 0.58, 0, sz * 0.25), Vector3(sx * 0.58, 0.8, sz * 0.25), 0.035, 6)
+	K.add(_box(1.2, 0.03, 0.5), W[2], Vector3(0, 0.25, 0))
+	# Rührschüssel mit Teig und Löffel
+	K.add(_sph(0.18, 16), crock2, Vector3(-0.3, 0.95, 0), Vector3.ZERO, Vector3(1, 0.65, 1))
+	K.add(_cyl(0.17, 0.17, 0.01, 16), dough, Vector3(-0.3, 1.0, 0))
+	_rod(K, W[2], Vector3(-0.3, 0.98, 0), Vector3(-0.15, 1.3, 0.08), 0.012, 6)
+	# Honigtopf, Milchkrug, Eierkorb, Teigrolle
+	K.add(_cyl(0.07, 0.08, 0.14, 12), crock, Vector3(0.15, 0.92, -0.15))
+	K.add(_cyl(0.065, 0.065, 0.01, 12), honey, Vector3(0.15, 0.995, -0.15))
+	K.add(_cyl(0.06, 0.08, 0.2, 12), crock, Vector3(0.35, 0.95, -0.1))
+	K.add(_tor(0.03, 0.045, 8), crock, Vector3(0.43, 0.97, -0.1), Vector3(PI / 2, 0, 0))
+	K.add(_cyl(0.1, 0.08, 0.07, 12), K.mat(Color(0.62, 0.47, 0.28), 0.9), Vector3(0.25, 0.885, 0.15))
+	for i in 4:
+		K.add(_sph(0.025, 8), egg, Vector3(0.22 + (i % 2) * 0.05, 0.93, 0.13 + (i / 2) * 0.05), Vector3.ZERO, Vector3(1, 1.3, 1))
+	_rod(K, W[1], Vector3(-0.05, 0.87, 0.18), Vector3(0.12, 0.87, 0.2), 0.025, 10)
+	# Kuchen auf Gitter
+	K.add(_box(0.3, 0.01, 0.3), K.mat(Color(0.3, 0.3, 0.32), 0.5, 0.3), Vector3(0.5, 0.86, 0.12))
+	K.add(_cyl(0.12, 0.12, 0.08, 18), cake, Vector3(0.5, 0.905, 0.12))
+	K.add(_cyl(0.12, 0.12, 0.02, 18), cream, Vector3(0.5, 0.955, 0.12))
