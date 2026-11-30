@@ -2480,6 +2480,8 @@ func _seq_next(w: Dictionary) -> void:
 	for st0 in steps:
 		if st0.has("via"):
 			pts.append(_local(b, st0.via))
+		for v0 in st0.get("vias", []):
+			pts.append(_local(b, v0))
 		pts.append(drop_stand(b) if st0.get("id") == "fetch" and uses_drop(b) else _local(b, st0.p))
 	if economy.sync_out(b.type) and not (b.type in ["saegewerk", "muehle"]):
 		pts.append(pickup_of(b))
@@ -2512,6 +2514,8 @@ func _seq_next(w: Dictionary) -> void:
 			q.append({"fn": func(): _carry(w, hw)})   # Ware auf dem Weg zur nächsten Station in der Hand
 		if st.has("via"):
 			q.append({"walk": _local(b, st.via)})   # Umweg, z. B. um die Sägebank herum
+		for v in st.get("vias", []):   # mehrere Wegpunkte, z. B. vorne ums Haus herum
+			q.append({"walk": _local(b, v)})
 		q.append({"walk": at})
 		q.append({"face": look})
 		q.append({"fn": func(): _carry(w, h); _show_prop(b, st, out); b.ws_i = si; b.ws_el = 0.0; b.ws_d = dur})

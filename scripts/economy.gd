@@ -476,6 +476,9 @@ func _pick_crop(b: Dictionary) -> bool:
 			return false
 		b.crop = "harvest"
 		b.units_done = []
+	if b.type in Workshops.HARVEST_ALL:   # Hopfen: alle Reben in einer Runde ernten
+		b.unit_cur = 0
+		return true
 	var done: Array = b.get("units_done", [])
 	b.units_done = done
 	for k in int(Workshops.UNITS[b.type]):
@@ -554,6 +557,8 @@ func _produce(b: Dictionary, dt: float) -> void:
 		var r = plan_rec(b)
 		if r == null:
 			return
+		if b.type in Workshops.HARVEST_ALL and String(b.get("crop", "")) == "harvest":
+			r = [r[0], r[1], int(Workshops.HARVEST_ALL[b.type]), r[3]]   # ganze Ernte auf einmal
 		b.cur = r
 		b.running = true
 		b.t = 0.0

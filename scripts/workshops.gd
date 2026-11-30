@@ -158,35 +158,25 @@ const STEPS := {
 		{"id": "tend3", "via": [2.95, 1.6], "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "dig", "t": 0.4, "min": 2.0},
 		{"id": "pick3", "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "reap", "t": 0.4, "min": 3.0},
 		{"id": "put", "hw": "trauben", "via": [2.95, 1.6], "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.2, "min": 1.0}],
-	"hopfenbauer_plant": [   # Pflanzrunde: alle 8 Pflanzen setzen (ohne Ware) – danach wächst alles gemeinsam (CROP_GROW)
+	"hopfenbauer": [   # Ernte: alle 8 Reben der Reihe nach (1–4 links, vorne ums Haus, 5–8 rechts), dann bündeln und abliefern (Kingman, 30.11.)
+		{"id": "pull0", "via": [-1.9, 1.9], "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "pull1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "pull2", "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "pull3", "p": [-2.7, 0.72], "l": [-3.1, 0.47], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "pull4", "vias": [[-2.3, 1.7], [-0.9, 2.3], [1.0, 2.3], [2.6, 1.6]], "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "pull5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "pull6", "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "pull7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "reap", "t": 0.1, "min": 2.6},
+		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.1, "min": 1.5}],
+	"hopfenbauer_plant": [   # Pflanzen: 1–4 links, vorne ums Haus, 5–8 rechts – danach sitzt er auf dem Schemel, bis alles reif ist
 		{"id": "sow0", "via": [-1.9, 1.9], "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "sow", "t": 0.1, "min": 1.8},
 		{"id": "sow1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "sow", "t": 0.1, "min": 1.8},
 		{"id": "sow2", "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "sow", "t": 0.1, "min": 1.8},
 		{"id": "sow3", "p": [-2.7, 0.72], "l": [-3.1, 0.47], "a": "sow", "t": 0.1, "min": 1.8},
-		{"id": "sow4", "via": [2.2, 2.0], "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "sow", "t": 0.1, "min": 1.8},
+		{"id": "sow4", "vias": [[-2.3, 1.7], [-0.9, 2.3], [1.0, 2.3], [2.6, 1.6]], "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "sow", "t": 0.1, "min": 1.8},
 		{"id": "sow5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "sow", "t": 0.1, "min": 1.8},
 		{"id": "sow6", "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "sow", "t": 0.1, "min": 1.8},
 		{"id": "sow7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "sow", "t": 0.1, "min": 1.8}],
-	"hopfenbauer": [   # Ernte Gerüst 0 – jedes Gerüst ein eigener Durchgang
-		{"id": "tend", "via": [-1.9, 1.9], "p": [-2.4, 1.9], "l": [-2.4, 0.2], "a": "dig", "t": 0.2, "min": 2.0},
-		{"id": "pull0", "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "pull1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "bundle", "hw": "hopfen", "via": [-1.9, 1.9], "p": [-0.9, 2.2], "l": [-0.4, 2.6], "a": "push", "t": 0.1, "min": 1.2}],
-	"hopfenbauer_1": [
-		{"id": "tend", "via": [-1.9, 1.9], "p": [-3.4, 1.9], "l": [-3.4, 0.2], "a": "dig", "t": 0.2, "min": 2.0},
-		{"id": "pull2", "p": [-2.7, -0.02], "l": [-3.1, -0.27], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "pull3", "p": [-2.7, 0.72], "l": [-3.1, 0.47], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "bundle", "hw": "hopfen", "via": [-1.9, 1.9], "p": [-0.9, 2.2], "l": [-0.4, 2.6], "a": "push", "t": 0.1, "min": 1.2}],
-	"hopfenbauer_2": [
-		{"id": "tend", "via": [2.2, 2.0], "p": [2.6, 1.9], "l": [2.6, 0.2], "a": "dig", "t": 0.2, "min": 2.0},
-		{"id": "pull4", "p": [3.3, 0.28], "l": [2.9, 0.03], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "pull5", "p": [3.3, 1.02], "l": [2.9, 0.77], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.1, "min": 1.2}],
-	"hopfenbauer_3": [
-		{"id": "tend", "via": [2.2, 2.0], "p": [3.6, 1.9], "l": [3.6, 0.2], "a": "dig", "t": 0.2, "min": 2.0},
-		{"id": "pull6", "p": [4.3, 0.08], "l": [3.9, -0.17], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "pull7", "p": [4.3, 0.82], "l": [3.9, 0.57], "a": "reap", "t": 0.25, "min": 2.6},
-		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.1, "min": 1.2}],
 	"flachsbauer_plant": [   # Säen: alle 4 Beete (ohne Ware) – danach wächst alles gemeinsam (CROP_GROW)
 		{"id": "sow0", "p": [-2.9, 1.15], "l": [-2.9, 0.3], "a": "sow", "t": 0.2, "min": 2.2},
 		{"id": "sow1", "via": [0.0, 2.75], "p": [2.3, 3.85], "l": [2.3, 3.05], "a": "sow", "t": 0.2, "min": 2.2},
@@ -220,7 +210,7 @@ const DECO_ONLY := ["steinmetz", "holzfaeller", "foerster", "fischer", "bauernho
 const YARD := {"holzfaeller": [2.0, 1.25, 2.3, 0.75, "saw", 2.5], "foerster": [2.2, 1.2, 2.2, 0.6, "plant", 1.6],
 	"fischer": [2.04, 0.95, 2.04, 0.49, "push", 1.5], "bauernhof": [2.3, 1.15, 2.3, 0.6, "push", 2.0], "rutengaenger": [2.2, 1.05, 2.2, 0.6, "carve", 2.0]}
 # ohne Eingangsware (holen nichts aus dem Lager)
-const NO_FETCH := ["muehle", "saegewerk", "imker", "imker_0", "imker_2", "winzer", "winzer_1", "winzer_2", "winzer_3", "hopfenbauer", "hopfenbauer_1", "hopfenbauer_2", "hopfenbauer_3", "flachsbauer", "flachsbauer_1", "flachsbauer_2", "flachsbauer_3", "flachsbauer_plant", "hopfenbauer_plant", "lehmgrube"]
+const NO_FETCH := ["muehle", "saegewerk", "imker", "imker_0", "imker_2", "winzer", "winzer_1", "winzer_2", "winzer_3", "hopfenbauer", "flachsbauer", "flachsbauer_1", "flachsbauer_2", "flachsbauer_3", "flachsbauer_plant", "hopfenbauer_plant", "lehmgrube"]
 
 static func kind(t: String) -> String:
 	return String(SAME.get(t, t))
@@ -236,7 +226,8 @@ static func cur_kind(b: Dictionary) -> String:
 	return String(b.type)
 
 # Betriebe, bei denen jedes Gerüst/Beet/jede Rebzeile ein eigener Durchgang ist (abwechselnd der Reihe nach)
-const UNITS := {"hopfenbauer": 4, "winzer": 4, "flachsbauer": 4}
+const UNITS := {"hopfenbauer": 1, "winzer": 4, "flachsbauer": 4}   # Hopfen: eine Ernte-Runde über alle 8 Reben
+const HARVEST_ALL := {"hopfenbauer": 4}   # Ernte in einer Runde, Ertrag
 
 const HIVE_REST := 60.0
 const VINE_RIPEN := 75.0   # Sekunden, bis nach der Lese aller 4 Zeilen wieder überall reife Trauben hängen
@@ -2291,15 +2282,14 @@ func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float
 		elif ph == "grow":
 			st[i] = 2 if g > 0.03 else 1
 		else:
-			st[i] = 3 if (i / 2) in done else 2
-			if i / 2 == u:
-				if s.begins_with("pull"):
-					var k := int(s.substr(4))
-					st[i] = 3 if i < k else 2
-					if i == k:
-						cutting = k
-				elif s == "bundle":
-					st[i] = 3
+			st[i] = 2
+			if s.begins_with("pull"):
+				var k := int(s.substr(4))
+				st[i] = 3 if i < k else 2
+				if i == k:
+					cutting = k
+			elif s == "bundle":
+				st[i] = 3
 	var gr: Array = [g, g, g, g] if ph == "grow" else [1.0, 1.0, 1.0, 1.0]
 	for i in np:
 		var parts: Array = P.bines[i]
