@@ -7,7 +7,8 @@ static var _cache: Dictionary = {}
 const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", "rennofen", "schmelztiegel", "tiegelofen", "praegestock",
 	"backofen", "backtrog", "sudkessel", "gaerbottich", "kuehlschiff", "kaesekessel", "kaesepresse", "raeucherofen", "spiessbank", "schlachttisch", "rauchkammer", "ruehrtisch",
 	"spinnrad", "webstuhl", "waschzuber", "zuschneidetisch", "naehbank", "schneiderpuppe", "hechelbank", "seilerrad", "schnitzbank", "tillerbrett", "radbock",
-	"spindelkelter", "traubenbottich", "fasslager"]
+	"spindelkelter", "traubenbottich", "fasslager",
+	"hunt", "scheidebank", "felswand", "dreibock", "steinbank", "quaderstapel"]
 
 # "<gerät>_w" = Werkstatt-Fassung: ohne die Teile, die im Spiel beweglich nachgebaut werden (Paddel, Fische, Tür, Schüssel …)
 static var _w := false
@@ -1310,3 +1311,172 @@ static func _fasslager(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 	K.add(_tor(0.03, 0.045, 8), clay, hk + Vector3(0.03, 0.6, 0), Vector3(PI / 2, 0, 0))
 	K.add(_cyl(0.035, 0.03, 0.08, 8), clay, hk + Vector3(0.08, 0.51, 0.04))
 	K.add(_cyl(0.12, 0.015, 0.16, 12), iron, hk + Vector3(0.0, 0.08, -0.25))
+
+# =====================================================================
+# Gruppe 5: Bergbau und Stein – Hunt auf Schienen, Scheidebank, Felswand mit Keilen, Dreibock, Steinmetzbank, Quaderstapel
+# =====================================================================
+
+# Grubenhunt: Holzkasten mit Eisenbeschlägen auf vier Spurkranzrädern, Schienenstück auf Schwellen, Erzladung (in _w ohne Ladung)
+static func _hunt(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.35)
+	var rail := K.mat(Color(0.35, 0.3, 0.27), 0.45, 0.5)
+	var ore := [K.mat(Color(0.42, 0.3, 0.24), 0.9), K.mat(Color(0.33, 0.27, 0.24), 0.9)]
+	# Gleis: Schwellen + zwei Schienen (2,4 m)
+	for i in 7:
+		K.add(_box(0.12, 0.06, 0.7), W[i % 3], Vector3(-1.1 + i * 0.37, 0.03, 0))
+	for s in [-1, 1]:
+		K.add(_box(2.4, 0.05, 0.04), rail, Vector3(0, 0.085, s * 0.22))
+	# Räder
+	for x in [-0.28, 0.28]:
+		for s in [-1, 1]:
+			K.add(_cyl(0.1, 0.1, 0.04, 14), iron, Vector3(x, 0.2, s * 0.22), Vector3(PI / 2, 0, 0))
+			K.add(_cyl(0.12, 0.12, 0.015, 14), iron, Vector3(x, 0.2, s * 0.19), Vector3(PI / 2, 0, 0))
+		_rod(K, iron, Vector3(x, 0.2, -0.25), Vector3(x, 0.2, 0.25), 0.02, 6)
+	# Kasten (oben breiter)
+	K.add(_box(0.85, 0.05, 0.5), W[0], Vector3(0, 0.3, 0))
+	for s in [-1, 1]:
+		K.add(_box(0.9, 0.42, 0.05), W[1], Vector3(0, 0.52, s * 0.27), Vector3(s * 0.08, 0, 0))
+		K.add(_box(0.05, 0.42, 0.56), W[2], Vector3(s * 0.45, 0.52, 0))
+		for x in [-0.4, 0, 0.4]:
+			K.add(_box(0.04, 0.44, 0.012), iron, Vector3(x, 0.52, s * 0.3), Vector3(s * 0.08, 0, 0))
+	for y in [0.33, 0.72]:
+		for s in [-1, 1]:
+			K.add(_box(0.95, 0.035, 0.012), iron, Vector3(0, y, s * (0.285 + (y - 0.5) * 0.08)))
+	# Schiebebügel
+	_rod(K, iron, Vector3(-0.47, 0.65, -0.18), Vector3(-0.62, 0.8, -0.18), 0.015, 5)
+	_rod(K, iron, Vector3(-0.47, 0.65, 0.18), Vector3(-0.62, 0.8, 0.18), 0.015, 5)
+	_rod(K, W[0], Vector3(-0.62, 0.8, -0.2), Vector3(-0.62, 0.8, 0.2), 0.02, 6)
+	if not _w:
+		K.add(_box(0.82, 0.2, 0.5), ore[0], Vector3(0, 0.62, 0))
+		for i in 16:
+			K.add(_box(0.11, 0.08, 0.1), ore[i % 2], Vector3(rng.randf_range(-0.35, 0.35), 0.74 + rng.randf() * 0.06, rng.randf_range(-0.2, 0.2)), Vector3(rng.randf(), rng.randf() * 3, rng.randf()))
+
+# Scheidebank: schwerer Tisch, auf dem Erz zerschlagen und sortiert wird – Scheidefäustel, Erzbrocken, zwei Körbe (taub / Erz)
+static func _scheidebank(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.3, 0.3, 0.32), 0.45, 0.4)
+	var ore := [K.mat(Color(0.42, 0.3, 0.24), 0.9), K.mat(Color(0.33, 0.27, 0.24), 0.9)]
+	var rock := K.mat(Color(0.45, 0.43, 0.41), 0.95)
+	var wick := K.mat(Color(0.6, 0.45, 0.26), 0.9)
+	K.add(_box(1.2, 0.1, 0.6), W[0], Vector3(0, 0.75, 0))
+	K.add(_box(0.5, 0.12, 0.45), rock, Vector3(-0.25, 0.86, 0))   # Scheidestein
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			K.add(_box(0.12, 0.7, 0.12), W[1], Vector3(sx * 0.5, 0.35, sz * 0.22))
+	K.add(_box(1.1, 0.06, 0.08), W[2], Vector3(0, 0.15, 0))
+	if not _w:
+		_rod(K, W[2], Vector3(0.15, 0.82, 0.12), Vector3(0.45, 0.82, 0.18), 0.018, 6)
+		K.add(_box(0.06, 0.07, 0.12), iron, Vector3(0.12, 0.84, 0.12))
+	for i in 9:
+		K.add(_box(0.07, 0.05, 0.06), ore[i % 2], Vector3(0.2 + rng.randf_range(-0.12, 0.25), 0.83, rng.randf_range(-0.2, 0.0)), Vector3(0, rng.randf() * 3, 0))
+	for k in 2:   # Körbe
+		var c := Vector3(-0.35 + k * 0.75, 0, 0.6)
+		K.add(_cyl(0.2, 0.15, 0.3, 14), wick, c + Vector3(0, 0.15, 0))
+		K.add(_tor(0.18, 0.21, 16), K.mat(Color(0.5, 0.36, 0.2), 0.9), c + Vector3(0, 0.3, 0), Vector3.ZERO, Vector3(1, 1.5, 1))
+		for i in 6:
+			K.add(_box(0.07, 0.05, 0.06), rock if k == 0 else ore[i % 2], c + Vector3(rng.randf_range(-0.1, 0.1), 0.3, rng.randf_range(-0.1, 0.1)), Vector3(0, rng.randf() * 3, 0))
+
+# Felswand: geschichteter Fels mit Bohrlöchern, eingeschlagene Eisenkeile, halb abgespaltener Block, Schutt
+static func _felswand(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var st := [K.mat(Color(0.47, 0.45, 0.42), 0.95), K.mat(Color(0.4, 0.38, 0.36), 0.95), K.mat(Color(0.53, 0.5, 0.46), 0.95)]
+	var iron := K.mat(Color(0.3, 0.3, 0.32), 0.45, 0.4)
+	var hole := K.mat(Color(0.2, 0.19, 0.18), 1.0)
+	# Wand aus unregelmäßigen Felsschichten (unterschiedlich dick, versetzt, leicht gekippt), nach oben zurückspringend
+	var y := 0.0
+	for lv in 5:
+		var hh := rng.randf_range(0.28, 0.46)
+		var d := 0.95 - lv * 0.1
+		var x := -1.25 + rng.randf_range(0.0, 0.25)
+		while x < 1.15:
+			var wd := rng.randf_range(0.35, 0.8)
+			K.add(_box(wd, hh * rng.randf_range(0.85, 1.05), d * rng.randf_range(0.8, 1.0)), st[rng.randi() % 3], Vector3(x + wd * 0.5, y + hh * 0.5, -d * 0.5 - lv * 0.07 + rng.randf_range(-0.04, 0.04)), Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.08, 0.08), rng.randf_range(-0.06, 0.06)))
+			x += wd + 0.01
+		y += hh
+	for i in 4:   # Felsnasen + Grasbüschel oben
+		K.add(_sph(rng.randf_range(0.15, 0.28), 6), st[i % 3], Vector3(rng.randf_range(-1.0, 1.0), y + 0.02, -0.5 + rng.randf_range(-0.2, 0.2)), Vector3(rng.randf(), rng.randf(), 0), Vector3(1.3, 0.6, 1))
+	var gr := K.mat(Color(0.3, 0.48, 0.2), 0.9)
+	for i in 6:
+		K.add(_sph(0.1, 6), gr, Vector3(rng.randf_range(-1.1, 1.1), y + 0.05, -0.55 + rng.randf_range(-0.2, 0.2)), Vector3.ZERO, Vector3(1.4, 0.5, 1.2))
+	# vorstehende Bank auf dem Boden, Spaltlinie mit Keilen
+	K.add(_box(1.3, 0.5, 0.55), st[2], Vector3(-0.3, 0.25, 0.28))
+	K.add(_box(1.3, 0.02, 0.012), hole, Vector3(-0.3, 0.5, 0.42))
+	for i in 6:
+		var x := -0.85 + i * 0.22
+		K.add(_box(0.035, 0.05, 0.035), hole, Vector3(x, 0.5, 0.42))
+		if not _w or i % 2 == 0:
+			K.add(_box(0.03, 0.09, 0.03), iron, Vector3(x, 0.54, 0.42))
+	# abgespaltener Block daneben + Schutt
+	K.add(_box(0.55, 0.42, 0.42), st[1], Vector3(0.7, 0.21, 0.45), Vector3(0, 0.25, 0.05))
+	for i in 12:
+		K.add(_box(0.12, 0.08, 0.1), st[i % 3], Vector3(rng.randf_range(-1.0, 1.1), 0.04, rng.randf_range(0.6, 1.0)), Vector3(rng.randf(), rng.randf() * 3, rng.randf()))
+
+# Dreibock: drei Holzbeine mit Kopfbeschlag, Flaschenzug mit Kette und Steinzange, hängender Quader (in _w ohne Quader + Zange)
+static func _dreibock(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.28, 0.28, 0.3), 0.45, 0.45)
+	var stone := K.mat(Color(0.53, 0.5, 0.46), 0.95)
+	var top := Vector3(0, 2.4, 0)
+	for i in 3:
+		var a := i * TAU / 3.0 + 0.3
+		_rod(K, W[i], Vector3(cos(a) * 0.95, 0, sin(a) * 0.95), top, 0.05, 8)
+		K.add(_box(0.14, 0.05, 0.14), W[1], Vector3(cos(a) * 0.95, 0.025, sin(a) * 0.95))
+	K.add(_cyl(0.09, 0.09, 0.16, 10), iron, top + Vector3(0, -0.02, 0))
+	# Flaschenzug
+	K.add(_cyl(0.1, 0.1, 0.05, 14), iron, top + Vector3(0, -0.28, 0), Vector3(PI / 2, 0, 0))
+	_rod(K, iron, top + Vector3(0, -0.05, 0), top + Vector3(0, -0.22, 0), 0.015, 5)
+	for i in 18:   # Kette
+		K.add(_tor(0.012, 0.022, 6), iron, top + Vector3(0.1, -0.33 - i * 0.045, 0), Vector3(0, (i % 2) * PI / 2, PI / 2))
+	_rod(K, iron, top + Vector3(-0.1, -0.3, 0), Vector3(-0.1, 1.15, 0), 0.008, 4)
+	if not _w:
+		var y := 0.75
+		K.add(_box(0.6, 0.42, 0.4), stone, Vector3(0, y, 0))
+		for s in [-1, 1]:   # Steinzange
+			_rod(K, iron, Vector3(0, y + 0.42, 0), Vector3(s * 0.32, y + 0.08, 0), 0.015, 5)
+		_rod(K, iron, Vector3(-0.1, 1.15, 0), Vector3(0, y + 0.42, 0), 0.008, 4)
+	# Hebel / Brechstange angelehnt
+	_rod(K, iron, Vector3(0.8, 0, 0.5), Vector3(0.65, 1.3, 0.35), 0.02, 6)
+
+# Steinmetzbank: schwerer Werkbock mit Quader in Arbeit, Knüpfel, Spitz- und Flacheisen, Winkel, Zahnfläche, Steinstaub
+static func _steinbank(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.5, 0.51, 0.53), 0.35, 0.45)
+	var stone := K.mat(Color(0.6, 0.56, 0.5), 0.95)
+	var stone2 := K.mat(Color(0.52, 0.49, 0.45), 0.95)
+	var dust := K.mat(Color(0.62, 0.6, 0.56), 1.0)
+	# zwei schwere Böcke + Bohlen
+	for x in [-0.4, 0.4]:
+		K.add(_box(0.18, 0.55, 0.7), W[0], Vector3(x, 0.28, 0))
+		K.add(_box(0.24, 0.08, 0.76), W[2], Vector3(x, 0.03, 0))
+	K.add(_box(1.1, 0.08, 0.6), W[1], Vector3(0, 0.6, 0))
+	if not _w:
+		K.add(_box(0.7, 0.4, 0.45), stone, Vector3(0, 0.84, 0))
+		K.add(_box(0.72, 0.02, 0.47), stone2, Vector3(0, 0.9, 0))   # Randschlag
+	# Werkzeug auf der Bohle
+	_rod(K, W[2], Vector3(0.5, 0.66, 0.15), Vector3(0.5, 0.66, 0.35), 0.022, 8)   # Knüpfel-Stiel
+	K.add(_cyl(0.06, 0.05, 0.12, 10), W[0], Vector3(0.5, 0.7, 0.1), Vector3(PI / 2, 0, 0))
+	for i in 3:
+		_rod(K, iron, Vector3(-0.5 + i * 0.06, 0.65, 0.14), Vector3(-0.5 + i * 0.06, 0.65, 0.32), 0.008, 5)
+	K.add(_box(0.25, 0.01, 0.03), iron, Vector3(-0.32, 0.65, -0.22))   # Winkel
+	K.add(_box(0.03, 0.01, 0.18), iron, Vector3(-0.44, 0.65, -0.14))
+	# Steinstaub + Splitter am Boden
+	K.add(_cyl(0.55, 0.6, 0.012, 18), dust, Vector3(0, 0.006, 0.15))
+	for i in 14:
+		K.add(_box(0.06, 0.03, 0.05), stone2, Vector3(rng.randf_range(-0.6, 0.6), 0.02, rng.randf_range(-0.3, 0.6)), Vector3(rng.randf(), rng.randf() * 3, 0))
+
+# Quaderstapel: fertige Quader auf Holzrollen und Kanthölzern, Brechstange, Holzschlitten
+static func _quaderstapel(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var st := [K.mat(Color(0.6, 0.56, 0.5), 0.95), K.mat(Color(0.55, 0.52, 0.47), 0.95)]
+	var iron := K.mat(Color(0.3, 0.3, 0.32), 0.45, 0.4)
+	for s in [-1, 1]:
+		K.add(_box(1.3, 0.08, 0.1), W[1], Vector3(0, 0.04, s * 0.2))
+	for i in 3:
+		K.add(_box(0.4, 0.3, 0.38), st[i % 2], Vector3(-0.42 + i * 0.42, 0.23, 0))
+	for i in 2:
+		K.add(_box(0.4, 0.3, 0.38), st[(i + 1) % 2], Vector3(-0.21 + i * 0.42, 0.53, 0))
+	# Block auf Rollen
+	for i in 3:
+		K.add(_cyl(0.05, 0.05, 0.6, 10), W[i], Vector3(0.95 + i * 0.22, 0.05, 0.6), Vector3(PI / 2, 0, 0))
+	K.add(_box(0.6, 0.35, 0.45), st[0], Vector3(1.17, 0.28, 0.6))
+	_rod(K, iron, Vector3(0.6, 0.02, 0.95), Vector3(1.6, 0.02, 1.05), 0.02, 6)
