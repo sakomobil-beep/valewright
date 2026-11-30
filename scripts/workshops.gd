@@ -124,9 +124,21 @@ const STEPS := {
 	"steinmine": [
 		{"id": "wedge", "p": [0.6, -0.35], "l": [0.6, -0.95], "a": "hammer", "t": 0.42},
 		{"id": "lift", "hw": "OUT", "p": [1.35, 0.35], "l": [1.35, -0.35], "a": "push", "t": 0.3}],
-	"imker": [
+	"imker": [   # mittlerer Kasten – jeder der 3 Kästen ist ein eigener Durchgang mit Ruhezeit (HIVE_REST)
 		{"id": "smoke", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "push", "t": 0.14},
 		{"id": "open", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "carve", "t": 0.26},
+		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
+		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
+		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
+	"imker_0": [
+		{"id": "smoke", "p": [0.15, 2.05], "l": [0.15, 2.75], "a": "push", "t": 0.14},
+		{"id": "open", "p": [0.15, 2.05], "l": [0.15, 2.75], "a": "carve", "t": 0.26},
+		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
+		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
+		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
+	"imker_2": [
+		{"id": "smoke", "p": [1.85, 2.05], "l": [1.85, 2.75], "a": "push", "t": 0.14},
+		{"id": "open", "p": [1.85, 2.05], "l": [1.85, 2.75], "a": "carve", "t": 0.26},
 		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
 		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
 		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
@@ -140,25 +152,28 @@ const STEPS := {
 		{"id": "pick2", "p": [1.35, -1.55], "l": [2.20, -1.90], "a": "reap", "t": 0.11},
 		{"id": "pick3", "p": [2.15, -2.55], "l": [3.00, -2.90], "a": "reap", "t": 0.11},
 		{"id": "put", "hw": "trauben", "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.08}],
-	"hopfenbauer": [
-		{"id": "sow0", "p": [-1.70, -0.32], "l": [-2.10, -0.57], "a": "sow", "t": 0.032},
-		{"id": "sow1", "p": [-1.70, 0.42], "l": [-2.10, 0.17], "a": "sow", "t": 0.032},
-		{"id": "sow2", "p": [-2.70, -0.02], "l": [-3.10, -0.27], "a": "sow", "t": 0.032},
-		{"id": "sow3", "p": [-2.70, 0.72], "l": [-3.10, 0.47], "a": "sow", "t": 0.032},
-		{"id": "sow4", "via": [0.0, 2.7], "p": [3.30, 0.28], "l": [2.90, 0.03], "a": "sow", "t": 0.032},
-		{"id": "sow5", "p": [3.30, 1.02], "l": [2.90, 0.77], "a": "sow", "t": 0.032},
-		{"id": "sow6", "p": [4.30, 0.08], "l": [3.90, -0.17], "a": "sow", "t": 0.032},
-		{"id": "sow7", "p": [4.30, 0.82], "l": [3.90, 0.57], "a": "sow", "t": 0.032},
+	"hopfenbauer": [   # linkes Feld – rechts siehe hopfenbauer_r; jedes Feld ist ein eigener Durchgang (Kingman)
+		{"id": "sow0", "via": [-1.9, 1.9], "p": [-1.70, -0.32], "l": [-2.10, -0.57], "a": "sow", "t": 0.06},
+		{"id": "sow1", "p": [-1.70, 0.42], "l": [-2.10, 0.17], "a": "sow", "t": 0.06},
+		{"id": "sow2", "p": [-2.70, -0.02], "l": [-3.10, -0.27], "a": "sow", "t": 0.06},
+		{"id": "sow3", "p": [-2.70, 0.72], "l": [-3.10, 0.47], "a": "sow", "t": 0.06},
+		{"id": "tend", "p": [-2.6, 1.9], "l": [-2.6, 0.2], "a": "dig", "t": 0.3},
+		{"id": "pull0", "p": [-1.70, -0.32], "l": [-2.10, -0.57], "a": "reap", "t": 0.08},
+		{"id": "pull1", "p": [-1.70, 0.42], "l": [-2.10, 0.17], "a": "reap", "t": 0.08},
+		{"id": "pull2", "p": [-2.70, -0.02], "l": [-3.10, -0.27], "a": "reap", "t": 0.08},
+		{"id": "pull3", "p": [-2.70, 0.72], "l": [-3.10, 0.47], "a": "reap", "t": 0.08},
+		{"id": "bundle", "hw": "hopfen", "via": [-1.9, 1.9], "p": [-0.9, 2.2], "l": [-0.4, 2.6], "a": "push", "t": 0.06}],
+	"hopfenbauer_r": [
+		{"id": "sow4", "via": [2.2, 2.0], "p": [3.30, 0.28], "l": [2.90, 0.03], "a": "sow", "t": 0.06},
+		{"id": "sow5", "p": [3.30, 1.02], "l": [2.90, 0.77], "a": "sow", "t": 0.06},
+		{"id": "sow6", "p": [4.30, 0.08], "l": [3.90, -0.17], "a": "sow", "t": 0.06},
+		{"id": "sow7", "p": [4.30, 0.82], "l": [3.90, 0.57], "a": "sow", "t": 0.06},
 		{"id": "tend", "p": [3.1, 2.0], "l": [3.1, 0.3], "a": "dig", "t": 0.3},
-		{"id": "pull0", "via": [0.0, 2.7], "p": [-1.70, -0.32], "l": [-2.10, -0.57], "a": "reap", "t": 0.040},
-		{"id": "pull1", "p": [-1.70, 0.42], "l": [-2.10, 0.17], "a": "reap", "t": 0.040},
-		{"id": "pull2", "p": [-2.70, -0.02], "l": [-3.10, -0.27], "a": "reap", "t": 0.040},
-		{"id": "pull3", "p": [-2.70, 0.72], "l": [-3.10, 0.47], "a": "reap", "t": 0.040},
-		{"id": "pull4", "via": [0.0, 2.7], "p": [3.30, 0.28], "l": [2.90, 0.03], "a": "reap", "t": 0.040},
-		{"id": "pull5", "p": [3.30, 1.02], "l": [2.90, 0.77], "a": "reap", "t": 0.040},
-		{"id": "pull6", "p": [4.30, 0.08], "l": [3.90, -0.17], "a": "reap", "t": 0.040},
-		{"id": "pull7", "p": [4.30, 0.82], "l": [3.90, 0.57], "a": "reap", "t": 0.040},
-		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.05}],
+		{"id": "pull4", "p": [3.30, 0.28], "l": [2.90, 0.03], "a": "reap", "t": 0.08},
+		{"id": "pull5", "p": [3.30, 1.02], "l": [2.90, 0.77], "a": "reap", "t": 0.08},
+		{"id": "pull6", "p": [4.30, 0.08], "l": [3.90, -0.17], "a": "reap", "t": 0.08},
+		{"id": "pull7", "p": [4.30, 0.82], "l": [3.90, 0.57], "a": "reap", "t": 0.08},
+		{"id": "bundle", "hw": "hopfen", "p": [2.0, 2.1], "l": [2.6, 1.3], "a": "push", "t": 0.06}],
 	"flachsbauer": [
 		{"id": "sow0", "p": [-2.90, 1.15], "l": [-2.90, 0.30], "a": "sow", "t": 0.06},
 		{"id": "sow1", "via": [0.0, 2.75], "p": [2.30, 3.85], "l": [2.30, 3.05], "a": "sow", "t": 0.06},
@@ -186,10 +201,20 @@ const DECO_ONLY := ["steinmetz", "holzfaeller", "foerster", "fischer", "bauernho
 const YARD := {"holzfaeller": [2.0, 1.25, 2.3, 0.75, "saw", 2.5], "foerster": [2.2, 1.2, 2.2, 0.6, "plant", 1.6],
 	"fischer": [2.04, 0.95, 2.04, 0.49, "push", 1.5], "bauernhof": [2.3, 1.15, 2.3, 0.6, "push", 2.0], "rutengaenger": [2.2, 1.05, 2.2, 0.6, "carve", 2.0]}
 # ohne Eingangsware (holen nichts aus dem Lager)
-const NO_FETCH := ["muehle", "saegewerk", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
+const NO_FETCH := ["muehle", "saegewerk", "imker", "winzer", "hopfenbauer", "hopfenbauer_r", "imker_0", "imker_2", "flachsbauer", "lehmgrube"]
 
 static func kind(t: String) -> String:
 	return String(SAME.get(t, t))
+
+# Ablauf des laufenden Durchgangs: Hopfen links/rechts, Imker Kasten 0/1/2 (je ein eigener Durchgang)
+static func cur_kind(b: Dictionary) -> String:
+	if b.type == "hopfenbauer" and int(b.get("hop_cur", 0)) == 1:
+		return "hopfenbauer_r"
+	if b.type == "imker" and int(b.get("hive_cur", 1)) != 1:
+		return "imker_%d" % int(b.get("hive_cur", 1))
+	return String(b.type)
+
+const HIVE_REST := 60.0   # Sekunden Ruhezeit je Bienenkasten nach der Honigernte
 
 static func has(t: String) -> bool:
 	return STEPS.has(kind(t))
@@ -431,7 +456,7 @@ func _process(dt: float) -> void:
 			b.ws_el = float(b.get("ws_el", 0.0)) + dt
 		# der Ablauf läuft weiter, solange der Arbeiter noch im aktuellen Schritt ist (auch wenn die Ware schon fertig ist)
 		if b.has("ws_i") and (working or float(b.ws_el) < float(b.get("ws_d", 1.0)) + 1.5):
-			var st: Array = steps(b.type)
+			var st: Array = steps(cur_kind(b))
 			var i: int = clampi(int(b.ws_i), 0, st.size() - 1)
 			sid = String(st[i].id)
 			f = clampf(float(b.ws_el) / maxf(0.2, float(b.get("ws_d", 1.0))), 0.0, 1.0)
@@ -2027,7 +2052,10 @@ func _a_imker(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: f
 		"out":
 			jar = 1.0 - ss(f)
 	P.jarv = jar
-	P.lid.rotation.x = lid * 1.3
+	var hc := int(b.get("hive_cur", 1))
+	for k in P.hives.size():
+		P.hives[k].lid.rotation.x = lid * 1.3 if k == hc else 0.0
+	P.frame.position.x = 0.15 + hc * 0.85
 	P.frame.position.y = 0.7 + frame * 0.55
 	P.frame.visible = frame > 0.02
 	P.crank.rotation.y += dt * spin
@@ -2215,43 +2243,46 @@ func _b_hopfenbauer(r: Node3D, P: Dictionary) -> void:
 		P.bines.append(parts)
 
 func _a_hopfenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	# pflanzen und anleiten (Pflanze für Pflanze) → Reben winden sich die Drähte hinauf, Dolden reifen
-	# → Rebe für Rebe herunterreißen (bleibt ein Stück über dem Boden) → Dolden bündeln, zum Abholplatz
+	# jedes Feld ist ein eigener Durchgang (links Pflanzen 0–3, rechts 4–7): pflanzen → wachsen → Rebe für Rebe
+	# herunterreißen (Stummel bleibt) → Dolden bündeln, zum Abholplatz; das andere Feld bleibt, wie es ist
 	var np: int = HOP_PLANTS.size()
 	var st: Array = P.get("st", [])   # 0 leer · 1 gepflanzt · 2 gewachsen · 3 geerntet
 	if st.size() != np:
 		st = []
 		st.resize(np)
-		st.fill(0)
-	var grow := float(P.get("grow", 0.0))
+		st.fill(3)
+	var gr: Array = P.get("gr", [1.0, 1.0])
+	var side := int(b.get("hop_cur", 0))
+	var lo := side * 4
+	var hi := lo + 4
 	var cutting := -1
 	if s.begins_with("sow"):
 		var k := int(s.substr(3))
-		for i in np:
+		for i in range(lo, hi):
 			st[i] = 1 if i < k or (i == k and f > 0.4) else (0 if i > k else st[i])
-		grow = 0.08
+		gr[side] = 0.08
 	elif s == "tend":
-		for i in np:
+		for i in range(lo, hi):
 			st[i] = 2
-		grow = lerpf(0.08, 1.0, ss(f))
+		gr[side] = lerpf(0.08, 1.0, ss(f))
 	elif s.begins_with("pull"):
 		var k := int(s.substr(4))
-		grow = 1.0
-		for i in np:
+		gr[side] = 1.0
+		for i in range(lo, hi):
 			st[i] = 3 if i < k else 2
 		cutting = k
 	elif s == "bundle":
-		for i in np:
+		for i in range(lo, hi):
 			st[i] = 3
 	P.st = st
-	P.grow = grow
+	P.gr = gr
 	for i in np:
 		var parts: Array = P.bines[i]
 		var n := parts.size()
 		var show := 0
 		match int(st[i]):
 			1: show = 2
-			2: show = int(ceil(grow * n))
+			2: show = int(ceil(float(gr[i / 4]) * n))
 			3: show = 3   # Stummel über dem Boden
 		if i == cutting:
 			show = int(lerpf(n, 3, ss(f)))

@@ -447,6 +447,23 @@ func plan_rec(b: Dictionary):
 	return r
 
 # Werkstätten mit Arbeitsablauf: die Ware zählt erst, wenn der Arbeiter sie ablegt
+# Imker: jeder der 3 Kästen ist ein eigener Durchgang; nach der Ernte ruht der Kasten (Workshops.HIVE_REST)
+func _pick_hive(b: Dictionary) -> bool:
+	var ready: Array = b.get("hive_ready", [0.0, 0.0, 0.0])
+	b.hive_ready = ready
+	var best := -1
+	for k in 3:
+		if gtime >= float(ready[k]) and (best < 0 or float(ready[k]) < float(ready[best])):
+			best = k
+	if best < 0:
+		return false
+	b.hive_cur = best
+	return true
+
+func _hive_rest(b: Dictionary) -> void:
+	if b.type == "imker" and b.has("hive_ready"):
+		b.hive_ready[int(b.get("hive_cur", 1))] = gtime + Workshops.HIVE_REST
+
 func sync_out(t: String) -> bool:
 	return Workshops.has(t)
 
@@ -454,6 +471,7 @@ func sync_out(t: String) -> bool:
 func finish_cycle(b: Dictionary) -> void:
 	if not b.get("running", false) or not b.has("cur"):
 		return
+	_hive_rest(b)
 	b.running = false
 	b.t = 0.0
 	b.fin_gt = gtime
@@ -478,6 +496,9 @@ func _produce(b: Dictionary, dt: float) -> void:
 		if out_total(b) >= 6:   # Platz vor dem Haus voll: warten, bis abgeholt wird
 			b.status = "ST_OUT_FULL"
 			return
+		if b.type == "imker" and not _pick_hive(b):
+			b.status = "ST_BEES_REST"   # alle drei Kästen ruhen – die Bienen sammeln erst wieder Honig
+			return
 		var r = plan_rec(b)
 		if r == null:
 			return
@@ -498,6 +519,7 @@ func _produce(b: Dictionary, dt: float) -> void:
 		var r: Array = b.cur
 		if b.type == "goldmine" and b.get("gold_dep") != null:
 			b.gold_dep.left = maxi(0, int(b.gold_dep.left) - int(r[2]))
+		_hive_rest(b)
 		put_out(b, r[1], int(r[2]))
 
 # ---------- Wohnhäuser (Waren werden ins Haus geliefert, Bier im Wirtshaus) ----------

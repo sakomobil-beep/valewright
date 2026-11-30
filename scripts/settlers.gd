@@ -2439,6 +2439,13 @@ func _seq_next(w: Dictionary) -> void:
 		return
 	var steps := _seq_for(b.type)
 	var working: bool = b.get("running", false) and not b.get("paused", false)
+	if b.type == "hopfenbauer" and working:   # Hopfen: linkes und rechtes Feld abwechselnd, je ein eigener Durchgang
+		b.hop_cur = int(b.get("hop_next", 0))
+		b.hop_next = 1 - int(b.hop_cur)
+		if int(b.hop_cur) == 1:
+			steps = Workshops.steps("hopfenbauer_r")
+	if b.type == "imker" and working:   # Imker: der Kasten, der am längsten bereit ist (economy wählt ihn beim Start)
+		steps = Workshops.steps(Workshops.cur_kind(b))
 	if not steps.is_empty() and not working:
 		if w.node.visible and economy.gtime - float(b.get("fin_gt", -999.0)) < 4.0:
 			w.q = [{"wait": 0.4}]   # gerade fertig – nicht erst ins Haus gehen, gleich weiterarbeiten

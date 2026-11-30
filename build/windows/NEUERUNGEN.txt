@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.71: Hopfenbauer bewirtschaftet das linke und rechte Feld als eigene Durchgänge (je Feld ein Hopfen). Imker: jeder der drei Bienenkästen ist ein eigener Durchgang, danach ruht der Kasten 60 Sekunden; ruhen alle, sammeln die Bienen erst wieder Honig.
 • Alpha 0.0.0.4.70: Fehler behoben – der Hopfenbauer erntet jetzt auch das linke Feld ab; der Hopfen landete vorher zu früh direkt auf dem Abholplatz, weil eine Sicherung bei langen Rundgängen zu früh eingriff.
 • Alpha 0.0.0.4.69: Wohnhaus und Kaserne haben jetzt einen Bringplatz – Träger legen Essen, Wasser, Kleidung, Schmuck usw. bzw. Schwerter, Schilde, Bögen und Pfeile sichtbar auf die Palette vor dem Haus.
 • Alpha 0.0.0.4.68: Rohstoffbetriebe mit Hof-Geräten – Holzfäller längt am Sägebock ab (Hackklotz mit Axt daneben), Förster holt Setzlinge im Pflanzgarten, Fischer legt den Fang am Netzgestell in den Korb, Bauer stellt Garben an der Hocke auf, Rutengänger trägt Funde auf der Karte ein.
