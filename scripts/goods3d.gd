@@ -462,31 +462,41 @@ static func _bier(K: Kit, rng: RandomNumberGenerator) -> void:
 
 # Honig: bauchiges Glas mit goldenem Honig, Stoffdeckel mit Kordel, Holzlöffel (Honigdipper) davor
 static func _honig(K: Kit, rng: RandomNumberGenerator) -> void:
-	var glass := K.mat(Color(0.85, 0.9, 0.92), 0.1)
-	var hon := K.mat(Color(0.93, 0.62, 0.12), 0.2)
-	var hon2 := K.mat(Color(0.98, 0.75, 0.25), 0.15)
-	var cloth := K.mat(Color(0.8, 0.25, 0.2), 0.95)
-	var dots := K.mat(Color(0.97, 0.94, 0.88), 0.95)
-	var cord := K.mat(Color(0.85, 0.75, 0.5), 0.9)
-	var wood := K.mat(Color(0.74, 0.56, 0.34), 0.85)
-	K.add(cyl(0.11, 0.1, 0.2, 18), hon, Vector3(0, -0.02, 0))
-	K.add(sph(0.112, 16), hon, Vector3(0, 0.06, 0), Vector3.ZERO, Vector3(1, 0.35, 1))
-	K.add(cyl(0.104, 0.104, 0.012, 18), glass, Vector3(0, -0.125, 0))   # Glasboden
-	K.add(box(0.025, 0.15, 0.01), K.mat(Color(1.0, 0.92, 0.7), 0.05), Vector3(0.05, -0.01, 0.095), Vector3(0, -0.5, 0))   # Glanzstreifen
-	K.add(box(0.012, 0.1, 0.01), K.mat(Color(1.0, 0.92, 0.7), 0.05), Vector3(-0.06, 0.0, 0.088), Vector3(0, 0.6, 0))
-	K.add(sph(0.03, 8), hon2, Vector3(0.0, -0.03, 0.09), Vector3.ZERO, Vector3(1.2, 2.2, 0.3))
-	K.add(cyl(0.085, 0.09, 0.03, 16), glass, Vector3(0, 0.115, 0))   # Hals
-	K.add(cyl(0.15, 0.11, 0.035, 8), cloth, Vector3(0, 0.14, 0))   # Stoffdeckel mit Zipfeln
-	for i in 8:
-		var a := i * TAU / 8.0
-		K.add(prism(0.05, 0.06, 0.004), cloth, Vector3(cos(a) * 0.12, 0.11, sin(a) * 0.12), Vector3(0, -a + PI / 2, PI))
-		K.add(sph(0.008, 5), dots, Vector3(cos(a + 0.4) * 0.07, 0.159, sin(a + 0.4) * 0.07), Vector3.ZERO, Vector3(1, 0.2, 1))
-	K.add(tor(0.09, 0.1, 18), cord, Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
-	# Honigdipper
-	K.add(cyl(0.008, 0.008, 0.22, 6), wood, Vector3(0.17, -0.1, 0.05), Vector3(0, 0, 1.3))
-	for i in 4:
-		K.add(cyl(0.025 - absf(i - 1.5) * 0.004, 0.025 - absf(i - 1.5) * 0.004, 0.012, 10), wood, Vector3(0.06 + i * 0.016, -0.125 - i * 0.004, 0.05), Vector3(0, 0, 1.3))
-	K.add(sph(0.03, 8), hon, Vector3(0.07, -0.14, 0.05), Vector3.ZERO, Vector3(1.4, 0.4, 1.2))
+	# bauchiges Honigglas mit glattem rotem Schraubdeckel und rundem Etikett mit Biene (Vorlage Kingman, 30.11.)
+	var hon := K.mat(Color(0.95, 0.58, 0.1), 0.18)
+	var hon_d := K.mat(Color(0.82, 0.45, 0.06), 0.2)
+	var shine := K.mat(Color(1.0, 0.9, 0.62), 0.05)
+	var lid := K.mat(Color(0.86, 0.24, 0.16), 0.45)
+	var lid_d := K.mat(Color(0.7, 0.17, 0.12), 0.5)
+	var label := K.mat(Color(0.98, 0.93, 0.84), 0.9)
+	var bee := K.mat(Color(0.98, 0.78, 0.2), 0.6)
+	var black := K.mat(Color(0.12, 0.08, 0.06), 0.7)
+	var wing := K.mat(Color(1.0, 1.0, 1.0), 0.4)
+	# bauchiger Körper, unten etwas abgeflacht, Schulter zum Hals
+	K.add(sph(0.13, 22), hon, Vector3(0, -0.03, 0), Vector3.ZERO, Vector3(1.08, 0.88, 0.96))
+	K.add(cyl(0.11, 0.115, 0.02, 20), hon_d, Vector3(0, -0.135, 0))   # Standfläche
+	K.add(cyl(0.085, 0.12, 0.04, 20), hon, Vector3(0, 0.075, 0))       # Schulter
+	K.add(cyl(0.085, 0.085, 0.03, 20), hon_d, Vector3(0, 0.105, 0))     # Hals
+	# glatter Schraubdeckel mit gerundeter Kante
+	K.add(cyl(0.1, 0.1, 0.045, 24), lid, Vector3(0, 0.14, 0))
+	K.add(tor(0.085, 0.102, 24), lid, Vector3(0, 0.162, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+	K.add(cyl(0.088, 0.088, 0.008, 24), lid, Vector3(0, 0.166, 0))
+	K.add(tor(0.098, 0.104, 24), lid_d, Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1, 0.5, 1))
+	# Glanzlichter links
+	K.add(sph(0.025, 8), shine, Vector3(-0.09, 0.02, 0.07), Vector3.ZERO, Vector3(0.5, 1.6, 0.3))
+	K.add(sph(0.012, 6), shine, Vector3(-0.1, -0.05, 0.06), Vector3.ZERO, Vector3(0.6, 0.9, 0.3))
+	# rundes Etikett vorne mit Biene
+	var lp := Vector3(0.0, -0.02, 0.124)
+	K.add(cyl(0.062, 0.062, 0.006, 20), label, lp, Vector3(PI / 2 - 0.12, 0, 0), Vector3(1.0, 1, 1.12))
+	var bp := lp + Vector3(0.0, -0.004, 0.006)
+	K.add(sph(0.026, 10), bee, bp, Vector3.ZERO, Vector3(1.3, 0.95, 0.5))
+	for x in [-0.008, 0.008]:
+		K.add(box(0.006, 0.048, 0.03), black, bp + Vector3(x, 0, 0.002))
+	K.add(sph(0.016, 8), wing, bp + Vector3(-0.004, 0.026, 0.004), Vector3(0, 0, 0.3), Vector3(0.8, 1.2, 0.3))
+	K.add(sph(0.014, 8), wing, bp + Vector3(0.012, 0.024, 0.006), Vector3(0, 0, -0.3), Vector3(0.8, 1.2, 0.3))
+	K.add(sph(0.004, 5), black, bp + Vector3(-0.022, 0.005, 0.01))   # Auge
+	for s in [-1, 1]:
+		K.add(cyl(0.0015, 0.0015, 0.016, 4), black, bp + Vector3(-0.03, 0.02 + s * 0.003, 0.004), Vector3(0, 0, 0.6 + s * 0.3))
 
 # Lehm: feuchter Lehmklumpen, rötlich-braun, mit Fingerdrücken und Spatenstich, auf einem Brett
 static func _lehm(K: Kit, rng: RandomNumberGenerator) -> void:
