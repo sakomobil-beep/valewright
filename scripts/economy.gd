@@ -490,7 +490,7 @@ func _produce(b: Dictionary, dt: float) -> void:
 		return
 	b.t += dt
 	# Sägewerk/Mühle: fertig erst, wenn der Arbeiter die Ware am Abholplatz ablegt (finish_cycle) – Rückfall nach 3× Laufzeit
-	if sync_out(b.type) and b.t < float(b.get("dur", WORK_TIME)) * 3.0:
+	if sync_out(b.type) and b.t < maxf(float(b.get("dur", WORK_TIME)) * 3.0, float(b.get("seq_t", 0.0)) * 2.5):
 		return
 	if b.t >= float(b.get("dur", WORK_TIME)):
 		b.running = false

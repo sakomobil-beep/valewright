@@ -2,5 +2,5 @@ class_name BuildInfo
 # Stand der Spielversion (deutsche Zeit) – wird bei jeder Änderung mit hochgeladen.
 # Nur zum Testen im Hauptmenü sichtbar; vor dem Release entfernen.
 # Versionsnummer: bei jedem Update die letzte Stelle um 1 erhöhen
-const VERSION := "Alpha 0.0.0.4.69"
-const STAMP := "30.11.2026, 10:51 Uhr"
+const VERSION := "Alpha 0.0.0.4.70"
+const STAMP := "30.11.2026, 12:19 Uhr"

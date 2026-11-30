@@ -2485,6 +2485,8 @@ func _seq_next(w: Dictionary) -> void:
 	if w.get("role", "") != "traeger":
 		w.spd = 1.3   # Werkstatt-Arbeiter laufen auf ihrem Hof flott von Station zu Station
 	var anim_tot: float = maxf(budget * 0.3, budget - walk_len / (SPEED * float(w.get("spd", 1.0))) - 2.5)   # 2,5 s für Drehen/Aufnehmen
+	# geschätzte Dauer des ganzen Rundgangs – die Sicherung in economy.gd wartet mindestens so lange (Hopfenbauer: sehr lange Wege)
+	b.seq_t = walk_len / (SPEED * float(w.get("spd", 1.0))) + maxf(anim_tot, steps.size() * 0.4) + steps.size() * 0.9 + 4.0
 	for si in steps.size():
 		var st: Dictionary = steps[si]
 		var dur: float = maxf(0.4, anim_tot * float(st.get("t", 0.2)) / tot)

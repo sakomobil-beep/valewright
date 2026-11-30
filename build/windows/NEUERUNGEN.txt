@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.70: Fehler behoben – der Hopfenbauer erntet jetzt auch das linke Feld ab; der Hopfen landete vorher zu früh direkt auf dem Abholplatz, weil eine Sicherung bei langen Rundgängen zu früh eingriff.
 • Alpha 0.0.0.4.69: Wohnhaus und Kaserne haben jetzt einen Bringplatz – Träger legen Essen, Wasser, Kleidung, Schmuck usw. bzw. Schwerter, Schilde, Bögen und Pfeile sichtbar auf die Palette vor dem Haus.
 • Alpha 0.0.0.4.68: Rohstoffbetriebe mit Hof-Geräten – Holzfäller längt am Sägebock ab (Hackklotz mit Axt daneben), Förster holt Setzlinge im Pflanzgarten, Fischer legt den Fang am Netzgestell in den Korb, Bauer stellt Garben an der Hocke auf, Rutengänger trägt Funde auf der Karte ein.
 • Alpha 0.0.0.4.67: Köhlerei neu – der Köhler schichtet den Meiler sichtbar auf, deckt ihn mit Erde und Rasensoden ab, der Meiler raucht und glüht, danach wird die Holzkohle auf dem Kohlenplatz ausgezogen.
