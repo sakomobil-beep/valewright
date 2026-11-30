@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.80: Winzer – keine Bewegungen mehr am Boden (Hacken an der Rebe und Ablegen an der Bütte entfallen). Er geht auf festem Weg rechts am Haus vorbei in die Gasse neben den Rebzeilen, liest die Zeile, geht denselben Weg zurück und bringt die Trauben direkt zum Abholplatz – ohne Umwege und Zickzack. Vor dem Weinberg entsteht keine Mulde mehr.
 • Alpha 0.0.0.4.79: Winzer – nur der Hausplatz wird eingeebnet, der Weinberg bleibt am Hang und wird beim Bauen zu einer gleichmäßigen Schräge geglättet; Bäume, Büsche, Farne, Felsen und Bergdeko im Weinberg verschwinden. Die beiden Traubenkörbe neben der Tür sind weg, dafür hängt an der Hausecke ein schmiedeeisernes Berufsschild mit Traube, Weinblatt und Ranke.
 • Alpha 0.0.0.4.78: Flachsbauer – neues rundes Berufsschild am Obergeschoss: goldgelbes Flachsbündel mit Schnur und davor eine große blaue Flachsblüte.
 • Alpha 0.0.0.4.77: Hopfenbauer – neues rundes Hausschild mit Hopfendolde am Obergeschoss; die losen Hopfendolden neben der Tür sind weg; Pflänzchen erscheinen erst nach dem Säen (nicht schon vorher und nicht mehr nach der Ernte); nach der letzten Rebe geht er direkt zum Abholplatz, ohne Bündeln am Boden.

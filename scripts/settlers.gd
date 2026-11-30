@@ -1625,7 +1625,7 @@ func _step(w: Dictionary, dt: float) -> void:
 	var s: Dictionary = w.q[0]
 	if s.has("walk"):
 		# kurzer Weg: direkt, solange kein Haus dazwischen steht – sonst außen herum
-		if not s.has("checked"):
+		if not s.get("checked", false):
 			s.checked = true
 			if not _line_free(w.node.position, s.walk):
 				var pth := find_path(w.node.position, s.walk)
@@ -2483,6 +2483,8 @@ func _seq_next(w: Dictionary) -> void:
 		for v0 in st0.get("vias", []):
 			pts.append(_local(b, v0))
 		pts.append(drop_stand(b) if st0.get("id") == "fetch" and uses_drop(b) else _local(b, st0.p))
+	for v0 in steps[-1].get("back", []):
+		pts.append(_local(b, v0))
 	if economy.sync_out(b.type) and not (b.type in ["saegewerk", "muehle"]):
 		pts.append(pickup_of(b))
 	var walk_len := 0.0
@@ -2512,11 +2514,12 @@ func _seq_next(w: Dictionary) -> void:
 		if st.has("hw"):
 			var hw = st.hw
 			q.append({"fn": func(): _carry(w, hw)})   # Ware auf dem Weg zur nächsten Station in der Hand
+		var dr: bool = st.get("direct", false)   # handgelegter Weg: genau den Wegpunkten folgen, keine Wegsuche (kein Zickzack)
 		if st.has("via"):
-			q.append({"walk": _local(b, st.via)})   # Umweg, z. B. um die Sägebank herum
+			q.append({"walk": _local(b, st.via), "checked": dr})   # Umweg, z. B. um die Sägebank herum
 		for v in st.get("vias", []):   # mehrere Wegpunkte, z. B. vorne ums Haus herum
-			q.append({"walk": _local(b, v)})
-		q.append({"walk": at})
+			q.append({"walk": _local(b, v), "checked": dr})
+		q.append({"walk": at, "checked": dr})
 		q.append({"face": look})
 		q.append({"fn": func(): _carry(w, h); _show_prop(b, st, out); b.ws_i = si; b.ws_el = 0.0; b.ws_d = dur})
 		var own_pile: bool = b.type in ["saegewerk", "muehle"]
@@ -2535,7 +2538,9 @@ func _seq_next(w: Dictionary) -> void:
 			var pp: Vector3 = pickup_of(b)
 			var o = out
 			q.append({"fn": func(): _carry(w, o)})
-			q.append({"walk": pp + fwd})
+			for v in st.get("back", []):   # Rückweg auf demselben Weg (Winzer: aus der Rebgasse heraus)
+				q.append({"walk": _local(b, v), "checked": true})
+			q.append({"walk": pp + fwd, "checked": st.get("direct", false)})
 			q.append({"face": pp})
 			q.append({"fn": func(): _carry(w, null); economy.finish_cycle(b)})
 			q.append({"anim": "push", "wait": 0.5})

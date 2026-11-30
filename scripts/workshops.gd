@@ -142,22 +142,19 @@ const STEPS := {
 		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
 		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
 		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
-	"winzer": [   # Rebzeile 0 – jede der 4 Zeilen ist ein eigener Durchgang (UNITS)
-		{"id": "tend0", "via": [2.95, 1.6], "p": [1.75, -0.15], "l": [2.6, -0.5], "a": "dig", "t": 0.4, "min": 2.0},
-		{"id": "pick0", "p": [1.75, -0.15], "l": [2.6, -0.5], "a": "reap", "t": 0.4, "min": 3.0},
-		{"id": "put", "hw": "trauben", "via": [2.95, 1.6], "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.2, "min": 1.0}],
+	"winzer": [   # Rebzeile 0 – jede der 4 Zeilen ist ein eigener Durchgang (UNITS): rechts am Haus vorbei in die Gasse
+		# links neben den Rebzeilen, Zeile lesen, auf demselben Weg zurück und direkt zum Abholplatz (Kingman, 30.11.)
+		{"id": "pick0", "direct": true, "vias": [[1.5, 1.6], [1.45, 0.3]], "p": [1.75, -0.15], "l": [2.6, -0.5], "a": "reap", "t": 0.4, "min": 3.0,
+			"back": [[1.45, 0.3]]}],
 	"winzer_1": [
-		{"id": "tend1", "via": [2.95, 1.6], "p": [2.55, -1.15], "l": [3.4, -1.5], "a": "dig", "t": 0.4, "min": 2.0},
-		{"id": "pick1", "p": [2.55, -1.15], "l": [3.4, -1.5], "a": "reap", "t": 0.4, "min": 3.0},
-		{"id": "put", "hw": "trauben", "via": [2.95, 1.6], "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.2, "min": 1.0}],
+		{"id": "pick1", "direct": true, "vias": [[1.5, 1.6], [1.45, 0.3], [1.45, -1.0]], "p": [2.55, -1.15], "l": [3.4, -1.5], "a": "reap", "t": 0.4, "min": 3.0,
+			"back": [[1.45, -1.0], [1.45, 0.3]]}],
 	"winzer_2": [
-		{"id": "tend2", "via": [2.95, 1.6], "p": [1.35, -1.55], "l": [2.2, -1.9], "a": "dig", "t": 0.4, "min": 2.0},
-		{"id": "pick2", "p": [1.35, -1.55], "l": [2.2, -1.9], "a": "reap", "t": 0.4, "min": 3.0},
-		{"id": "put", "hw": "trauben", "via": [2.95, 1.6], "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.2, "min": 1.0}],
+		{"id": "pick2", "direct": true, "vias": [[1.5, 1.6], [1.45, 0.3]], "p": [1.35, -1.55], "l": [2.2, -1.9], "a": "reap", "t": 0.4, "min": 3.0,
+			"back": [[1.45, 0.3]]}],
 	"winzer_3": [
-		{"id": "tend3", "via": [2.95, 1.6], "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "dig", "t": 0.4, "min": 2.0},
-		{"id": "pick3", "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "reap", "t": 0.4, "min": 3.0},
-		{"id": "put", "hw": "trauben", "via": [2.95, 1.6], "p": [2.35, 0.75], "l": [2.9, 0.75], "a": "push", "t": 0.2, "min": 1.0}],
+		{"id": "pick3", "direct": true, "vias": [[1.5, 1.6], [1.45, 0.3], [1.3, -2.4]], "p": [2.15, -2.55], "l": [3.0, -2.9], "a": "reap", "t": 0.4, "min": 3.0,
+			"back": [[1.3, -2.4], [1.45, 0.3]]}],
 	"hopfenbauer": [   # Ernte: alle 8 Reben der Reihe nach (1–4 links, vorne ums Haus, 5–8 rechts), dann direkt abliefern (Kingman, 30.11.)
 		{"id": "pull0", "via": [-1.9, 1.9], "p": [-1.7, -0.32], "l": [-2.1, -0.57], "a": "reap", "t": 0.1, "min": 2.6},
 		{"id": "pull1", "p": [-1.7, 0.42], "l": [-2.1, 0.17], "a": "reap", "t": 0.1, "min": 2.6},

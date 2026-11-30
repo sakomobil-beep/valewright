@@ -199,7 +199,7 @@ func height(x: float, z: float) -> float:
 		var o := sqrt(ox * ox + oz * oz)
 		if o >= sl.fall:
 			continue
-		h += (sl.y0 + sl.gx * dx + sl.gz * dz - h) * (1.0 - smoothstep(0.0, sl.fall, o))
+		h += (maxf(sl.y0 + sl.gx * dx + sl.gz * dz, sl.floor) - h) * (1.0 - smoothstep(0.0, sl.fall, o))   # nie tiefer als der Hausplatz: vorn eben, dann bergauf
 	return h
 
 # geglättete Hänge (z. B. Weinberg am Berg): Rechteck um (cx, cz), gedreht um rot, halbe Kantenlängen hx/hz.
@@ -226,7 +226,7 @@ func add_slope(cx: float, cz: float, rot: float, hx: float, hz: float, fall: flo
 		gz = (szh * sxx - sxh * sxz) / det
 	var y0: float = ay - gx * (ax - cx) - gz * (az - cz)
 	var sl := {"cx": cx, "cz": cz, "ux": ux, "uz": uz, "hx": hx, "hz": hz, "fall": fall, "gx": gx, "gz": gz, "y0": y0,
-		"x": cx, "z": cz, "r": sqrt(hx * hx + hz * hz), "k": 1.0}
+		"x": cx, "z": cz, "r": sqrt(hx * hx + hz * hz), "k": 1.0, "floor": ay}
 	slopes.append(sl)
 	update_flat(sl)
 	return sl
