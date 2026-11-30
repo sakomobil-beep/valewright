@@ -6,7 +6,8 @@ class_name Tools3D
 static var _cache: Dictionary = {}
 const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", "rennofen", "schmelztiegel", "tiegelofen", "praegestock",
 	"backofen", "backtrog", "sudkessel", "gaerbottich", "kuehlschiff", "kaesekessel", "kaesepresse", "raeucherofen", "spiessbank", "schlachttisch", "rauchkammer", "ruehrtisch",
-	"spinnrad", "webstuhl", "waschzuber", "zuschneidetisch", "naehbank", "schneiderpuppe", "hechelbank", "seilerrad", "schnitzbank", "tillerbrett", "radbock"]
+	"spinnrad", "webstuhl", "waschzuber", "zuschneidetisch", "naehbank", "schneiderpuppe", "hechelbank", "seilerrad", "schnitzbank", "tillerbrett", "radbock",
+	"spindelkelter", "traubenbottich", "fasslager"]
 
 # "<gerät>_w" = Werkstatt-Fassung: ohne die Teile, die im Spiel beweglich nachgebaut werden (Paddel, Fische, Tür, Schüssel …)
 static var _w := false
@@ -1187,3 +1188,124 @@ static func _radbock(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 			var a := i * TAU / 10.0
 			_rod(K, W[2], cc, cc + Basis.from_euler(Vector3(0, 0, -0.2)) * Vector3(0, cos(a) * 0.42, sin(a) * 0.42), 0.012, 5)
 		K.add(_cyl(0.07, 0.07, 0.18, 12), W[1], cc, Vector3(0, 0, PI / 2 - 0.2))
+
+# =====================================================================
+# Gruppe 4: Kelterei – Spindelkelter, Traubenbottich, Fasslager
+# =====================================================================
+
+# Spindelkelter: Pressbett mit Rinne und Ausguss, Presskorb aus Latten mit Eisenreifen, zwei Pfosten mit Kopfbalken,
+# Holzspindel mit Gewinde und Drehbaum, Pressdeckel mit Klötzen, Auffangzuber vor dem Ausguss
+static func _spindelkelter(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var stone := K.mat(Color(0.55, 0.52, 0.48), 0.95)
+	var stone2 := K.mat(Color(0.47, 0.45, 0.42), 0.95)
+	var must := K.mat(Color(0.42, 0.1, 0.25), 0.15)
+	var grape := K.mat(Color(0.36, 0.13, 0.33), 0.5)
+	# Pressbett (Stein) mit Rand und Ausguss nach +z
+	K.add(_box(1.3, 0.3, 1.3), stone, Vector3(0, 0.15, 0))
+	for s in [-1, 1]:
+		K.add(_box(1.3, 0.08, 0.08), stone2, Vector3(0, 0.34, s * 0.61))
+		K.add(_box(0.08, 0.08, 1.3), stone2, Vector3(s * 0.61, 0.34, 0))
+	K.add(_box(1.12, 0.01, 1.12), must, Vector3(0, 0.305, 0))
+	K.add(_box(0.14, 0.06, 0.3), stone2, Vector3(0, 0.27, 0.78))   # Ausguss
+	K.add(_box(0.08, 0.02, 0.3), must, Vector3(0, 0.3, 0.78))
+	# Presskorb aus Latten mit zwei Eisenreifen
+	var R := 0.42
+	for i in 18:
+		var a := i * TAU / 18.0
+		K.add(_box(0.06, 0.55, 0.03), W[i % 3], Vector3(sin(a) * R, 0.6, cos(a) * R), Vector3(0, a, 0))
+	for y in [0.42, 0.78]:
+		K.add(_tor(R - 0.01, R + 0.025, 26), iron, Vector3(0, y, 0), Vector3.ZERO, Vector3(1, 1.4, 1))
+	if not _w:   # Traubenmaische im Korb + Pressdeckel
+		for i in 14:
+			K.add(_sph(0.06, 7), grape, Vector3(rng.randf_range(-0.3, 0.3), 0.83, rng.randf_range(-0.3, 0.3)))
+		K.add(_cyl(R - 0.03, R - 0.03, 0.06, 20), W[0], Vector3(0, 0.9, 0))
+		for i in 2:
+			K.add(_box(0.7, 0.1, 0.12), W[1], Vector3(0, 0.98 + i * 0.1, 0), Vector3(0, i * PI / 2, 0))
+	# Pfosten + Kopfbalken
+	for s in [-1, 1]:
+		K.add(_box(0.18, 2.0, 0.22), W[0], Vector3(s * 0.72, 1.0, 0))
+		K.add(_box(0.3, 0.1, 0.34), W[2], Vector3(s * 0.72, 0.05, 0))
+	K.add(_box(1.75, 0.26, 0.26), W[1], Vector3(0, 1.95, 0))
+	K.add(_cyl(0.12, 0.12, 0.27, 14), W[2], Vector3(0, 1.95, 0))   # Mutter im Balken
+	for s in [-1, 1]:
+		_rod(K, iron, Vector3(s * 0.86, 1.95, -0.14), Vector3(s * 0.86, 1.95, 0.14), 0.015, 5)
+	if not _w:   # Spindel mit Gewinde und Drehbaum
+		K.add(_cyl(0.07, 0.07, 1.2, 12), W[2], Vector3(0, 1.6, 0))
+		for i in 14:
+			K.add(_tor(0.065, 0.085, 10), W[0], Vector3(0, 1.4 + i * 0.05, 0), Vector3(0.12, 0, 0))
+		K.add(_cyl(0.11, 0.11, 0.16, 12), W[1], Vector3(0, 1.2, 0))
+		_rod(K, W[0], Vector3(-0.9, 1.2, 0), Vector3(0.9, 1.2, 0), 0.03, 8)
+	# Auffangzuber vor dem Ausguss
+	for i in 12:
+		var a := i * TAU / 12.0
+		K.add(_box(0.11, 0.3, 0.025), W[i % 3], Vector3(sin(a) * 0.22, 0.15, 1.12 + cos(a) * 0.22), Vector3(0, a, 0))
+	K.add(_tor(0.22, 0.24, 18), iron, Vector3(0, 0.25, 1.12), Vector3.ZERO, Vector3(1, 1.4, 1))
+	K.add(_cyl(0.21, 0.21, 0.01, 16), must, Vector3(0, 0.22, 1.12))
+
+# Traubenbottich: großer offener Bottich voller Trauben, Traubenstampfer, Rückentrage (Hotte) mit Trauben, Rebmesser
+static func _traubenbottich(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var grape := [K.mat(Color(0.36, 0.13, 0.33), 0.5), K.mat(Color(0.3, 0.1, 0.28), 0.5)]
+	var leaf := K.mat(Color(0.3, 0.5, 0.2), 0.9)
+	var must := K.mat(Color(0.42, 0.1, 0.25), 0.15)
+	# Bottich (offen, 1,0 m Durchmesser)
+	for i in 20:
+		var a := i * TAU / 20.0
+		K.add(_box(0.16, 0.65, 0.03), W[i % 3], Vector3(sin(a) * 0.5, 0.33, cos(a) * 0.5), Vector3(0, a, 0))
+	for y in [0.12, 0.52]:
+		K.add(_tor(0.5, 0.53, 26), iron, Vector3(0, y, 0), Vector3.ZERO, Vector3(1, 1.4, 1))
+	if not _w:
+		K.add(_cyl(0.48, 0.48, 0.02, 20), must, Vector3(0, 0.55, 0))
+		for i in 26:
+			var rr := sqrt(rng.randf()) * 0.4
+			var a := rng.randf() * TAU
+			K.add(_sph(0.055, 7), grape[i % 2], Vector3(cos(a) * rr, 0.58 + rng.randf() * 0.04, sin(a) * rr))
+		_rod(K, W[1], Vector3(0.15, 0.55, 0.1), Vector3(0.3, 1.3, 0.25), 0.025, 8)   # Stampfer
+		K.add(_cyl(0.09, 0.09, 0.08, 10), W[0], Vector3(0.15, 0.56, 0.1))
+	# Hotte mit Trauben, angelehnt
+	var hp := Vector3(0.85, 0, -0.1)
+	K.add(_cyl(0.22, 0.14, 0.7, 12), W[2], hp + Vector3(0, 0.38, 0), Vector3(0.18, 0, 0))
+	for i in 8:
+		K.add(_sph(0.05, 6), grape[i % 2], hp + Vector3(rng.randf_range(-0.13, 0.13), 0.74, rng.randf_range(-0.2, 0.05)))
+	K.add(_box(0.12, 0.01, 0.1), leaf, hp + Vector3(0.05, 0.78, -0.05), Vector3(0.3, 0.4, 0))
+	for s in [-1, 1]:
+		_rod(K, K.mat(Color(0.35, 0.21, 0.11), 0.7), hp + Vector3(s * 0.1, 0.65, 0.12), hp + Vector3(s * 0.1, 0.2, 0.2), 0.012, 5)
+	# zweite Kiste mit Trauben + Rebmesser
+	K.add(_box(0.45, 0.22, 0.32), W[0], Vector3(-0.85, 0.11, 0.2))
+	for i in 10:
+		K.add(_sph(0.05, 6), grape[i % 2], Vector3(-0.85 + rng.randf_range(-0.17, 0.17), 0.24, 0.2 + rng.randf_range(-0.1, 0.1)))
+	K.add(_box(0.12, 0.01, 0.025), iron, Vector3(-0.85, 0.27, 0.42), Vector3(0, 0.4, 0))
+
+# Fasslager: zweistöckiges Fassgestell mit liegenden Weinfässern (Spund, Hahn), Trichter, Weinkrug, Becher
+static func _fasslager(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var iron := K.mat(Color(0.25, 0.25, 0.27), 0.5, 0.3)
+	var clay := K.mat(Color(0.62, 0.4, 0.26), 0.9)
+	var brass := K.mat(Color(0.75, 0.6, 0.3), 0.4, 0.6)
+	for s in [-1, 1]:   # Gestell: zwei Lagerbalken je Etage
+		for lv in 2:
+			K.add(_box(1.5, 0.1, 0.1), W[1], Vector3(0, 0.08 + lv * 0.75, s * 0.18))
+		for x in [-0.7, 0.7]:
+			K.add(_box(0.1, 1.0, 0.1), W[0], Vector3(x, 0.5, s * 0.24))
+	for lv in 2:
+		for i in 2:
+			var p := Vector3(-0.36 + i * 0.72, 0.34 + lv * 0.75, 0)
+			_barrel(K, p, 0.65, 0.28, true, W, iron)
+	for lv in 2:
+		for i in 2:
+			var p := Vector3(-0.36 + i * 0.72, 0.34 + lv * 0.75, 0)
+			K.add(_cyl(0.015, 0.015, 0.08, 6), brass, p + Vector3(0.33, -0.1, 0), Vector3(0, 0, PI / 2))
+			K.add(_cyl(0.03, 0.03, 0.02, 8), W[2], p + Vector3(0, 0.29, 0))   # Spund
+	# Trichter + Krug + Becher auf einem Hocker
+	var hk := Vector3(1.0, 0, 0.35)
+	K.add(_cyl(0.16, 0.16, 0.04, 12), W[0], hk + Vector3(0, 0.45, 0))
+	for i in 3:
+		var a := i * TAU / 3.0
+		_rod(K, W[1], hk + Vector3(cos(a) * 0.13, 0, sin(a) * 0.13), hk + Vector3(cos(a) * 0.08, 0.44, sin(a) * 0.08), 0.018, 5)
+	K.add(_cyl(0.05, 0.07, 0.2, 10), clay, hk + Vector3(-0.05, 0.57, 0))
+	K.add(_tor(0.03, 0.045, 8), clay, hk + Vector3(0.03, 0.6, 0), Vector3(PI / 2, 0, 0))
+	K.add(_cyl(0.035, 0.03, 0.08, 8), clay, hk + Vector3(0.08, 0.51, 0.04))
+	K.add(_cyl(0.12, 0.015, 0.16, 12), iron, hk + Vector3(0.0, 0.08, -0.25))
