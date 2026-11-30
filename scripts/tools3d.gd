@@ -9,7 +9,8 @@ const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", 
 	"spinnrad", "webstuhl", "waschzuber", "zuschneidetisch", "naehbank", "schneiderpuppe", "hechelbank", "seilerrad", "schnitzbank", "tillerbrett", "radbock",
 	"spindelkelter", "traubenbottich", "fasslager",
 	"hunt", "huntwagen", "scheidebank", "felswand", "dreibock", "steinbank", "quaderstapel",
-	"meilerstapel", "meiler", "kohlenplatz"]
+	"meilerstapel", "meiler", "kohlenplatz",
+	"hackklotz", "saegebock", "pflanzgarten", "netzgestell", "garbenhocke", "kartentisch"]
 
 # "<gerät>_w" = Werkstatt-Fassung: ohne die Teile, die im Spiel beweglich nachgebaut werden (Paddel, Fische, Tür, Schüssel …)
 static var _w := false
@@ -44,6 +45,7 @@ static func _box(x: float, y: float, z: float) -> BoxMesh: return Goods3D.box(x,
 static func _cyl(t: float, b: float, h: float, seg := 14) -> CylinderMesh: return Goods3D.cyl(t, b, h, seg)
 static func _sph(r: float, seg := 14) -> SphereMesh: return Goods3D.sph(r, seg)
 static func _tor(ri: float, ro: float, seg := 18) -> TorusMesh: return Goods3D.tor(ri, ro, seg)
+static func _prism(x: float, y: float, z: float) -> PrismMesh: return Goods3D.prism(x, y, z)
 
 # Stab (Zylinder) von a nach b
 static func _rod(K: Goods3D.Kit, m: String, a: Vector3, b: Vector3, r: float, seg := 8, r2 := -1.0) -> void:
@@ -1589,3 +1591,193 @@ static func _kohlenplatz(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		if k == 0:
 			for i in 9:
 				K.add(_box(0.09, 0.05, 0.06), coal[i % 2], c + Vector3(rng.randf_range(-0.12, 0.12), 0.36 + rng.randf() * 0.05, rng.randf_range(-0.12, 0.12)), Vector3(rng.randf(), rng.randf() * 3, 0))
+
+# =====================================================================
+# Gruppe 7: Rohstoffbetriebe – Hackklotz, Sägebock, Pflanzgarten, Netzgestell, Garbenhocke, Kartentisch
+# =====================================================================
+
+# Hackklotz: dicker Stammabschnitt mit eingeschlagener Axt, gespaltene Scheite, Spaltkeil, Späne
+static func _hackklotz(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var bark := K.mat(Color(0.33, 0.24, 0.16), 0.95)
+	var cut := K.mat(Color(0.8, 0.64, 0.42), 0.8)
+	var ring := K.mat(Color(0.65, 0.48, 0.3), 0.8)
+	var iron := K.mat(Color(0.5, 0.51, 0.53), 0.35, 0.5)
+	K.add(_cyl(0.3, 0.33, 0.5, 16), bark, Vector3(0, 0.25, 0))
+	K.add(_cyl(0.29, 0.29, 0.01, 16), cut, Vector3(0, 0.505, 0))
+	for r in [0.08, 0.16, 0.23]:
+		K.add(_tor(r, r + 0.008, 16), ring, Vector3(0, 0.51, 0), Vector3.ZERO, Vector3(1, 0.2, 1))
+	if not _w:   # Axt im Klotz
+		K.add(_box(0.03, 0.12, 0.16), iron, Vector3(0.05, 0.56, 0.0), Vector3(0, 0, 0.2))
+		_rod(K, W[1], Vector3(0.05, 0.6, 0.0), Vector3(0.55, 0.85, 0.0), 0.022, 8)
+	for i in 6:   # Scheite
+		var a := rng.randf() * TAU
+		var p := Vector3(cos(a) * rng.randf_range(0.45, 0.8), 0.06, sin(a) * rng.randf_range(0.45, 0.8))
+		K.add(_prism(0.14, 0.12, 0.38), cut if i % 2 else bark, p, Vector3(PI / 2, rng.randf() * TAU, 0))
+	K.add(_box(0.05, 0.03, 0.18), iron, Vector3(-0.2, 0.52, 0.12), Vector3(0, 0.5, 0))   # Keil
+	for i in 14:
+		K.add(_box(0.05, 0.005, 0.03), cut, Vector3(rng.randf_range(-0.6, 0.6), 0.005, rng.randf_range(-0.6, 0.6)), Vector3(0, rng.randf() * 3, 0))
+
+# Sägebock: X-Bock mit aufgelegtem Stamm, Bügelsäge im Schnitt, abgesägte Rollen, Sägemehl
+static func _saegebock(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var bark := K.mat(Color(0.33, 0.24, 0.16), 0.95)
+	var cut := K.mat(Color(0.8, 0.64, 0.42), 0.8)
+	var iron := K.mat(Color(0.5, 0.51, 0.53), 0.35, 0.5)
+	var dust := K.mat(Color(0.66, 0.54, 0.36), 1.0)
+	for x in [-0.4, 0.4]:
+		for s in [-1, 1]:
+			_rod(K, W[0], Vector3(x, 0, s * 0.3), Vector3(x, 0.8, -s * 0.12), 0.035, 6)
+	_rod(K, W[1], Vector3(-0.45, 0.35, 0), Vector3(0.45, 0.35, 0), 0.025, 6)
+	K.add(_cyl(0.15, 0.15, 1.4, 14), bark, Vector3(0.1, 0.82, 0), Vector3(0, 0, PI / 2))
+	for s in [-1, 1]:
+		K.add(_cyl(0.145, 0.145, 0.01, 14), cut, Vector3(0.1 + s * 0.705, 0.82, 0), Vector3(0, 0, PI / 2))
+	if not _w:   # Bügelsäge im Schnitt
+		var c := Vector3(0.62, 0.9, 0)
+		K.add(_box(0.6, 0.03, 0.003), iron, c)
+		_rod(K, W[2], c + Vector3(-0.3, 0, 0), c + Vector3(-0.3, 0.32, 0), 0.015, 5)
+		_rod(K, W[2], c + Vector3(0.3, 0, 0), c + Vector3(0.3, 0.32, 0), 0.015, 5)
+		_rod(K, W[1], c + Vector3(-0.3, 0.32, 0), c + Vector3(0.3, 0.32, 0), 0.02, 6)
+	for i in 3:   # abgesägte Rollen
+		K.add(_cyl(0.15, 0.15, 0.3, 14), bark, Vector3(1.0 + i * 0.05, 0.15 + (0.3 if i == 2 else 0.0), -0.2 + (i % 2) * 0.32))
+	K.add(_cyl(0.3, 0.35, 0.02, 14), dust, Vector3(0.62, 0.01, 0))
+
+# Pflanzgarten: eingefasstes Beet mit Reihen von Setzlingen (verschiedene Größen), Gießkanne, Spaten, Weidenzaun
+static func _pflanzgarten(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var soil := K.mat(Color(0.3, 0.21, 0.14), 1.0)
+	var needle := [K.mat(Color(0.16, 0.36, 0.2), 0.9), K.mat(Color(0.2, 0.42, 0.22), 0.9)]
+	var leaf := K.mat(Color(0.35, 0.55, 0.22), 0.9)
+	var iron := K.mat(Color(0.45, 0.46, 0.48), 0.35, 0.5)
+	var zinc := K.mat(Color(0.55, 0.58, 0.6), 0.3, 0.6)
+	K.add(_box(1.6, 0.12, 1.0), soil, Vector3(0, 0.06, 0))
+	for s in [-1, 1]:
+		K.add(_box(1.64, 0.16, 0.04), W[0], Vector3(0, 0.08, s * 0.52))
+		K.add(_box(0.04, 0.16, 1.04), W[0], Vector3(s * 0.82, 0.08, 0))
+	for row in 4:
+		for i in 6:
+			var p := Vector3(-0.62 + i * 0.25, 0.12, -0.36 + row * 0.24)
+			var h := 0.08 + row * 0.06 + rng.randf() * 0.03
+			if row % 2 == 0:   # Nadelbaum-Setzlinge
+				K.add(_cyl(0.0, h * 0.45, h, 8), needle[i % 2], p + Vector3(0, h * 0.5 + 0.02, 0))
+			else:   # Laubbaum-Setzlinge
+				_rod(K, W[2], p, p + Vector3(0, h, 0), 0.006, 4)
+				K.add(_sph(h * 0.35, 7), leaf, p + Vector3(0, h, 0))
+	# Gießkanne
+	var g := Vector3(1.05, 0, 0.35)
+	K.add(_cyl(0.1, 0.11, 0.24, 12), zinc, g + Vector3(0, 0.12, 0))
+	_rod(K, zinc, g + Vector3(0.08, 0.06, 0), g + Vector3(0.26, 0.26, 0), 0.015, 6)
+	K.add(_cyl(0.035, 0.015, 0.04, 8), zinc, g + Vector3(0.27, 0.27, 0), Vector3(0, 0, -0.8))
+	K.add(_tor(0.07, 0.09, 10), zinc, g + Vector3(-0.02, 0.26, 0), Vector3(PI / 2, 0, 0))
+	# Spaten im Boden
+	K.add(_box(0.16, 0.22, 0.02), iron, Vector3(1.05, 0.1, -0.3))
+	_rod(K, W[1], Vector3(1.05, 0.2, -0.3), Vector3(1.05, 0.95, -0.3), 0.018, 6)
+	K.add(_box(0.12, 0.03, 0.03), W[1], Vector3(1.05, 0.95, -0.3))
+	# Weidenzaun hinten
+	for i in 7:
+		_rod(K, W[1], Vector3(-0.8 + i * 0.27, 0, -0.62), Vector3(-0.8 + i * 0.27, 0.45, -0.62), 0.015, 5)
+	for y in [0.15, 0.25, 0.35]:
+		_rod(K, K.mat(Color(0.5, 0.4, 0.24), 0.9), Vector3(-0.8, y, -0.62), Vector3(0.82, y, -0.62), 0.012, 5)
+
+# Netzgestell: zwei Pfosten mit Querstange, aufgehängtes Fischernetz mit Korkschwimmern, Fischkorb, Reuse, Ruder
+static func _netzgestell(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var net := K.mat(Color(0.55, 0.5, 0.4), 0.9)
+	var cork := K.mat(Color(0.75, 0.55, 0.3), 0.9)
+	var wick := K.mat(Color(0.58, 0.44, 0.25), 0.9)
+	var fish := K.mat(Color(0.6, 0.66, 0.7), 0.4, 0.3)
+	for x in [-0.8, 0.8]:
+		_rod(K, W[0], Vector3(x, 0, 0), Vector3(x, 1.5, 0), 0.04, 6)
+	_rod(K, W[1], Vector3(-0.9, 1.45, 0), Vector3(0.9, 1.45, 0), 0.03, 6)
+	# Netz: Maschen aus dünnen Stäben, unten durchhängend
+	for i in 13:
+		var x := -0.72 + i * 0.12
+		var sag := 0.08 * sin(PI * float(i) / 12.0)
+		_rod(K, net, Vector3(x, 1.44, 0.01), Vector3(x + 0.02, 0.45 - sag, 0.03), 0.004, 3)
+	for j in 8:
+		var y := 1.35 - j * 0.12
+		_rod(K, net, Vector3(-0.72, y, 0.015), Vector3(0.72, y - 0.03 * float(j) / 7.0, 0.02), 0.004, 3)
+	for i in 6:
+		K.add(_cyl(0.025, 0.025, 0.05, 8), cork, Vector3(-0.6 + i * 0.24, 1.42, 0.03), Vector3(0, 0, PI / 2))
+	# Fischkorb mit Fischen
+	var c := Vector3(-0.3, 0, 0.55)
+	K.add(_cyl(0.22, 0.17, 0.3, 14), wick, c + Vector3(0, 0.15, 0))
+	for i in 5:
+		K.add(_sph(0.04, 7), fish, c + Vector3(rng.randf_range(-0.12, 0.12), 0.31, rng.randf_range(-0.1, 0.1)), Vector3(0, rng.randf() * 3, 0), Vector3(3.0, 0.8, 1.0))
+	# Reuse (liegend)
+	var rp := Vector3(0.55, 0.18, 0.55)
+	for i in 4:
+		K.add(_tor(0.17 - i * 0.03, 0.18 - i * 0.03, 12), wick, rp + Vector3(-0.2 + i * 0.15, 0, 0), Vector3(0, 0, PI / 2))
+	for i in 6:
+		var a := i * TAU / 6.0
+		_rod(K, wick, rp + Vector3(-0.22, sin(a) * 0.17, cos(a) * 0.17), rp + Vector3(0.28, sin(a) * 0.08, cos(a) * 0.08), 0.006, 3)
+	# Ruder angelehnt
+	_rod(K, W[2], Vector3(1.0, 0, 0.2), Vector3(0.88, 1.5, 0.05), 0.022, 6)
+	K.add(_box(0.16, 0.45, 0.02), W[2], Vector3(0.99, 0.25, 0.19), Vector3(0, 0, 0.08))
+
+# Garbenhocke: zu einer Hocke zusammengestellte Getreidegarben, Sense angelehnt, Dreschflegel, Kornsack
+static func _garbenhocke(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var straw := [K.mat(Color(0.74, 0.58, 0.27), 0.9), K.mat(Color(0.66, 0.51, 0.23), 0.9)]
+	var ear := K.mat(Color(0.72, 0.56, 0.24), 0.9)
+	var band := K.mat(Color(0.6, 0.48, 0.22), 0.9)
+	var iron := K.mat(Color(0.5, 0.51, 0.53), 0.35, 0.5)
+	var sack := K.mat(Color(0.58, 0.5, 0.38), 0.95)
+	for i in 6:   # Garben im Kreis, oben zusammengelehnt
+		var a := i * TAU / 6.0
+		var b := Vector3(cos(a) * 0.32, 0, sin(a) * 0.32)
+		var t := Vector3(cos(a) * 0.08, 1.0, sin(a) * 0.08)
+		_rod(K, straw[i % 2], b, t, 0.14, 10, 0.09)
+		_rod(K, band, b.lerp(t, 0.42), b.lerp(t, 0.48), 0.13, 10, 0.125)
+		for j in 4:
+			K.add(_sph(0.035, 6), ear, t + Vector3(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.02, 0.06), rng.randf_range(-0.07, 0.07)), Vector3.ZERO, Vector3(0.7, 1.6, 0.7))
+	K.add(_cyl(0.02, 0.22, 0.3, 10), straw[0], Vector3(0, 1.08, 0))   # Hut-Garbe obenauf
+	# Sense angelehnt
+	var sb := Vector3(0.75, 0, -0.2)
+	_rod(K, W[1], sb, sb + Vector3(-0.15, 1.6, 0.1), 0.02, 6)
+	_rod(K, W[2], sb + Vector3(-0.08, 0.85, 0.05), sb + Vector3(0.08, 0.88, 0.15), 0.015, 5)
+	K.add(_box(0.6, 0.02, 0.06), iron, sb + Vector3(-0.42, 1.58, 0.1), Vector3(0, 0.3, 0.15))
+	# Dreschflegel liegend
+	_rod(K, W[1], Vector3(-0.9, 0.03, 0.4), Vector3(-0.2, 0.03, 0.65), 0.02, 6)
+	_rod(K, W[0], Vector3(-0.15, 0.04, 0.67), Vector3(0.25, 0.04, 0.5), 0.03, 6)
+	K.add(_tor(0.015, 0.025, 6), band, Vector3(-0.18, 0.04, 0.66), Vector3(PI / 2, 0, 0))
+	# Kornsack
+	K.add(_sph(0.2, 10), sack, Vector3(-0.7, 0.2, -0.35), Vector3.ZERO, Vector3(1, 1.3, 0.9))
+	K.add(_cyl(0.06, 0.1, 0.1, 8), sack, Vector3(-0.7, 0.48, -0.35))
+	K.add(_tor(0.05, 0.065, 8), band, Vector3(-0.7, 0.45, -0.35))
+
+# Kartentisch des Rutengängers: Tisch mit Landkarte, Kompass, Bündel Fähnchen, Wünschelrute, Laterne
+static func _kartentisch(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var paper := K.mat(Color(0.9, 0.84, 0.66), 0.9)
+	var ink := K.mat(Color(0.35, 0.25, 0.18), 0.9)
+	var red := K.mat(Color(0.8, 0.15, 0.12), 0.8)
+	var brass := K.mat(Color(0.75, 0.6, 0.3), 0.4, 0.6)
+	var hazel := K.mat(Color(0.5, 0.36, 0.2), 0.8)
+	K.add(_box(1.0, 0.05, 0.65), W[0], Vector3(0, 0.76, 0))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_rod(K, W[1], Vector3(sx * 0.44, 0, sz * 0.27), Vector3(sx * 0.44, 0.74, sz * 0.27), 0.03, 6)
+	K.add(_box(0.6, 0.005, 0.45), paper, Vector3(-0.05, 0.79, 0), Vector3(0, 0.08, 0))
+	for i in 5:   # eingezeichnete Wege/Flüsse
+		K.add(_box(rng.randf_range(0.15, 0.4), 0.006, 0.008), ink, Vector3(rng.randf_range(-0.25, 0.15), 0.794, rng.randf_range(-0.17, 0.17)), Vector3(0, rng.randf() * PI, 0))
+	for i in 3:   # Fundmarken
+		K.add(_cyl(0.015, 0.015, 0.006, 8), red, Vector3(rng.randf_range(-0.25, 0.15), 0.796, rng.randf_range(-0.15, 0.15)))
+	K.add(_cyl(0.045, 0.045, 0.02, 14), brass, Vector3(0.32, 0.8, 0.18))   # Kompass
+	# Fähnchen-Bündel in einem Eimer
+	var e := Vector3(0.75, 0, 0.25)
+	K.add(_cyl(0.1, 0.08, 0.22, 10), W[2], e + Vector3(0, 0.11, 0))
+	for i in 6:
+		var a := i * TAU / 6.0
+		var top := e + Vector3(cos(a) * 0.05, 0.75 + rng.randf() * 0.1, sin(a) * 0.05)
+		_rod(K, W[1], e + Vector3(cos(a) * 0.03, 0.1, sin(a) * 0.03), top, 0.008, 4)
+		K.add(_box(0.12, 0.08, 0.004), red, top + Vector3(0.06, -0.05, 0), Vector3(0, a, 0))
+	# Wünschelrute (Y-Gabel) auf dem Tisch
+	var w0 := Vector3(-0.3, 0.8, -0.22)
+	_rod(K, hazel, w0, w0 + Vector3(-0.15, 0, -0.05), 0.012, 5)
+	_rod(K, hazel, w0, w0 + Vector3(0.28, 0.0, 0.08), 0.01, 5)
+	_rod(K, hazel, w0, w0 + Vector3(0.26, 0.0, -0.1), 0.01, 5)
+	# Laterne
+	var l := Vector3(0.38, 0.79, -0.18)
+	K.add(_box(0.1, 0.16, 0.1), K.mat(Color(1, 0.8, 0.4), 0.3, 0.0, 0.6), l + Vector3(0, 0.09, 0))
+	K.add(_cyl(0.0, 0.08, 0.06, 4), K.mat(Color(0.2, 0.2, 0.22), 0.5, 0.4), l + Vector3(0, 0.2, 0), Vector3(0, PI / 4, 0))
