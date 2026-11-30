@@ -90,31 +90,29 @@ const STEPS := {
 		{"id": "fire", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "stoke", "t": 0.3},
 		{"id": "take", "hw": "ziegel", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "push", "t": 0.1}],
 	"weberei": [
-		{"id": "spin", "p": [2.65, 1.75], "l": [2.6, 1.15], "a": "carve", "t": 0.24},
-		{"id": "weave", "hw": "wolle", "p": [1.85, 1.35], "l": [1.85, 0.4], "a": "push", "t": 0.42},
-		{"id": "roll", "p": [1.85, 1.35], "l": [1.85, 0.4], "a": "carve", "t": 0.1}],
+		{"id": "spin", "p": [2.65, 1.62], "l": [2.65, 1.15], "a": "carve", "t": 0.24},
+		{"id": "weave", "p": [1.85, 1.05], "l": [1.85, 0.3], "a": "push", "t": 0.42},
+		{"id": "roll", "hw": "stoff", "p": [1.85, 1.05], "l": [1.85, 0.3], "a": "carve", "t": 0.1}],
 	"schneider": [
-		{"id": "measure", "p": [1.8, 1.55], "l": [1.8, 0.8], "a": "push", "t": 0.12},
-		{"id": "cut", "p": [1.8, 1.55], "l": [1.8, 0.8], "a": "carve", "t": 0.2},
-		{"id": "sew", "p": [1.8, 1.55], "l": [1.8, 0.8], "a": "carve", "t": 0.26},
-		{"id": "dress", "hw": "kleidung", "p": [2.55, 1.45], "l": [2.55, 0.6], "a": "push", "t": 0.16}],
+		{"id": "cut", "p": [1.85, 1.2], "l": [1.85, 0.75], "a": "carve", "t": 0.3},
+		{"id": "sew", "p": [2.6, 1.62], "l": [2.6, 1.3], "a": "carve", "t": 0.34},
+		{"id": "fold", "hw": "kleidung", "p": [2.6, 1.62], "l": [2.6, 1.3], "a": "push", "t": 0.1}],
 	"seilerei": [
-		{"id": "comb", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "carve", "t": 0.2},
-		{"id": "twist", "hw": "flachs", "p": [1.55, 1.2], "l": [1.75, 0.6], "a": "push", "t": 0.38},
-		{"id": "coil", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "carve", "t": 0.14}],
+		{"id": "comb", "p": [2.3, 1.6], "l": [2.3, 1.15], "a": "carve", "t": 0.22},
+		{"id": "twist", "p": [1.68, 0.62], "l": [1.68, 0.2], "a": "push", "t": 0.38},
+		{"id": "coil", "hw": "sehne", "p": [1.8, 1.0], "l": [1.8, 1.35], "a": "carve", "t": 0.14}],
 	"bogenbauer": [
-		{"id": "plane", "p": [1.85, 1.55], "l": [1.85, 0.8], "a": "saw", "t": 0.26},
-		{"id": "fletch", "p": [1.85, 1.55], "l": [1.85, 0.8], "a": "carve", "t": 0.24},
-		{"id": "tip", "p": [2.55, 1.55], "l": [2.5, 0.95], "a": "hammer", "t": 0.14}],
+		{"id": "plane", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "saw", "t": 0.3},
+		{"id": "fletch", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "carve", "t": 0.18},
+		{"id": "tiller", "p": [2.3, -0.1], "l": [2.75, -0.1], "a": "push", "t": 0.24}],
 	"waffenschnitzer": [
 		{"id": "split", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "chop", "t": 0.2},
-		{"id": "shave", "hw": "bretter", "p": [1.85, 1.55], "l": [1.85, 0.8], "a": "saw", "t": 0.3},
-		{"id": "sand", "p": [1.85, 1.55], "l": [1.85, 0.8], "a": "carve", "t": 0.14}],
+		{"id": "shave", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "saw", "t": 0.3},
+		{"id": "sand", "hw": "kampfstock", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "carve", "t": 0.14}],
 	"wagner": [
-		{"id": "saw", "p": [2.65, 1.65], "l": [2.6, 1.05], "a": "saw", "t": 0.16},
-		{"id": "spokes", "hw": "bretter", "p": [1.8, 1.5], "l": [1.8, 0.75], "a": "hammer", "t": 0.26},
-		{"id": "rim", "p": [1.8, 1.5], "l": [1.8, 0.75], "a": "hammer", "t": 0.16},
-		{"id": "mount", "p": [2.1, 0.5], "l": [2.3, -0.2], "a": "push", "t": 0.16}],
+		{"id": "spokes", "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3},
+		{"id": "heat", "p": [2.45, 0.1], "l": [2.45, -0.45], "a": "stoke", "t": 0.22},
+		{"id": "rim", "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3}],
 	"imker": [
 		{"id": "smoke", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "push", "t": 0.14},
 		{"id": "open", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "carve", "t": 0.26},
@@ -1338,181 +1336,173 @@ func _a_toepfer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t:
 # WEBEREI: Spinnrad, Webstuhl mit Schiffchen und Lade, Tuchrolle
 # =====================================================================
 func _b_weberei(r: Node3D, P: Dictionary) -> void:
-	var o := Vector3(1.85, 0.0, 0.35)
-	for x in [-0.42, 0.42]:
-		box(r, Vector3(0.07, 1.2, 0.07), o + Vector3(x, 0.6, -0.3), _mat(DARK))
-		box(r, Vector3(0.07, 0.75, 0.07), o + Vector3(x, 0.37, 0.3), _mat(DARK))
-		box(r, Vector3(0.06, 0.06, 0.66), o + Vector3(x, 0.72, 0.0), _mat(DARK))
-	box(r, Vector3(0.9, 0.07, 0.07), o + Vector3(0, 1.18, -0.3), _mat(DARK))
-	cyl(r, 0.05, 0.05, 0.84, o + Vector3(0, 0.95, -0.3), _mat(WOOD), Vector3(0, 0, PI / 2))
-	P.roll = cyl(r, 0.06, 0.06, 0.8, o + Vector3(0, 0.72, 0.3), _mat(Color(0.75, 0.3, 0.25)), Vector3(0, 0, PI / 2))
-	# Kettfäden
-	for i in 12:
-		box(r, Vector3(0.008, 0.008, 0.62), o + Vector3(-0.33 + i * 0.06, 0.84, 0.0), _mat(Color(0.9, 0.88, 0.8)), Vector3(-0.35, 0, 0))
-	P.cloth = box(r, Vector3(0.7, 0.01, 0.3), o + Vector3(0, 0.76, 0.15), _mat(Color(0.75, 0.3, 0.25)))
-	P.beater = pivot(r, o + Vector3(0, 0.5, 0.05))
-	box(P.beater, Vector3(0.82, 0.05, 0.05), Vector3(0, 0.38, 0), _mat(WOOD))
-	for x in [-0.4, 0.4]:
-		box(P.beater, Vector3(0.04, 0.4, 0.04), Vector3(x, 0.2, 0), _mat(WOOD))
-	P.shuttle = box(r, Vector3(0.14, 0.03, 0.04), o + Vector3(0, 0.85, 0.0), _mat(Color(0.6, 0.4, 0.2)))
-	# Spinnrad
-	var sp := Vector3(2.6, 0.0, 1.15)
-	box(r, Vector3(0.5, 0.06, 0.16), sp + Vector3(0, 0.3, 0), _mat(WOOD))
-	for x in [-0.2, 0.2]:
-		box(r, Vector3(0.05, 0.3, 0.05), sp + Vector3(x, 0.15, 0), _mat(DARK))
-	box(r, Vector3(0.04, 0.4, 0.04), sp + Vector3(0.1, 0.52, 0), _mat(DARK))
-	P.swheel = pivot(r, sp + Vector3(0.1, 0.7, 0))
-	torus(P.swheel, 0.2, 0.23, Vector3.ZERO, _mat(WOOD), Vector3(PI / 2, 0, 0))
-	for i in 4:
-		box(P.swheel, Vector3(0.43, 0.015, 0.015), Vector3.ZERO, _mat(WOOD), Vector3(0, 0, i * PI / 4))
-	P.yarn = ball(r, 0.05, sp + Vector3(-0.18, 0.45, 0), _mat(Color(0.92, 0.9, 0.85)))
-	P.wool = ball(r, 0.11, sp + Vector3(-0.15, 0.4, 0.15), _mat(Color(0.95, 0.94, 0.9)), Vector3(1, 0.7, 1))
+	# Geräte-Baukasten: Trittwebstuhl (Lade + Schiffchen beweglich), Spinnrad (Rad, Spule, Wolle beweglich), Waschzuber als Deko
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var kw := 0.75 / hs
+	var o := Vector3(1.85, 0.0, 0.3)
+	tool(r, "webstuhl_w", o, 0.0, 0.75)
+	P.beater = pivot(r, o + Vector3(0, 1.58, 0.15) * kw)
+	box(P.beater, Vector3(0.92, 0.07, 0.06) * kw, Vector3(0, -0.7, 0.1) * kw, _mat(WOOD))
+	for x in [-0.45, 0.45]:
+		box(P.beater, Vector3(0.035, 0.7, 0.035) * kw, Vector3(x, -0.35, 0.05) * kw, _mat(DARK))
+	P.shuttle = box(r, Vector3(0.2, 0.03, 0.05) * kw, o + Vector3(0, 0.945, 0.2) * kw, _mat(Color(0.55, 0.35, 0.18)))
+	P.roll = cyl(r, 0.075 * kw, 0.075 * kw, 0.78 * kw, o + Vector3(0, 0.55, 0.45) * kw, _mat(Color(0.82, 0.75, 0.6)), Vector3(0, 0, PI / 2))
+	P.o = o
+	P.kw = kw
+	var ks := 0.9 / hs
+	var sp := Vector3(2.65, 0.0, 1.15)
+	tool(r, "spinnrad_w", sp, 0.0, 0.9)
+	P.swheel = pivot(r, sp + Vector3(-0.2, 0.78, 0) * ks)
+	torus(P.swheel, 0.27 * ks, 0.3 * ks, Vector3.ZERO, _mat(WOOD), Vector3(PI / 2, 0, 0))
+	for i in 5:
+		box(P.swheel, Vector3(0.54 * ks, 0.014 * ks, 0.014 * ks), Vector3.ZERO, _mat(WOOD), Vector3(0, 0, i * PI / 5))
+	cyl(P.swheel, 0.035 * ks, 0.035 * ks, 0.08 * ks, Vector3.ZERO, _mat(DARK), Vector3(PI / 2, 0, 0))
+	P.yarn = cyl(r, 0.035 * ks, 0.035 * ks, 0.1 * ks, sp + Vector3(0.27, 0.72, 0) * ks, _mat(Color(0.88, 0.82, 0.68)), Vector3(0, 0, PI / 2))
+	P.wool = ball(r, 0.09 * ks, sp + Vector3(0.45, 1.05, 0.12) * ks, _mat(Color(0.95, 0.93, 0.86)), Vector3(0.8, 1.4, 0.8))
+	tool(r, "waschzuber", Vector3(1.55, 0, -0.45), 0.0, 0.55)
 
 func _a_weberei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	var o := Vector3(1.85, 0.0, 0.35)
+	var o: Vector3 = P.o
+	var kw: float = P.kw
 	var beat := 0.0
-	var cloth: float = float(P.get("cl", 0.2))
 	match s:
 		"spin":
 			P.swheel.rotation.z -= dt * 6.0
-			P.yarn.scale = Vector3.ONE * lerpf(0.4, 1.4, ss(f))
-			P.wool.scale = Vector3(1, 0.7, 1) * (1.0 - ss(f) * 0.7)
+			var y := lerpf(0.4, 1.5, ss(f))
+			P.yarn.scale = Vector3(y, 1, y)
+			P.wool.scale = Vector3(0.8, 1.4, 0.8) * (1.0 - ss(f) * 0.7)
 		"weave":
 			var c := fmod(f * 8.0, 1.0)
 			var dir := 1.0 if int(f * 8.0) % 2 == 0 else -1.0
-			P.shuttle.position.x = o.x + dir * lerpf(-0.38, 0.38, ss(seg(c, 0.0, 0.5)))
+			P.shuttle.position.x = o.x + dir * lerpf(-0.38, 0.38, ss(seg(c, 0.0, 0.5))) * kw
 			beat = ss(seg(c, 0.55, 0.75)) * (1.0 - ss(seg(c, 0.8, 1.0)))
-			cloth = lerpf(0.15, 1.0, f)
+			var rr := lerpf(1.0, 1.3, f)
+			P.roll.scale = Vector3(rr, 1, rr)
 		"roll":
-			cloth = 1.0 - ss(f) * 0.85
-			P.roll.scale = Vector3(1.0 + ss(f) * 0.5, 1, 1.0 + ss(f) * 0.5)
+			P.roll.scale = Vector3(1.3, 1, 1.3)
 		"fetch":
-			P.wool.scale = Vector3(1, 0.7, 1)
-			P.yarn.scale = Vector3.ONE * 0.4
+			P.wool.scale = Vector3(0.8, 1.4, 0.8)
+			P.yarn.scale = Vector3(0.4, 1, 0.4)
 			P.roll.scale = Vector3.ONE
-	P.cl = cloth
-	P.cloth.scale.z = maxf(0.05, cloth)
-	P.cloth.position.z = o.z + 0.3 - 0.15 * cloth
-	P.beater.rotation.x = -0.25 + beat * 0.45
+	P.beater.rotation.x = -0.05 - beat * 0.22
 
 # =====================================================================
-# SCHNEIDER: Tuch abmessen, zuschneiden, nähen, an der Puppe anprobieren
+# SCHNEIDER: am Zuschneidetisch zuschneiden, an der Nähbank nähen (Puppe = Deko)
 # =====================================================================
 func _b_schneider(r: Node3D, P: Dictionary) -> void:
-	box(r, Vector3(0.85, 0.06, 0.45), Vector3(1.8, 0.78, 0.8), _mat(WOOD))
-	for x in [-0.36, 0.36]:
-		for z in [-0.17, 0.17]:
-			box(r, Vector3(0.06, 0.76, 0.06), Vector3(1.8 + x, 0.38, 0.8 + z), _mat(DARK))
-	P.cloth = box(r, Vector3(0.6, 0.012, 0.36), Vector3(1.8, 0.817, 0.8), _mat(Color(0.25, 0.4, 0.7)))
-	P.piece = box(r, Vector3(0.28, 0.014, 0.34), Vector3(1.95, 0.818, 0.8), _mat(Color(0.25, 0.4, 0.7)))
-	P.scissors = pivot(r, Vector3(1.75, 0.84, 0.8))
-	P.blade_a = box(P.scissors, Vector3(0.16, 0.008, 0.02), Vector3(0.08, 0, 0), _mat(IRON, 0.0, 0.8, 0.3))
-	P.blade_b = box(P.scissors, Vector3(0.16, 0.008, 0.02), Vector3(0.08, 0, 0), _mat(IRON, 0.0, 0.8, 0.3))
-	P.needle = cyl(r, 0.003, 0.003, 0.08, Vector3(1.85, 0.86, 0.8), _mat(IRON, 0.0, 0.8, 0.3))
-	P.thread = cyl(r, 0.004, 0.004, 0.2, Vector3(1.85, 0.96, 0.8), _mat(Color(0.9, 0.85, 0.3)))
-	cyl(r, 0.03, 0.03, 0.06, Vector3(2.12, 0.84, 0.95), _mat(Color(0.9, 0.85, 0.3)))
-	# Schneiderpuppe
-	var d := Vector3(2.55, 0.0, 0.6)
-	cyl(r, 0.18, 0.2, 0.04, d + Vector3(0, 0.02, 0), _mat(DARK))
-	cyl(r, 0.02, 0.02, 0.8, d + Vector3(0, 0.42, 0), _mat(DARK))
-	ball(r, 0.17, d + Vector3(0, 1.0, 0), _mat(Color(0.85, 0.78, 0.65)), Vector3(1.0, 1.5, 0.75))
-	P.dress = ball(r, 0.185, d + Vector3(0, 0.98, 0), _mat(Color(0.25, 0.4, 0.7)), Vector3(1.0, 1.45, 0.78))
-	P.skirt = cyl(r, 0.18, 0.3, 0.38, d + Vector3(0, 0.62, 0), _mat(Color(0.25, 0.4, 0.7)))
-	# Stoffballen an der Wand
-	for i in 3:
-		cyl(r, 0.07, 0.07, 0.45, Vector3(2.8, 0.2 + i * 0.15, -0.1), [_mat(Color(0.7, 0.2, 0.2)), _mat(Color(0.3, 0.55, 0.3)), _mat(Color(0.85, 0.8, 0.6))][i], Vector3(PI / 2, 0, 0))
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var kt := 0.75 / hs
+	var o := Vector3(1.85, 0.0, 0.75)
+	tool(r, "zuschneidetisch_w", o, 0.0, 0.75)
+	var blue := _mat(Color(0.28, 0.4, 0.62))
+	P.cloth = box(r, Vector3(1.0, 0.008, 0.6) * kt, o + Vector3(-0.1, 0.855, 0) * kt, blue)
+	P.piece = box(r, Vector3(0.45, 0.012, 0.55) * kt, o + Vector3(0.2, 0.858, 0) * kt, blue)
+	P.scissors = pivot(r, o + Vector3(-0.4, 0.87, 0.1) * kt)
+	P.blade_a = box(P.scissors, Vector3(0.2, 0.006, 0.02) * kt, Vector3(0.1, 0, 0) * kt, _mat(IRON, 0.0, 0.8, 0.3))
+	P.blade_b = box(P.scissors, Vector3(0.2, 0.006, 0.02) * kt, Vector3(0.1, 0, 0) * kt, _mat(IRON, 0.0, 0.8, 0.3))
+	P.o = o
+	P.kt = kt
+	var kn := 0.8 / hs
+	var nb := Vector3(2.6, 0.0, 1.3)
+	tool(r, "naehbank_w", nb, 0.0, 0.8)
+	P.shirt = box(r, Vector3(0.45, 0.02, 0.3) * kn, nb + Vector3(0.12, 0.49, 0.02) * kn, blue)
+	P.needle = cyl(r, 0.004, 0.004, 0.08, nb + Vector3(0.12, 0.56, 0.02) * kn, _mat(IRON, 0.0, 0.8, 0.3))
+	P.thread = cyl(r, 0.004, 0.004, 0.16, nb + Vector3(0.12, 0.66, 0.02) * kn, _mat(Color(0.9, 0.85, 0.3)))
+	P.nb = nb
+	P.kn = kn
+	tool(r, "schneiderpuppe", Vector3(2.75, 0, 0.15), 0.0, 0.8)
 
 func _a_schneider(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
+	var o: Vector3 = P.o
+	var kt: float = P.kt
+	var nb: Vector3 = P.nb
+	var kn: float = P.kn
 	var open := 0.0
 	P.needle.visible = false
 	P.thread.visible = false
 	match s:
-		"measure":
-			P.cloth.visible = true
-			P.piece.visible = false
-			P.cloth.scale.x = lerpf(0.4, 1.0, ss(f))
 		"cut":
+			P.cloth.visible = true
+			P.shirt.visible = false
 			open = absf(sin(t * 7.0)) * 0.5
-			P.scissors.position.x = lerpf(1.6, 2.05, f)
+			P.scissors.position.x = o.x + lerpf(-0.45, 0.3, f) * kt
 			P.piece.visible = f > 0.3
-			P.piece.position.x = 1.95 + ss(seg(f, 0.6, 1.0)) * 0.08
 		"sew":
-			P.cloth.visible = f < 0.15
-			P.piece.visible = true
+			P.cloth.visible = false
+			P.piece.visible = false
+			P.shirt.visible = true
+			P.shirt.scale = Vector3.ONE
 			P.needle.visible = true
 			P.thread.visible = true
 			var k := sin(t * 8.0)
-			P.needle.position = Vector3(1.85 + f * 0.15, 0.86 + k * 0.05, 0.8)
-			P.thread.position = P.needle.position + Vector3(0, 0.1, 0)
-		"dress":
-			P.piece.visible = f < 0.4
-			P.dress.visible = f > 0.4
-			P.skirt.visible = f > 0.6
-			P.dress.scale = Vector3(1.0, 1.45, 0.78) * lerpf(0.9, 1.0, ss(seg(f, 0.4, 0.8)))
-		"out":
-			P.dress.visible = f < 0.4
-			P.skirt.visible = f < 0.4
-		"fetch", "":
+			P.needle.position = nb + Vector3(lerpf(-0.05, 0.3, f), 0.56 + k * 0.06, 0.02) * kn
+			P.thread.position = P.needle.position + Vector3(0, 0.1 * kn, 0)
+		"fold":
+			P.shirt.visible = f < 0.85
+			P.shirt.scale = Vector3(1.0 - ss(f) * 0.5, 1.0 + ss(f) * 2.0, 1.0 - ss(f) * 0.4)
+		"fetch", "out", "":
 			P.cloth.visible = s == "fetch" and f > 0.6
 			P.piece.visible = false
-			P.dress.visible = false
-			P.skirt.visible = false
+			P.shirt.visible = false
 	P.blade_a.rotation.y = open
 	P.blade_b.rotation.y = -open
 
 # =====================================================================
-# SEILEREI: Flachs hecheln, am Seilerrad verdrehen, Seil aufschießen
+# SEILEREI: Flachs an der Hechelbank kämmen, am Seilerrad zum Seil drehen, Seil aufschießen
 # =====================================================================
 func _b_seilerei(r: Node3D, P: Dictionary) -> void:
-	# Seilerrad mit Kurbel an der Hauswand, Spannpfosten vorn
-	var w := Vector3(1.75, 0.0, 0.25)
-	for z in [-0.12, 0.12]:
-		box(r, Vector3(0.08, 1.0, 0.08), w + Vector3(0, 0.5, z), _mat(DARK))
-	P.wheel = pivot(r, w + Vector3(0.0, 0.85, 0.0))
-	torus(P.wheel, 0.22, 0.26, Vector3.ZERO, _mat(WOOD), Vector3(0, 0, PI / 2))
-	for i in 3:
-		box(P.wheel, Vector3(0.02, 0.48, 0.02), Vector3.ZERO, _mat(WOOD), Vector3(i * PI / 3, 0, 0))
-	P.hooks = []
-	for i in 3:
-		var hk := pivot(r, w + Vector3(0.12, 0.6, -0.1 + i * 0.1))
-		cyl(hk, 0.012, 0.012, 0.12, Vector3(0.06, 0, 0), _mat(IRON), Vector3(0, 0, PI / 2))
-		P.hooks.append(hk)
-	box(r, Vector3(0.1, 0.7, 0.1), Vector3(3.05, 0.35, 0.2), _mat(DARK))
-	# drei Litzen, die zu einem Seil werden
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var kr := 0.55 / hs
+	var o := Vector3(1.68, 0.0, 0.2)
+	tool(r, "seilerrad_w", o, 0.0, 0.55)
+	P.wheel = pivot(r, o + Vector3(0, 1.0, 0) * kr)
+	torus(P.wheel, 0.42 * kr, 0.46 * kr, Vector3.ZERO, _mat(WOOD), Vector3(PI / 2, 0, 0))
+	for i in 4:
+		box(P.wheel, Vector3(0.86 * kr, 0.025 * kr, 0.025 * kr), Vector3.ZERO, _mat(WOOD), Vector3(0, 0, i * PI / 4))
+	cyl(P.wheel, 0.06 * kr, 0.06 * kr, 0.34 * kr, Vector3.ZERO, _mat(DARK), Vector3(PI / 2, 0, 0))
+	box(P.wheel, Vector3(0.025, 0.25, 0.025) * kr, Vector3(0, -0.125, 0.19) * kr, _mat(IRON))
+	cyl(P.wheel, 0.02 * kr, 0.02 * kr, 0.12 * kr, Vector3(0, -0.25, 0.26) * kr, _mat(WOOD), Vector3(PI / 2, 0, 0))
+	var rope_m := _mat(Color(0.82, 0.72, 0.48))
 	P.strands = []
+	P.sz = []
 	for i in 3:
-		var st := cyl(r, 0.012, 0.012, 1.2, Vector3(2.45, 0.6, -0.1 + i * 0.1), _mat(Color(0.82, 0.74, 0.5)), Vector3(0, 0, PI / 2))
+		var z := (-0.09 + i * 0.09) * kr
+		var st := cyl(r, 0.012 * kr, 0.012 * kr, 2.7 * kr, o + Vector3(1.95, 0.97 + i * 0.03, 0) * kr + Vector3(0, 0, z), rope_m, Vector3(0, 0, PI / 2))
 		P.strands.append(st)
-	P.rope = cyl(r, 0.03, 0.03, 1.2, Vector3(2.45, 0.6, 0.0), _mat(Color(0.75, 0.66, 0.42)), Vector3(0, 0, PI / 2))
-	# Hechelbank
-	box(r, Vector3(0.6, 0.06, 0.32), Vector3(2.6, 0.72, 1.15), _mat(WOOD))
-	box(r, Vector3(0.5, 0.7, 0.26), Vector3(2.6, 0.35, 1.15), _mat(DARK))
+		P.sz.append(o.z + z)
+	P.rope = cyl(r, 0.024 * kr, 0.024 * kr, 2.7 * kr, o + Vector3(1.95, 1.0, 0) * kr, _mat(Color(0.75, 0.66, 0.42)), Vector3(0, 0, PI / 2))
+	var kh := 0.8 / hs
+	var hb := Vector3(2.4, 0.0, 1.15)
+	tool(r, "hechelbank_w", hb, 0.0, 0.8)
+	P.flax = pivot(r, hb + Vector3(0.25, 0.83, 0) * kh)
 	for i in 8:
-		cyl(r, 0.006, 0.006, 0.08, Vector3(2.5 + (i % 4) * 0.04, 0.79, 1.1 + (i / 4) * 0.06), _mat(IRON))
-	P.flax = pivot(r, Vector3(2.7, 0.8, 1.15))
-	for i in 7:
-		cyl(P.flax, 0.006, 0.006, 0.45, Vector3(randf_range(-0.03, 0.03), 0.0, randf_range(-0.03, 0.03)), _mat(Color(0.85, 0.78, 0.45)), Vector3(0, 0, PI / 2 + randf_range(-0.1, 0.1)))
-	P.straw = fx(r, "straw", Vector3(2.6, 0.82, 1.15))
-	# Seilrollen
+		cyl(P.flax, 0.006, 0.006, 0.4 * kh, Vector3(0, randf_range(-0.01, 0.01), (-0.04 + i * 0.012) * kh), _mat(Color(0.88, 0.78, 0.5)), Vector3(0, 0, PI / 2 + randf_range(-0.06, 0.06)))
+	P.hb = hb
+	P.kh = kh
+	P.straw = fx(r, "straw", hb + Vector3(-0.15, 0.9, 0) * kh)
 	P.coils = []
 	for i in 3:
-		var c := torus(r, 0.05, 0.12, Vector3(1.4, 0.03 + i * 0.05, 1.3), _mat(Color(0.75, 0.66, 0.42)))
-		P.coils.append(c)
+		P.coils.append(torus(r, 0.05, 0.12, Vector3(1.8, 0.03 + i * 0.05, 1.35), _mat(Color(0.75, 0.66, 0.42))))
 	P.n_coils = 1
 
 func _a_seilerei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
+	var hb: Vector3 = P.hb
+	var kh: float = P.kh
 	var twist := 0.0
-	P.straw.emitting = false
 	var rope := 0.0
+	var strands := false
+	P.straw.emitting = false
 	match s:
 		"comb":
 			P.flax.visible = true
-			P.flax.position.x = 2.7 + sin(t * 4.0) * 0.12
+			P.flax.position.x = hb.x + (0.05 + sin(t * 4.0) * 0.2) * kh
 			P.straw.emitting = true
+			strands = f > 0.8
 		"twist":
 			P.flax.visible = false
-			twist = 6.0
+			twist = 4.0
 			rope = ss(f)
+			strands = true
 		"coil":
 			rope = 1.0 - ss(f)
 			if f > 0.8 and not P.get("coiled", false):
@@ -1523,82 +1513,64 @@ func _a_seilerei(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 			P.flax.visible = f > 0.5
 			if int(P.n_coils) >= 3:
 				P.n_coils = 1
-	P.wheel.rotation.x += dt * twist
-	for h in P.hooks:
-		h.rotation.x += dt * twist * 3.0
+	P.wheel.rotation.z += dt * twist
+	var c: float = P.sz[1]
 	for i in 3:
 		var st: MeshInstance3D = P.strands[i]
-		st.visible = s in ["twist", "fetch"] or (s == "comb" and f > 0.7)
-		st.position.z = lerpf(-0.1 + i * 0.1, 0.0, rope)
-		st.rotation.x += dt * twist * 2.0
-	P.rope.visible = rope > 0.6
+		st.visible = strands and rope < 0.7
+		st.position.z = lerpf(float(P.sz[i]), c, rope)
+	P.rope.visible = rope >= 0.7 or (s == "coil" and rope > 0.05)
+	P.rope.scale.y = maxf(0.05, rope if s == "coil" else 1.0)
 	for i in 3:
 		P.coils[i].visible = i < int(P.n_coils)
 
 # =====================================================================
-# BOGENBAUER: Schäfte hobeln, befiedern, Spitzen aufsetzen
+# BOGENBAUER: Stab an der Schnitzbank ziehen, Pfeile befiedern, Bogen am Tillerbrett prüfen
 # =====================================================================
+func _schnitzbank(r: Node3D, P: Dictionary, thick: float) -> void:
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var kb := 0.75 / hs
+	var o := Vector3(1.9, 0.0, 0.8)
+	tool(r, "schnitzbank_w", o, 0.0, 0.75)
+	P.shaft = cyl(r, thick * kb, thick * kb, 0.77 * kb, o + Vector3(0.375, 0.92, 0) * kb, _mat(Color(0.8, 0.62, 0.38)), Vector3(0, 0, PI / 2 + 0.18))
+	P.knife = pivot(r, o + Vector3(0.3, 1.0, 0) * kb)
+	box(P.knife, Vector3(0.24, 0.006, 0.03) * kb, Vector3.ZERO, _mat(IRON, 0.0, 0.8, 0.3))
+	for x in [-0.12, 0.12]:
+		box(P.knife, Vector3(0.022, 0.022, 0.1) * kb, Vector3(x, 0, 0.06) * kb, _mat(WOOD.darkened(0.2)))
+	P.chips = fx(r, "chips", o + Vector3(0.3, 0.98, 0) * kb)
+	P.o = o
+	P.kb = kb
+
+func _knife_at(P: Dictionary, xl: float) -> void:
+	var o: Vector3 = P.o
+	var kb: float = P.kb
+	P.knife.position = o + Vector3(xl, 0.88 + xl * 0.187 + 0.06, 0) * kb
+
 func _b_bogenbauer(r: Node3D, P: Dictionary) -> void:
-	box(r, Vector3(0.9, 0.06, 0.4), Vector3(1.85, 0.78, 0.8), _mat(WOOD))
-	for x in [-0.38, 0.38]:
-		for z in [-0.15, 0.15]:
-			box(r, Vector3(0.06, 0.76, 0.06), Vector3(1.85 + x, 0.38, 0.8 + z), _mat(DARK))
-	box(r, Vector3(0.1, 0.12, 0.1), Vector3(1.5, 0.87, 0.8), _mat(DARK))
-	P.shaft = cyl(r, 0.015, 0.015, 0.7, Vector3(1.85, 0.85, 0.8), _mat(Color(0.85, 0.7, 0.45)), Vector3(0, 0, PI / 2))
-	P.plane = pivot(r, Vector3(1.85, 0.9, 0.8))
-	box(P.plane, Vector3(0.14, 0.05, 0.06), Vector3.ZERO, _mat(WOOD.darkened(0.2)))
-	box(P.plane, Vector3(0.03, 0.06, 0.03), Vector3(0.0, 0.05, 0), _mat(DARK))
+	_schnitzbank(r, P, 0.022)
+	var o: Vector3 = P.o
+	var kb: float = P.kb
 	P.feathers = []
 	for i in 3:
-		var fe := box(r, Vector3(0.12, 0.04, 0.004), Vector3(2.12, 0.86, 0.8), _mat(Color(0.95, 0.95, 0.95) if i else Color(0.85, 0.2, 0.15)), Vector3(i * TAU / 3.0, 0, 0))
-		P.feathers.append(fe)
-	P.tip = cyl(r, 0.0, 0.025, 0.06, Vector3(1.48, 0.85, 0.8), _mat(IRON, 0.0, 0.7, 0.35), Vector3(0, 0, PI / 2))
-	P.chips = fx(r, "chips", Vector3(1.85, 0.88, 0.8))
-	# Köcher-Fass mit fertigen Pfeilen, kleiner Amboss für Spitzen
-	cyl(r, 0.16, 0.14, 0.45, Vector3(2.5, 0.22, 1.05), _mat(WOOD))
-	P.arrows = []
-	for i in 6:
-		var ap := pivot(r, Vector3(2.45 + (i % 3) * 0.05, 0.5, 1.0 + (i / 3) * 0.08), Vector3(randf_range(-0.12, 0.12), 0, randf_range(-0.12, 0.12)))
-		cyl(ap, 0.008, 0.008, 0.55, Vector3(0, 0.2, 0), _mat(Color(0.85, 0.7, 0.45)))
-		box(ap, Vector3(0.004, 0.08, 0.04), Vector3(0, 0.45, 0), _mat(Color(0.95, 0.95, 0.95)))
-		P.arrows.append(ap)
-	P.n_arrows = 2
-	cyl(r, 0.1, 0.12, 0.32, Vector3(2.55, 0.16, 0.6), _mat(DARK))
-	box(r, Vector3(0.2, 0.07, 0.1), Vector3(2.55, 0.35, 0.6), _mat(IRON, 0.0, 0.6, 0.4))
+		P.feathers.append(box(r, Vector3(0.1, 0.035, 0.004) * kb, o + Vector3(0.68, 1.0, 0) * kb, _mat(Color(0.95, 0.95, 0.95) if i else Color(0.85, 0.2, 0.15)), Vector3(i * TAU / 3.0, 0, 0.18)))
+	tool(r, "tillerbrett", Vector3(2.75, 0, -0.1), -PI / 2, 0.8)
 
 func _a_bogenbauer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	P.chips.emitting = false
-	P.shaft.visible = s in ["plane", "fletch", "tip"]
-	for fe in P.feathers:
-		fe.visible = s in ["fletch", "tip"]
-	P.tip.visible = s == "tip"
-	match s:
-		"plane":
-			P.plane.visible = true
-			P.plane.position.x = 1.85 + sin(t * 6.0) * 0.25
-			P.chips.emitting = true
-			P.shaft.scale = Vector3(1.0 + (1.0 - f) * 0.8, 1, 1.0 + (1.0 - f) * 0.8)
-		"fletch":
-			P.plane.visible = false
-			for i in 3:
-				P.feathers[i].visible = f > i * 0.3
-		"tip":
-			P.tip.visible = true
-			P.tip.position.x = lerpf(1.3, 1.48, ss(f))
-			if f > 0.85 and not P.get("done", false):
-				P.done = true
-				P.n_arrows = mini(6, int(P.n_arrows) + 2)
-		"fetch":
-			P.done = false
-			if int(P.n_arrows) >= 6:
-				P.n_arrows = 2
-		_:
-			P.plane.visible = false
-	for i in 6:
-		P.arrows[i].visible = i < int(P.n_arrows)
+	P.shaft.visible = s in ["plane", "fletch"]
+	P.knife.visible = s == "plane"
+	for i in 3:
+		P.feathers[i].visible = s == "fletch" and f > i * 0.3
+	if s == "plane":
+		_knife_at(P, 0.1 + fmod(t * 1.3, 1.0) * 0.55)
+		P.chips.emitting = true
+		var th := 1.0 + (1.0 - f) * 0.8
+		P.shaft.scale = Vector3(th, 1, th)
+	elif s == "fetch" or s == "":
+		_knife_at(P, 0.2)
 
 # =====================================================================
-# WAFFENSCHNITZER: Stamm spalten, Stock schnitzen, glätten
+# WAFFENSCHNITZER: Brett am Hackklotz spalten, an der Schnitzbank zum Stock ziehen, glätten
 # =====================================================================
 func _b_waffenschnitzer(r: Node3D, P: Dictionary) -> void:
 	# Hackklotz
@@ -1606,16 +1578,7 @@ func _b_waffenschnitzer(r: Node3D, P: Dictionary) -> void:
 	P.log = cyl(r, 0.09, 0.09, 0.45, Vector3(2.6, 0.62, 1.15), _mat(WOOD))
 	P.half_a = cyl(r, 0.045, 0.06, 0.45, Vector3(2.55, 0.62, 1.15), _mat(WOOD.lightened(0.1)))
 	P.half_b = cyl(r, 0.045, 0.06, 0.45, Vector3(2.65, 0.62, 1.15), _mat(WOOD.lightened(0.1)))
-	# Schnitzbank (Schnitzpferd)
-	box(r, Vector3(0.9, 0.08, 0.26), Vector3(1.85, 0.55, 0.8), _mat(WOOD), Vector3(0, 0, -0.08))
-	for x in [-0.38, 0.38]:
-		box(r, Vector3(0.06, 0.55, 0.24), Vector3(1.85 + x, 0.27, 0.8), _mat(DARK))
-	box(r, Vector3(0.12, 0.25, 0.22), Vector3(1.55, 0.72, 0.8), _mat(DARK))
-	P.staff = cyl(r, 0.03, 0.035, 1.0, Vector3(1.9, 0.72, 0.8), _mat(Color(0.8, 0.62, 0.38)), Vector3(0, 0, PI / 2 - 0.08))
-	P.knife = pivot(r, Vector3(1.9, 0.78, 0.8))
-	box(P.knife, Vector3(0.04, 0.02, 0.3), Vector3(0, 0, 0), _mat(DARK))
-	box(P.knife, Vector3(0.2, 0.01, 0.03), Vector3(0, 0, 0), _mat(IRON, 0.0, 0.8, 0.3))
-	P.chips = fx(r, "chips", Vector3(1.9, 0.78, 0.8))
+	_schnitzbank(r, P, 0.035)
 	# Ständer mit fertigen Stöcken
 	box(r, Vector3(0.5, 0.06, 0.12), Vector3(2.75, 0.9, 0.0), _mat(DARK))
 	box(r, Vector3(0.5, 0.06, 0.12), Vector3(2.75, 0.1, 0.0), _mat(DARK))
@@ -1627,7 +1590,8 @@ func _b_waffenschnitzer(r: Node3D, P: Dictionary) -> void:
 func _a_waffenschnitzer(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	P.chips.emitting = false
 	var split := 0.0
-	P.staff.visible = s in ["shave", "sand"]
+	P.shaft.visible = s in ["shave", "sand"]
+	P.knife.visible = s in ["shave", "sand"]
 	match s:
 		"split":
 			P.log.visible = f < 0.55
@@ -1635,12 +1599,13 @@ func _a_waffenschnitzer(b: Dictionary, P: Dictionary, s: String, f: float, dt: f
 		"shave":
 			P.log.visible = false
 			split = 1.0
-			P.knife.position.x = 1.6 + fmod(t * 1.4, 1.0) * 0.6
+			_knife_at(P, 0.1 + fmod(t * 1.4, 1.0) * 0.55)
 			P.chips.emitting = true
-			P.staff.scale = Vector3(1.0 + (1.0 - f) * 0.8, 1, 1.0 + (1.0 - f) * 0.8)
+			var th := 1.0 + (1.0 - f) * 0.8
+			P.shaft.scale = Vector3(th, 1, th)
 		"sand":
 			split = 1.0
-			P.knife.position.x = 1.9 + sin(t * 8.0) * 0.2
+			_knife_at(P, 0.375 + sin(t * 8.0) * 0.2)
 			if f > 0.85 and not P.get("done", false):
 				P.done = true
 				P.n_staffs = mini(4, int(P.n_staffs) + 1)
@@ -1655,85 +1620,69 @@ func _a_waffenschnitzer(b: Dictionary, P: Dictionary, s: String, f: float, dt: f
 	P.half_b.position = Vector3(2.6 + 0.05 + split * 0.1, 0.62 - split * 0.2, 1.15)
 	P.half_a.rotation.z = split * 1.45
 	P.half_b.rotation.z = -split * 1.45
-	P.knife.visible = s in ["shave", "sand"]
 	for i in 4:
 		P.staffs[i].visible = i < int(P.n_staffs)
 
 # =====================================================================
-# WAGNER: Bretter sägen, Speichen einsetzen, Felge aufziehen, Rad montieren
+# WAGNER: am Radbock Speichen einsetzen, Reifeneisen in der Esse glühen, Felge + Reifen aufziehen
 # =====================================================================
 func _b_wagner(r: Node3D, P: Dictionary) -> void:
-	# Sägebock
-	box(r, Vector3(0.7, 0.06, 0.2), Vector3(2.6, 0.55, 1.05), _mat(DARK))
-	for x in [-0.28, 0.28]:
-		box(r, Vector3(0.06, 0.55, 0.3), Vector3(2.6 + x, 0.27, 1.05), _mat(DARK), Vector3(0.2, 0, 0))
-	P.plank = box(r, Vector3(0.9, 0.04, 0.16), Vector3(2.6, 0.6, 1.05), _mat(WOOD.lightened(0.1)))
-	P.saw = pivot(r, Vector3(2.85, 0.65, 1.05))
-	box(P.saw, Vector3(0.35, 0.08, 0.005), Vector3(0, 0.05, 0), _mat(IRON, 0.0, 0.7, 0.35))
-	box(P.saw, Vector3(0.06, 0.1, 0.03), Vector3(0.2, 0.08, 0), _mat(WOOD))
-	P.chips = fx(r, "chips", Vector3(2.85, 0.62, 1.05))
-	# Radbock: liegendes Rad, Nabe, Speichen, Felge
-	cyl(r, 0.12, 0.14, 0.45, Vector3(1.8, 0.22, 0.75), _mat(DARK))
-	P.wheel = pivot(r, Vector3(1.8, 0.5, 0.75))
-	cyl(P.wheel, 0.06, 0.06, 0.12, Vector3.ZERO, _mat(WOOD.darkened(0.2)))
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var kr := 0.8 / hs
+	var rb := Vector3(1.85, 0.0, 0.75)
+	tool(r, "radbock_w", rb, PI / 2, 0.8)
+	P.wheel = pivot(r, rb + Vector3(0, 0.5 * kr, 0))
+	cyl(P.wheel, 0.09 * kr, 0.11 * kr, 0.22 * kr, Vector3.ZERO, _mat(WOOD.darkened(0.2)))
 	P.spokes = []
-	for i in 8:
-		var sp := box(P.wheel, Vector3(0.28, 0.025, 0.025), Vector3(cos(i * TAU / 8) * 0.17, 0, sin(i * TAU / 8) * 0.17), _mat(WOOD), Vector3(0, -i * TAU / 8, 0))
-		P.spokes.append(sp)
-	P.rim = torus(P.wheel, 0.3, 0.34, Vector3.ZERO, _mat(WOOD.darkened(0.1)))
-	P.tyre = torus(P.wheel, 0.335, 0.35, Vector3.ZERO, _mat(IRON, 0.0, 0.6, 0.4))
-	# Wagenkasten auf Böcken an der Hauswand
-	var c := Vector3(2.3, 0.0, -0.25)
-	for x in [-0.35, 0.35]:
-		box(r, Vector3(0.08, 0.35, 0.4), c + Vector3(x, 0.17, 0), _mat(DARK))
-	box(r, Vector3(1.0, 0.06, 0.55), c + Vector3(0, 0.38, 0), _mat(WOOD))
-	for z in [-0.26, 0.26]:
-		box(r, Vector3(1.0, 0.22, 0.04), c + Vector3(0, 0.5, z), _mat(WOOD.lightened(0.05)))
-	P.cwheel = pivot(r, c + Vector3(-0.32, 0.3, 0.33))
-	torus(P.cwheel, 0.22, 0.26, Vector3.ZERO, _mat(WOOD.darkened(0.1)), Vector3(PI / 2, 0, 0))
-	for i in 4:
-		box(P.cwheel, Vector3(0.46, 0.02, 0.02), Vector3.ZERO, _mat(WOOD), Vector3(0, 0, i * PI / 4))
-	cyl(P.cwheel, 0.05, 0.05, 0.08, Vector3.ZERO, _mat(DARK), Vector3(PI / 2, 0, 0))
+	for i in 12:
+		var a := i * TAU / 12.0
+		P.spokes.append(box(P.wheel, Vector3(0.39 * kr, 0.036 * kr, 0.036 * kr), Vector3(cos(a), 0, sin(a)) * 0.285 * kr, _mat(WOOD), Vector3(0, -a, 0)))
+	P.rim = torus(P.wheel, 0.46 * kr, 0.53 * kr, Vector3(0, 0.02 * kr, 0), _mat(WOOD.darkened(0.1)))
+	P.tyre = torus(P.wheel, 0.525 * kr, 0.55 * kr, Vector3(0, 0.02 * kr, 0), _mat(IRON, 0.01))
+	var ke := 0.8 / hs
+	var es := Vector3(2.45, 0.0, -0.45)
+	tool(r, "esse", es, 0.0, 0.8)
+	P.coal = cyl(r, 0.15 * ke, 0.15 * ke, 0.03, es + Vector3(0.05 * ke, 0.83 * ke, 0.05 * ke), _mat(Color(0.9, 0.3, 0.05), 0.6))
+	P.bar = box(r, Vector3(0.35, 0.03, 0.06), es + Vector3(0, 0.86 * ke, 0.08 * ke), _mat(IRON, 0.01))
+	P.sparks = fx(r, "sparks", rb + Vector3(0, 0.55 * kr, 0))
 
 func _a_wagner(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
-	P.chips.emitting = false
-	var spokes := 8.0
+	var fire := 0.35 + 0.08 * sin(t * 7.0)
+	var spokes := 12.0
 	var rim := 1.0
 	var tyre := 1.0
-	var mounted := false
-	P.wheel.visible = true
+	var hot := 0.0
+	P.bar.visible = false
+	P.sparks.emitting = false
 	match s:
-		"saw":
-			P.plank.visible = true
-			P.saw.position.x = 2.85 + sin(t * 6.5) * 0.12
-			P.chips.emitting = true
-			P.plank.scale.x = 1.0 - f * 0.5
-			spokes = 0.0; rim = 0.0; tyre = 0.0
 		"spokes":
-			P.plank.visible = false
-			spokes = f * 8.0
-			rim = 0.0; tyre = 0.0
+			spokes = f * 12.0
+			rim = 0.0
+			tyre = 0.0
+			P.sparks.emitting = false
+		"heat":
+			rim = 0.0
+			tyre = 0.0
+			P.bar.visible = true
+			fire = 0.8 + 0.2 * sin(t * 6.0)
+			glow(P.bar, ss(seg(f, 0.1, 1.0)))
 		"rim":
-			rim = ss(seg(f, 0.0, 0.5))
-			tyre = ss(seg(f, 0.5, 1.0))
-		"mount":
-			P.wheel.visible = f < 0.3
-			mounted = f > 0.6
-		"out":
-			P.wheel.visible = false
-			mounted = true
-		_:
-			P.plank.visible = s == "fetch" and f > 0.5
-			spokes = 0.0; rim = 0.0; tyre = 0.0
-	for i in 8:
+			rim = ss(seg(f, 0.0, 0.4))
+			tyre = ss(seg(f, 0.4, 0.75))
+			hot = 1.0 - ss(seg(f, 0.6, 1.0))
+			P.sparks.emitting = f > 0.4 and f < 0.75 and fmod(t * 1.8, 1.0) > 0.7
+		"fetch", "":
+			spokes = 0.0
+			rim = 0.0
+			tyre = 0.0
+	for i in 12:
 		P.spokes[i].visible = i < int(spokes)
 	P.rim.visible = rim > 0.02
 	P.rim.scale = Vector3.ONE * lerpf(1.3, 1.0, rim)
 	P.tyre.visible = tyre > 0.02
-	P.tyre.position.y = lerpf(0.4, 0.0, tyre)
-	P.cwheel.visible = mounted
-	if mounted:
-		P.cwheel.rotation.z -= dt * (3.0 if s == "mount" else 0.0)
+	P.tyre.position.y = lerpf(0.3, 0.0, tyre)
+	glow(P.tyre, hot)
+	glow(P.coal, clampf(fire, 0.2, 1.2) / 1.2, Color(1.0, 0.35, 0.05), Color(0.12, 0.1, 0.1))
 
 # =====================================================================
 # IMKER: Beute öffnen, Waben schleudern, Honig abfüllen, Kerzen ziehen

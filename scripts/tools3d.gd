@@ -873,11 +873,12 @@ static func _spinnrad(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 	for sz in [-1, 1]:
 		_rod(K, W[2], Vector3(-0.2, 0.42, sz * 0.06), Vector3(-0.2, 0.92, sz * 0.06), 0.02, 8)
 	var c := Vector3(-0.2, 0.78, 0)
-	K.add(_tor(0.27, 0.3, 32), W[0], c, Vector3(PI / 2, 0, 0), Vector3(1, 1.6, 1))
-	for i in 10:
-		var a := i * TAU / 10.0
-		_rod(K, W[1], c, c + Vector3(cos(a) * 0.27, sin(a) * 0.27, 0), 0.007, 5)
-	K.add(_cyl(0.035, 0.035, 0.08, 12), W[2], c, Vector3(PI / 2, 0, 0))
+	if not _w:
+		K.add(_tor(0.27, 0.3, 32), W[0], c, Vector3(PI / 2, 0, 0), Vector3(1, 1.6, 1))
+		for i in 10:
+			var a := i * TAU / 10.0
+			_rod(K, W[1], c, c + Vector3(cos(a) * 0.27, sin(a) * 0.27, 0), 0.007, 5)
+		K.add(_cyl(0.035, 0.035, 0.08, 12), W[2], c, Vector3(PI / 2, 0, 0))
 	# Treibschnur zum Flügel
 	_rod(K, yarn, c + Vector3(0, 0.3, 0), Vector3(0.22, 0.75, 0), 0.003, 3)
 	_rod(K, yarn, c + Vector3(0, -0.3, 0), Vector3(0.22, 0.69, 0), 0.003, 3)
@@ -885,14 +886,16 @@ static func _spinnrad(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 	_rod(K, W[2], Vector3(0.18, 0.47, 0), Vector3(0.18, 0.72, 0), 0.02, 6)
 	_rod(K, W[2], Vector3(0.36, 0.47, 0), Vector3(0.36, 0.72, 0), 0.02, 6)
 	_rod(K, W[1], Vector3(0.15, 0.72, 0), Vector3(0.42, 0.72, 0), 0.012, 6)
-	K.add(_cyl(0.035, 0.035, 0.1, 12), yarn, Vector3(0.27, 0.72, 0), Vector3(0, 0, PI / 2))
+	if not _w:
+		K.add(_cyl(0.035, 0.035, 0.1, 12), yarn, Vector3(0.27, 0.72, 0), Vector3(0, 0, PI / 2))
 	K.add(_box(0.12, 0.08, 0.01), W[0], Vector3(0.3, 0.72, 0.0))
 	# Tritt + Pleuel
 	K.add(_box(0.3, 0.02, 0.14), W[1], Vector3(-0.15, 0.06, 0), Vector3(0, 0, 0.12))
 	_rod(K, W[2], Vector3(-0.1, 0.08, 0), c + Vector3(0.04, -0.03, 0), 0.008, 5)
 	# Rocken mit Wolle
 	_rod(K, W[2], Vector3(0.38, 0.47, 0.08), Vector3(0.45, 1.1, 0.12), 0.012, 6)
-	K.add(_sph(0.09, 10), wool, Vector3(0.45, 1.05, 0.12), Vector3.ZERO, Vector3(0.8, 1.4, 0.8))
+	if not _w:
+		K.add(_sph(0.09, 10), wool, Vector3(0.45, 1.05, 0.12), Vector3.ZERO, Vector3(0.8, 1.4, 0.8))
 
 # Webstuhl: Trittwebstuhl mit Rahmen, Kettbaum, Warenbaum mit Stoff, zwei Schäften, Weblade, Tritten, Bank, Schiffchen
 static func _webstuhl(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
@@ -931,11 +934,11 @@ static func _webstuhl(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		_rod(K, warp, Vector3(-0.3, 1.17, z), Vector3(-0.3, 1.58, z), 0.004, 3)
 		_rod(K, warp, Vector3(0.3, 1.17, z), Vector3(0.3, 1.58, z), 0.004, 3)
 	# Weblade (hängend)
-	_rod(K, W[0], Vector3(-L * 0.45, 1.58, 0.15), Vector3(-L * 0.45, 0.88, 0.25), 0.02, 6)
-	_rod(K, W[0], Vector3(L * 0.45, 1.58, 0.15), Vector3(L * 0.45, 0.88, 0.25), 0.02, 6)
-	K.add(_box(L * 0.92, 0.07, 0.06), W[1], Vector3(0, 0.88, 0.25))
-	# Schiffchen
-	K.add(_sph(0.03, 8), W[2], Vector3(0.2, 0.945, 0.35), Vector3.ZERO, Vector3(3.5, 0.8, 1))
+	if not _w:
+		_rod(K, W[0], Vector3(-L * 0.45, 1.58, 0.15), Vector3(-L * 0.45, 0.88, 0.25), 0.02, 6)
+		_rod(K, W[0], Vector3(L * 0.45, 1.58, 0.15), Vector3(L * 0.45, 0.88, 0.25), 0.02, 6)
+		K.add(_box(L * 0.92, 0.07, 0.06), W[1], Vector3(0, 0.88, 0.25))
+		K.add(_sph(0.03, 8), W[2], Vector3(0.2, 0.945, 0.35), Vector3.ZERO, Vector3(3.5, 0.8, 1))
 	# Tritte und Bank
 	for k in 2:
 		K.add(_box(0.08, 0.03, 0.6), W[1], Vector3(-0.1 + k * 0.2, 0.08, 0.15), Vector3(-0.1, 0, 0))
@@ -980,13 +983,13 @@ static func _zuschneidetisch(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void
 		for sz in [-1, 1]:
 			_rod(K, W[1], Vector3(sx * 0.68, 0, sz * 0.33), Vector3(sx * 0.68, 0.8, sz * 0.33), 0.04, 6)
 	K.add(_box(1.4, 0.04, 0.7), W[2], Vector3(0, 0.22, 0))
-	K.add(_box(1.0, 0.008, 0.6), cloth, Vector3(-0.1, 0.855, 0))
-	for i in 4:   # Kreidelinien (Schnittmuster)
-		K.add(_box(0.5, 0.009, 0.006), chalk, Vector3(-0.15, 0.857, -0.2 + i * 0.13), Vector3(0, 0.3 * (i % 2), 0))
-	# Schere
-	for s in [-1, 1]:
-		K.add(_box(0.2, 0.006, 0.02), iron, Vector3(0.48, 0.86, 0.1), Vector3(0, s * 0.15, 0))
-		K.add(_tor(0.015, 0.025, 8), iron, Vector3(0.6, 0.86, 0.1 + s * 0.02), Vector3.ZERO, Vector3(1, 0.3, 1))
+	if not _w:
+		K.add(_box(1.0, 0.008, 0.6), cloth, Vector3(-0.1, 0.855, 0))
+		for i in 4:   # Kreidelinien (Schnittmuster)
+			K.add(_box(0.5, 0.009, 0.006), chalk, Vector3(-0.15, 0.857, -0.2 + i * 0.13), Vector3(0, 0.3 * (i % 2), 0))
+		for s in [-1, 1]:   # Schere
+			K.add(_box(0.2, 0.006, 0.02), iron, Vector3(0.48, 0.86, 0.1), Vector3(0, s * 0.15, 0))
+			K.add(_tor(0.015, 0.025, 8), iron, Vector3(0.6, 0.86, 0.1 + s * 0.02), Vector3.ZERO, Vector3(1, 0.3, 1))
 	# Maßband (Holzelle) und Stoffballen unten
 	K.add(_box(0.6, 0.01, 0.03), K.mat(Color(0.85, 0.75, 0.5), 0.8), Vector3(0.3, 0.86, -0.3))
 	for i in 3:
@@ -1004,8 +1007,9 @@ static func _naehbank(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		_rod(K, W[2], Vector3(sx * 0.42, 0.45, -0.16), Vector3(sx * 0.42, 0.9, -0.2), 0.025, 6)
 	K.add(_box(1.0, 0.12, 0.03), W[2], Vector3(0, 0.82, -0.2))
 	# Hemd über der Lehne
-	K.add(_box(0.45, 0.3, 0.02), shirt, Vector3(0.15, 0.75, -0.23))
-	K.add(_box(0.45, 0.12, 0.02), shirt, Vector3(0.15, 0.85, -0.17), Vector3(-0.9, 0, 0))
+	if not _w:
+		K.add(_box(0.45, 0.3, 0.02), shirt, Vector3(0.15, 0.75, -0.23))
+		K.add(_box(0.45, 0.12, 0.02), shirt, Vector3(0.15, 0.85, -0.17), Vector3(-0.9, 0, 0))
 	# Nähkorb mit Garnrollen
 	K.add(_cyl(0.14, 0.12, 0.1, 16), wick, Vector3(-0.28, 0.52, 0.02))
 	var cols := [Color(0.8, 0.2, 0.2), Color(0.25, 0.4, 0.7), Color(0.9, 0.8, 0.3), Color(0.3, 0.55, 0.3)]
@@ -1043,9 +1047,10 @@ static func _hechelbank(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		for j in 4:
 			_rod(K, iron, Vector3(-0.27 + i * 0.045, 0.82, -0.07 + j * 0.045), Vector3(-0.27 + i * 0.045, 0.9, -0.07 + j * 0.045), 0.004, 3)
 	# Flachsbündel liegt quer, Werg-Haufen darunter
-	for i in 10:
-		_rod(K, flax, Vector3(0.1, 0.8, -0.05 + i * 0.01), Vector3(0.5, 0.82, -0.08 + i * 0.016), 0.006, 3)
-	K.add(_tor(0.03, 0.045, 8), K.mat(Color(0.6, 0.45, 0.25), 0.9), Vector3(0.18, 0.81, 0), Vector3(0, 0, PI / 2))
+	if not _w:
+		for i in 10:
+			_rod(K, flax, Vector3(0.1, 0.8, -0.05 + i * 0.01), Vector3(0.5, 0.82, -0.08 + i * 0.016), 0.006, 3)
+		K.add(_tor(0.03, 0.045, 8), K.mat(Color(0.6, 0.45, 0.25), 0.9), Vector3(0.18, 0.81, 0), Vector3(0, 0, PI / 2))
 	for i in 5:
 		K.add(_sph(0.08, 7), tow, Vector3(-0.2 + rng.randf_range(-0.2, 0.2), 0.05, rng.randf_range(-0.1, 0.1)), Vector3.ZERO, Vector3(1.4, 0.5, 1.1))
 
@@ -1059,13 +1064,14 @@ static func _seilerrad(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		_rod(K, W[0], Vector3(-0.3, 0, sz * 0.15), Vector3(0, 1.2, sz * 0.15), 0.04, 6)
 		_rod(K, W[0], Vector3(0.3, 0, sz * 0.15), Vector3(0, 1.2, sz * 0.15), 0.04, 6)
 	var c := Vector3(0, 1.0, 0)
-	K.add(_tor(0.42, 0.46, 32), W[1], c, Vector3(PI / 2, 0, 0), Vector3(1, 1.6, 1))
-	for i in 8:
-		var a := i * TAU / 8.0
-		_rod(K, W[2], c, c + Vector3(cos(a) * 0.43, sin(a) * 0.43, 0), 0.015, 5)
-	K.add(_cyl(0.06, 0.06, 0.34, 12), W[2], c, Vector3(PI / 2, 0, 0))
-	_rod(K, iron, c + Vector3(0, 0, 0.17), c + Vector3(0.0, -0.25, 0.2), 0.012, 6)   # Kurbel
-	_rod(K, W[1], c + Vector3(0.0, -0.25, 0.2), c + Vector3(0.0, -0.25, 0.32), 0.02, 8)
+	if not _w:
+		K.add(_tor(0.42, 0.46, 32), W[1], c, Vector3(PI / 2, 0, 0), Vector3(1, 1.6, 1))
+		for i in 8:
+			var a := i * TAU / 8.0
+			_rod(K, W[2], c, c + Vector3(cos(a) * 0.43, sin(a) * 0.43, 0), 0.015, 5)
+		K.add(_cyl(0.06, 0.06, 0.34, 12), W[2], c, Vector3(PI / 2, 0, 0))
+		_rod(K, iron, c + Vector3(0, 0, 0.17), c + Vector3(0.0, -0.25, 0.2), 0.012, 6)   # Kurbel
+		_rod(K, W[1], c + Vector3(0.0, -0.25, 0.2), c + Vector3(0.0, -0.25, 0.32), 0.02, 8)
 	# Schnurlauf zu drei Haken vorn
 	K.add(_box(0.06, 0.3, 0.3), W[2], Vector3(0.45, 1.0, 0))
 	for i in 3:
@@ -1080,8 +1086,9 @@ static func _seilerrad(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		K.add(_box(0.06, 0.04, 0.3), W[2], Vector3(x, 1.0, 0))
 		for k in 3:
 			_rod(K, iron, Vector3(x, 1.0, -0.1 + k * 0.1), Vector3(x, 1.06, -0.1 + k * 0.1), 0.004, 3)
-	for i in 3:
-		_rod(K, rope, Vector3(0.6, 0.92 + i * 0.08, -0.08 + i * 0.08), Vector3(3.3, 1.02, -0.1 + i * 0.1), 0.007, 4)
+	if not _w:
+		for i in 3:
+			_rod(K, rope, Vector3(0.6, 0.92 + i * 0.08, -0.08 + i * 0.08), Vector3(3.3, 1.02, -0.1 + i * 0.1), 0.007, 4)
 	K.add(_cyl(0.02, 0.09, 0.22, 10), W[0], Vector3(3.4, 1.0, 0), Vector3(0, 0, -PI / 2))
 	_rod(K, W[1], Vector3(3.4, 1.0, 0), Vector3(3.4, 1.5, 0), 0.02, 6)
 	# Seilrolle am Boden
@@ -1105,11 +1112,11 @@ static func _schnitzbank(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 	K.add(_box(0.12, 0.1, 0.24), W[0], Vector3(0.25, 0.98, 0))
 	K.add(_box(0.06, 0.03, 0.28), W[1], Vector3(0.12, 0.16, 0))
 	# eingespanntes Werkstück (Bogenrohling/Stab)
-	_rod(K, K.mat(Color(0.72, 0.5, 0.3), 0.7), Vector3(0.0, 0.85, 0.0), Vector3(0.75, 0.99, 0.0), 0.022, 8)
-	# Ziehmesser auf der Bank
-	K.add(_box(0.24, 0.006, 0.03), iron, Vector3(-0.35, 0.6, 0.02))
-	for sx in [-1, 1]:
-		_rod(K, W[2], Vector3(-0.35 + sx * 0.12, 0.6, 0.02), Vector3(-0.35 + sx * 0.12, 0.6, 0.12), 0.012, 6)
+	if not _w:
+		_rod(K, K.mat(Color(0.72, 0.5, 0.3), 0.7), Vector3(0.0, 0.85, 0.0), Vector3(0.75, 0.99, 0.0), 0.022, 8)
+		K.add(_box(0.24, 0.006, 0.03), iron, Vector3(-0.35, 0.6, 0.02))   # Ziehmesser
+		for sx in [-1, 1]:
+			_rod(K, W[2], Vector3(-0.35 + sx * 0.12, 0.6, 0.02), Vector3(-0.35 + sx * 0.12, 0.6, 0.12), 0.012, 6)
 	# Hobelspäne am Boden
 	for i in 14:
 		K.add(_tor(0.015, 0.022, 6), shav, Vector3(rng.randf_range(-0.2, 0.7), 0.02, rng.randf_range(-0.3, 0.3)), Vector3(rng.randf() * 2, rng.randf() * 3, 0), Vector3(1, 0.4, 1))
@@ -1159,13 +1166,14 @@ static func _radbock(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 	_rod(K, iron, Vector3(0, 0.1, 0), Vector3(0, 0.55, 0), 0.025, 8)
 	# liegendes Rad in Arbeit
 	var c := Vector3(0, 0.5, 0)
-	K.add(_cyl(0.09, 0.11, 0.22, 14), W[1], c)
-	for i in 12:
-		var a := i * TAU / 12.0
-		_rod(K, W[2], c + Vector3(cos(a) * 0.09, 0, sin(a) * 0.09), c + Vector3(cos(a) * 0.48, 0.02, sin(a) * 0.48), 0.018, 6)
-	for i in 4:   # Felgensegmente (4 von 6 aufgesetzt)
-		var a := i * TAU / 6.0 + TAU / 12.0
-		K.add(_box(0.5, 0.07, 0.07), W[0], c + Vector3(cos(a) * 0.5, 0.02, sin(a) * 0.5), Vector3(0, -a - PI / 2, 0))
+	if not _w:
+		K.add(_cyl(0.09, 0.11, 0.22, 14), W[1], c)
+		for i in 12:
+			var a := i * TAU / 12.0
+			_rod(K, W[2], c + Vector3(cos(a) * 0.09, 0, sin(a) * 0.09), c + Vector3(cos(a) * 0.48, 0.02, sin(a) * 0.48), 0.018, 6)
+		for i in 4:   # Felgensegmente (4 von 6 aufgesetzt)
+			var a := i * TAU / 6.0 + TAU / 12.0
+			K.add(_box(0.5, 0.07, 0.07), W[0], c + Vector3(cos(a) * 0.5, 0.02, sin(a) * 0.5), Vector3(0, -a - PI / 2, 0))
 	# Speichenhaufen und Felgenstücke
 	for i in 7:
 		_rod(K, W[2], Vector3(0.7, 0.03 + (i % 2) * 0.03, -0.4 + i * 0.05), Vector3(1.15, 0.03 + (i % 2) * 0.03, -0.38 + i * 0.05), 0.017, 5)
