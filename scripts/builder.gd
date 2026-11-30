@@ -822,6 +822,8 @@ func model(t: String, lvl := 0) -> Node3D:
 		_strip_garden(n, 1.9)
 	if t == "flachsbauer":
 		_strip_side(n, -1.5)
+	if t == "koehler" and n.has_node("Node17/Node7"):
+		n.get_node("Node17/Node7").free()   # alte, grobe Meilerkuppel – die Werkstatt baut Stapel, Meiler und Kohlenplatz (workshops.gd)
 	if t in STRIP_NAMED:
 		for nm in STRIP_NAMED[t]:   # alte, grobe Hof-Teile raus – die Werkstatt baut detaillierte (workshops.gd)
 			for g in n.find_children(nm, "", true, false):

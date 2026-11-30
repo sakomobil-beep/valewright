@@ -48,10 +48,10 @@ const STEPS := {
 		{"id": "tap", "p": [1.2, 2.25], "l": [1.7, 1.65], "a": "push", "t": 0.2},
 		{"id": "cool", "hw": "eisenbarren", "p": [2.55, 2.2], "l": [2.6, 1.6], "a": "hammer", "t": 0.24}],
 	"koehler": [
-		{"id": "stack", "p": [0.4, 2.9], "l": [1.6, 2.9], "a": "carve", "t": 0.2},
-		{"id": "cover", "p": [0.5, 2.2], "l": [1.6, 2.9], "a": "shovel", "t": 0.16},
-		{"id": "burn", "p": [0.5, 3.6], "l": [1.6, 2.9], "a": "stoke", "t": 0.26},
-		{"id": "rake", "p": [2.7, 2.1], "l": [2.9, 1.7], "a": "shovel", "t": 0.18}],
+		{"id": "stack", "p": [0.6, 2.9], "l": [1.6, 2.9], "a": "carve", "t": 0.22},
+		{"id": "cover", "p": [0.65, 2.35], "l": [1.6, 2.9], "a": "shovel", "t": 0.18},
+		{"id": "burn", "p": [0.6, 3.5], "l": [1.6, 2.9], "a": "stoke", "t": 0.28},
+		{"id": "rake", "hw": "OUT", "p": [2.85, 2.35], "l": [2.85, 1.75], "a": "shovel", "t": 0.2}],
 	"metzger": [
 		{"id": "cut", "p": [1.8, 1.35], "l": [1.8, 0.8], "a": "hammer", "t": 0.36},
 		{"id": "salt", "p": [1.8, 1.35], "l": [1.8, 0.8], "a": "carve", "t": 0.16},
@@ -179,7 +179,7 @@ const STEPS := {
 }
 const SAME := {"waffenschmied": "schmied", "kohlemine": "eisenmine"}
 # Gebäude, deren Hof-Ausstattung bleibt (Werkstatt kommt dazu statt an ihre Stelle)
-const KEEP := ["eisenmine", "goldmine", "steinmine", "muehle", "saegewerk", "schmelze", "koehler", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
+const KEEP := ["eisenmine", "goldmine", "steinmine", "muehle", "saegewerk", "schmelze", "imker", "winzer", "hopfenbauer", "flachsbauer", "lehmgrube"]
 # nur Geräte am Haus, ohne eigenen Ablauf (der Arbeiter arbeitet im Gelände, settlers.gd)
 const DECO_ONLY := ["steinmetz"]
 # ohne Eingangsware (holen nichts aus dem Lager)
@@ -737,48 +737,74 @@ func _a_schmelze(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t
 # KÖHLER: Meiler aufschichten, abdecken, schwelen lassen, Kohle ausziehen
 # =====================================================================
 func _b_koehler(r: Node3D, P: Dictionary) -> void:
+	# Geräte-Baukasten: Meilerstapel (wächst), Meiler mit Erdmantel (brennt), Kohlenplatz (Kohle ausziehen)
+	var hs: float = maxf(0.001, r.get_parent().scale.x)
+	var k := 1.08 / hs
+	var m := Vector3(1.6, 0, 2.9)
 	P.logs = pivot(r, Vector3(0.45, 0.0, 2.1))
 	for i in 4:
-		for k in 3 - i / 2:
-			cyl(P.logs, 0.08, 0.08, 0.7, Vector3(-0.2 + k * 0.17 + (i % 2) * 0.08, 0.08 + i * 0.14, 0), _mat(WOOD), Vector3(PI / 2, 0, 0))
+		for j in 3 - i / 2:
+			cyl(P.logs, 0.08, 0.08, 0.7, Vector3(-0.2 + j * 0.17 + (i % 2) * 0.08, 0.08 + i * 0.14, 0), _mat(WOOD), Vector3(PI / 2, 0, 0))
+	P.stack = tool(r, "meilerstapel", m, 0.0, 1.08)
+	P.meiler = tool(r, "meiler", m, 0.0, 1.08)
 	P.vents = []
-	for a in [0.4, 1.9, 3.3, 4.8]:
-		var v := ball(r, 0.07, Vector3(1.6 + cos(a) * 0.72, 0.42, 2.9 + sin(a) * 0.72), _mat(Color(1, 0.35, 0.05), 0.01))
+	for i in 10:
+		var a := i * TAU / 10.0
+		var v := ball(r, 0.05, m + Vector3(cos(a) * sin(0.95) * 1.01, cos(0.95) * 1.26, sin(a) * sin(0.95) * 1.01) * k, _mat(Color(1, 0.35, 0.05), 0.01))
 		P.vents.append(v)
-	P.smoke = fx(r, "smoke", Vector3(1.6, 0.9, 2.9))
+	P.smoke = fx(r, "smoke", m + Vector3(0, 1.3 * k, 0))
 	P.smoke.amount = 20
-	# Kohlehaufen und Rechen
-	P.heap = pivot(r, Vector3(2.9, 0.0, 1.7))
-	for i in 7:
-		ball(P.heap, 0.13, Vector3(randf_range(-0.2, 0.2), 0.06, randf_range(-0.18, 0.18)), _mat(Color(0.08, 0.08, 0.09)), Vector3(1, 0.6, 1))
-	box(r, Vector3(0.04, 0.04, 1.1), Vector3(3.3, 0.55, 1.6), _mat(WOOD), Vector3(0.5, 0, 0))
+	P.k = k
+	var kp := Vector3(2.85, 0, 1.75)
+	tool(r, "kohlenplatz_w", kp, PI / 2, 0.8)
+	P.heap = pivot(r, kp + Vector3(0, 0.02, 0))
+	var coal := [_mat(Color(0.08, 0.08, 0.09)), _mat(Color(0.13, 0.12, 0.13))]
+	for i in 26:
+		var rr := sqrt(randf()) * 0.33
+		var a := randf() * TAU
+		box(P.heap, Vector3(0.065, 0.035, 0.04), Vector3(cos(a) * rr, 0.02 + (0.33 - rr) * 0.15 * randf(), sin(a) * rr), coal[i % 2], Vector3(randf(), randf() * 3, randf()))
 
 func _a_koehler(b: Dictionary, P: Dictionary, s: String, f: float, dt: float, t: float, working: bool) -> void:
 	var vent := 0.0
 	P.smoke.emitting = false
 	var logs := 1.0
-	var heap := 0.4
+	var stack := 0.0
+	var cover := 0.0
+	var heap := 0.0
 	match s:
+		"fetch":
+			logs = 1.0
 		"stack":
 			logs = 1.0 - ss(f) * 0.7
+			stack = ss(f)
 		"cover":
 			logs = 0.3
-			vent = ss(f) * 0.4
-			P.smoke.emitting = f > 0.5
+			stack = 1.0
+			cover = ss(f)
+			vent = ss(seg(f, 0.6, 1.0)) * 0.3
+			P.smoke.emitting = f > 0.7
 		"burn":
 			logs = 0.3
+			cover = 1.0
 			vent = 0.6 + 0.4 * sin(t * 2.3) * sin(t * 1.1)
 			P.smoke.emitting = true
 		"rake":
 			logs = 0.3
-			heap = 0.4 + ss(f) * 0.6
+			cover = 1.0 - ss(seg(f, 0.0, 0.5))
+			heap = ss(f)
 			vent = (1.0 - f) * 0.4
-		"out":
-			heap = 1.0 - ss(f) * 0.6
+		_:
+			heap = 0.0
 	P.logs.scale = Vector3(1, maxf(0.05, logs), 1)
-	P.heap.scale = Vector3.ONE * heap
+	P.stack.visible = stack > 0.02 and cover < 0.95
+	P.stack.scale = Vector3(1, maxf(0.05, stack), 1) * P.k
+	P.meiler.visible = cover > 0.02
+	P.meiler.scale = Vector3(lerpf(0.75, 1.0, cover), maxf(0.05, cover), lerpf(0.75, 1.0, cover)) * P.k
+	P.heap.visible = heap > 0.02
+	P.heap.scale = Vector3(1, heap, 1) * lerpf(0.5, 1.0, heap)
 	for v in P.vents:
-		glow(v, clampf(vent, 0.0, 1.0), Color(1, 0.35, 0.05), Color(0.3, 0.22, 0.15))
+		v.visible = cover > 0.9
+		glow(v, clampf(vent, 0.0, 1.0), Color(1, 0.35, 0.05), Color(0.06, 0.05, 0.05))
 
 # =====================================================================
 # METZGER: Hackklotz, Beil, Salzfass, Räucherstange mit Schinken
