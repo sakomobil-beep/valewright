@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.73: Neues Honigglas – bauchiges Glas mit glattem rotem Schraubdeckel und rundem Etikett mit Biene (Modell und Warensymbol).
 • Alpha 0.0.0.4.72: Hopfenbauer arbeitet jetzt Gerüst für Gerüst (4 eigene Durchgänge, je 1 Hopfen), Winzer Rebzeile für Rebzeile (je 1 Traubenkorb) und Flachsbauer Beet für Beet (je 1 Flachs) – jeder Durchgang mit eigenem Gang zum Abholplatz.
 • Alpha 0.0.0.4.71: Hopfenbauer bewirtschaftet das linke und rechte Feld als eigene Durchgänge (je Feld ein Hopfen). Imker: jeder der drei Bienenkästen ist ein eigener Durchgang, danach ruht der Kasten 60 Sekunden; ruhen alle, sammeln die Bienen erst wieder Honig.
 • Alpha 0.0.0.4.70: Fehler behoben – der Hopfenbauer erntet jetzt auch das linke Feld ab; der Hopfen landete vorher zu früh direkt auf dem Abholplatz, weil eine Sicherung bei langen Rundgängen zu früh eingriff.
