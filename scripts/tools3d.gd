@@ -8,7 +8,8 @@ const KINDS := ["esse", "amboss", "loeschtrog", "schleifstein", "werkzeugwand", 
 	"backofen", "backtrog", "sudkessel", "gaerbottich", "kuehlschiff", "kaesekessel", "kaesepresse", "raeucherofen", "spiessbank", "schlachttisch", "rauchkammer", "ruehrtisch",
 	"spinnrad", "webstuhl", "waschzuber", "zuschneidetisch", "naehbank", "schneiderpuppe", "hechelbank", "seilerrad", "schnitzbank", "tillerbrett", "radbock",
 	"spindelkelter", "traubenbottich", "fasslager",
-	"hunt", "huntwagen", "scheidebank", "felswand", "dreibock", "steinbank", "quaderstapel"]
+	"hunt", "huntwagen", "scheidebank", "felswand", "dreibock", "steinbank", "quaderstapel",
+	"meilerstapel", "meiler", "kohlenplatz"]
 
 # "<gerät>_w" = Werkstatt-Fassung: ohne die Teile, die im Spiel beweglich nachgebaut werden (Paddel, Fische, Tür, Schüssel …)
 static var _w := false
@@ -1487,3 +1488,104 @@ static func _quaderstapel(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
 		K.add(_cyl(0.05, 0.05, 0.6, 10), W[i], Vector3(0.95 + i * 0.22, 0.05, 0.6), Vector3(PI / 2, 0, 0))
 	K.add(_box(0.6, 0.35, 0.45), st[0], Vector3(1.17, 0.28, 0.6))
 	_rod(K, iron, Vector3(0.6, 0.02, 0.95), Vector3(1.6, 0.02, 1.05), 0.02, 6)
+
+# =====================================================================
+# Gruppe 6: Köhlerei – Meilerstapel (offen), Meiler (abgedeckt), Kohlenplatz
+# =====================================================================
+
+# Meilerstapel: Quandel (Feuerschacht aus drei Stangen mit Weidenringen), darum Scheite schräg in zwei Lagen zum Kegel gestellt
+static func _meilerstapel(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var bark := K.mat(Color(0.35, 0.25, 0.16), 0.9)
+	var cut := K.mat(Color(0.78, 0.62, 0.4), 0.8)
+	var wick := K.mat(Color(0.5, 0.4, 0.22), 0.9)
+	for i in 3:   # Quandel
+		var a := i * TAU / 3.0
+		_rod(K, W[2], Vector3(cos(a) * 0.1, 0, sin(a) * 0.1), Vector3(cos(a) * 0.08, 1.45, sin(a) * 0.08), 0.022, 6)
+	for y in [0.4, 0.8, 1.2]:
+		K.add(_tor(0.1, 0.125, 10), wick, Vector3(0, y, 0))
+	for lv in 2:
+		var R := 0.32 + lv * 0.36
+		var n := 14 + lv * 10
+		for i in n:
+			var a := i * TAU / n + lv * 0.1
+			var lean := 0.16 + lv * 0.1
+			var top := Vector3(cos(a) * R * 0.45, (1.15 - lv * 0.3), sin(a) * R * 0.45)
+			var bot := Vector3(cos(a) * (R + 0.08), 0, sin(a) * (R + 0.08))
+			_rod(K, bark, bot, top, 0.045 + rng.randf() * 0.01, 6)
+			K.add(_cyl(0.045, 0.045, 0.01, 6), cut, top + Vector3(0, 0.005, 0), Vector3(-lean * sin(a), 0, lean * cos(a)))
+	# obenauf liegende Scheite (Haube)
+	for i in 8:
+		var a := i * TAU / 8.0
+		_rod(K, bark, Vector3(cos(a) * 0.12, 1.15, sin(a) * 0.12), Vector3(cos(a) * 0.4, 1.0, sin(a) * 0.4), 0.04, 6)
+
+# Meiler: abgedeckter Kegel aus Erde mit Rasensoden, Quandel-Öffnung oben, Ring aus Rauchlöchern, Leiter angelehnt
+static func _meiler(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var earth := [K.mat(Color(0.3, 0.23, 0.17), 1.0), K.mat(Color(0.26, 0.2, 0.15), 1.0)]
+	var sod := [K.mat(Color(0.26, 0.34, 0.16), 0.95), K.mat(Color(0.3, 0.37, 0.19), 0.95)]
+	var dark := K.mat(Color(0.06, 0.05, 0.05), 1.0)
+	K.add(_sph(1.0, 20), earth[0], Vector3(0, 0, 0), Vector3.ZERO, Vector3(1.0, 1.25, 1.0))
+	K.add(_cyl(1.05, 1.1, 0.12, 22), earth[1], Vector3(0, 0.06, 0))   # Fußkranz
+	for i in 26:   # Rasensoden
+		var a := rng.randf() * TAU
+		var e := rng.randf_range(0.25, 1.05)
+		var p := Vector3(cos(a) * sin(e) * 1.0, cos(e) * 1.25, sin(a) * sin(e) * 1.0)
+		var n := Vector3(p.x, p.y / 1.25 / 1.25, p.z).normalized()
+		var b := Basis.looking_at(n, Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT)
+		K.add(_box(0.2, 0.2, 0.03), sod[i % 2], p, (b).get_euler())
+	K.add(_cyl(0.12, 0.14, 0.1, 10), dark, Vector3(0, 1.22, 0))   # Quandel-Öffnung
+	K.add(_cyl(0.16, 0.16, 0.03, 10), W[0], Vector3(0.14, 1.26, 0.06), Vector3(0, 0, 0.5))   # Deckel halb offen
+	for i in 10:   # Rauchlöcher
+		var a := i * TAU / 10.0
+		var e := 0.95
+		K.add(_sph(0.045, 6), dark, Vector3(cos(a) * sin(e) * 1.0, cos(e) * 1.25, sin(a) * sin(e) * 1.0))
+	# Leiter angelehnt
+	var lb := Vector3(1.45, 0, 0.3)
+	var lt := Vector3(0.45, 1.25, 0.15)
+	for s in [-1, 1]:
+		_rod(K, W[1], lb + Vector3(0, 0, s * 0.18), lt + Vector3(0, 0, s * 0.18), 0.025, 6)
+	for i in 6:
+		var t := 0.12 + i * 0.15
+		_rod(K, W[2], lb.lerp(lt, t) + Vector3(0, 0, -0.18), lb.lerp(lt, t) + Vector3(0, 0, 0.18), 0.018, 5)
+
+# Kohlenplatz: ausgezogene Holzkohle, Kohlenrechen, Schaufel, Löschfass mit Schöpfeimer, zwei Kohlenkörbe
+static func _kohlenplatz(K: Goods3D.Kit, rng: RandomNumberGenerator) -> void:
+	var W := _woods(K)
+	var coal := [K.mat(Color(0.08, 0.08, 0.09), 0.7), K.mat(Color(0.13, 0.12, 0.13), 0.6)]
+	var iron := K.mat(Color(0.28, 0.28, 0.3), 0.45, 0.45)
+	var water := K.mat(Color(0.25, 0.33, 0.38), 0.05)
+	var wick := K.mat(Color(0.55, 0.42, 0.24), 0.9)
+	K.add(_cyl(0.75, 0.85, 0.05, 18), K.mat(Color(0.15, 0.13, 0.12), 1.0), Vector3(0, 0.025, 0))   # verrußter Boden
+	if not _w:
+		for i in 40:
+			var rr := sqrt(rng.randf()) * 0.65
+			var a := rng.randf() * TAU
+			K.add(_box(0.12, 0.06, 0.07), coal[i % 2], Vector3(cos(a) * rr, 0.06 + (0.65 - rr) * 0.2 * rng.randf(), sin(a) * rr), Vector3(rng.randf(), rng.randf() * 3, rng.randf()))
+	# Rechen
+	_rod(K, W[1], Vector3(-0.2, 0.04, 0.9), Vector3(1.0, 0.04, 0.55), 0.02, 6)
+	K.add(_box(0.06, 0.04, 0.5), W[0], Vector3(-0.22, 0.05, 0.9), Vector3(0, -0.28, 0))
+	for i in 7:
+		_rod(K, W[2], Vector3(-0.24, 0.02, 0.68 + i * 0.07), Vector3(-0.34, 0.0, 0.68 + i * 0.07), 0.008, 4)
+	# Schaufel angelehnt an das Fass
+	var fp := Vector3(1.1, 0, -0.55)
+	_rod(K, W[1], fp + Vector3(-0.35, 0.0, 0.1), fp + Vector3(-0.25, 1.05, 0.0), 0.018, 6)
+	K.add(_box(0.2, 0.25, 0.02), iron, fp + Vector3(-0.36, 0.13, 0.11), Vector3(-0.1, 0, 0.1))
+	# Löschfass + Eimer
+	for i in 14:
+		var a := i * TAU / 14.0
+		K.add(_box(0.11, 0.6, 0.025), W[i % 3], fp + Vector3(sin(a) * 0.26, 0.3, cos(a) * 0.26), Vector3(0, a, 0))
+	for y in [0.1, 0.5]:
+		K.add(_tor(0.26, 0.285, 18), iron, fp + Vector3(0, y, 0), Vector3.ZERO, Vector3(1, 1.5, 1))
+	K.add(_cyl(0.25, 0.25, 0.01, 16), water, fp + Vector3(0, 0.55, 0))
+	K.add(_cyl(0.1, 0.08, 0.16, 10), W[0], fp + Vector3(0.35, 0.08, 0.25))
+	_rod(K, iron, fp + Vector3(0.27, 0.16, 0.25), fp + Vector3(0.35, 0.26, 0.25), 0.005, 3)
+	_rod(K, iron, fp + Vector3(0.43, 0.16, 0.25), fp + Vector3(0.35, 0.26, 0.25), 0.005, 3)
+	# Kohlenkörbe
+	for k in 2:
+		var c := Vector3(-0.95 + k * 0.45, 0, -0.55)
+		K.add(_cyl(0.2, 0.15, 0.35, 14), wick, c + Vector3(0, 0.175, 0))
+		K.add(_tor(0.18, 0.21, 16), K.mat(Color(0.45, 0.33, 0.18), 0.9), c + Vector3(0, 0.35, 0), Vector3.ZERO, Vector3(1, 1.5, 1))
+		if k == 0:
+			for i in 9:
+				K.add(_box(0.09, 0.05, 0.06), coal[i % 2], c + Vector3(rng.randf_range(-0.12, 0.12), 0.36 + rng.randf() * 0.05, rng.randf_range(-0.12, 0.12)), Vector3(rng.randf(), rng.randf() * 3, 0))
