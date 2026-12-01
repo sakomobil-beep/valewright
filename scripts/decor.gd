@@ -1,4 +1,7 @@
 extends Node3D
+
+const PIG_TROUGH := 40.0   # Sekunden, die eine Trogfüllung (1 Getreide + 1 Wasser) reicht
+const PIG_GROW := 160.0    # Sekunden gefütterte Zeit vom Ferkel bis zum erwachsenen Schwein
 ## Sichtbares Leben an den Gebäuden (Etappe 4):
 ## Felder wachsen beim Bauernhof (Hopfen, Flachs und Wein nur im kleinen Beet bzw. an den Stöcken am Haus); Tiere laufen bei den Zuchten.
 
@@ -387,7 +390,7 @@ func _make_farm_animals(b: Dictionary, info: Dictionary) -> void:
 			if not b.has("pigs"):
 				b.pigs = []
 			var pl: Array = b.get("pigs_load", [])
-			b.pigs.append({"growth": float(pl[k]) if k < pl.size() else 0.15 + 0.2 * k, "node": an})
+			b.pigs.append({"growth": float(pl[k]) if k < pl.size() else 0.25 * k, "node": an})   # versetzt: etwa alle 40 s wird eins erwachsen
 		var ad := {"node": an, "home": center, "target": an.position, "t": randf() * 3.0, "farm": true, "ph": randf() * 10.0, "graze": false, "b": b, "hold": false}
 		_animals.append(ad)
 		b.herd.append(ad)
@@ -423,10 +426,16 @@ func _move_farm_animal(a: Dictionary, dt: float) -> void:
 	var b: Dictionary = a.b
 	# Futter im Trog wird langsam gefressen; Schafen wächst das Vlies nach
 	if b.has("trough_node") and is_instance_valid(b.trough_node) and a == b.herd[0]:
-		b.feed = maxf(0.0, float(b.get("feed", 0.0)) - dt / 60.0)
+		var fdur: float = 60.0
+		if b.type == "schweinezucht":   # Schweine: eine Trogfüllung reicht 40 s (Tempo „normal“)
+			fdur = PIG_TROUGH * economy.tf() / 1.4
+			if b.feed > 0.0:   # Ferkel wachsen nur, solange Futter im Trog ist – 160 s bis erwachsen
+				for pg in b.get("pigs", []):
+					pg.growth = minf(1.0, float(pg.growth) + dt / (PIG_GROW * economy.tf() / 1.4))
+		b.feed = maxf(0.0, float(b.get("feed", 0.0)) - dt / fdur)
 		var fd: Node3D = b.trough_node.get_node("Futter")
 		fd.visible = b.feed > 0.02
-		fd.scale = Vector3(1, maxf(0.05, b.feed), 1)
+		fd.scale = Vector3(1, clampf(b.feed, 0.05, 1.0), 1)
 	if b.type == "schaefer" and n.has_meta("wolle"):
 		var wl: float = clampf(float(a.get("wool", 0.3)), 0.0, 1.0)
 		var wn: Node3D = n.get_meta("wolle")

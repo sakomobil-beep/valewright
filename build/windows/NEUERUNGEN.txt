@@ -1,6 +1,8 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.82: Imker – neues Berufsschild mit Bienenkorb und zwei Bienen. Schweinezucht – größeres Eingangslager (4 Getreide + 4 Wasser); eine Trogfüllung (1 Getreide + 1 Wasser) reicht 40 Sekunden, nachgefüllt wird erst, wenn der Trog zu zwei Dritteln leer ist; die Ferkel wachsen nur, solange Futter im Trog ist, und sind nach 160 Sekunden erwachsen; durch die versetzten Ferkel kommt etwa alle 40 Sekunden ein Schwein vor die Tür.
+• Alpha 0.0.0.4.81: Alterskennzeichnung „ab 6“ (Selbsteinstufung) im Hauptmenü und im Über-Fenster.
 • Alpha 0.0.0.4.80: Winzer – keine Bewegungen mehr am Boden (Hacken an der Rebe und Ablegen an der Bütte entfallen). Er geht auf festem Weg rechts am Haus vorbei in die Gasse neben den Rebzeilen, liest die Zeile, geht denselben Weg zurück und bringt die Trauben direkt zum Abholplatz – ohne Umwege und Zickzack. Vor dem Weinberg entsteht keine Mulde mehr.
 • Alpha 0.0.0.4.79: Winzer – nur der Hausplatz wird eingeebnet, der Weinberg bleibt am Hang und wird beim Bauen zu einer gleichmäßigen Schräge geglättet; Bäume, Büsche, Farne, Felsen und Bergdeko im Weinberg verschwinden. Die beiden Traubenkörbe neben der Tür sind weg, dafür hängt an der Hausecke ein schmiedeeisernes Berufsschild mit Traube, Weinblatt und Ranke.
 • Alpha 0.0.0.4.78: Flachsbauer – neues rundes Berufsschild am Obergeschoss: goldgelbes Flachsbündel mit Schnur und davor eine große blaue Flachsblüte.

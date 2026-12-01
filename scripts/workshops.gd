@@ -1970,6 +1970,7 @@ func _b_imker(r: Node3D, P: Dictionary) -> void:
 	# die mittlere wird geöffnet, die Wabe herausgehoben und in der Honigschleuder geschleudert
 	var cols := [Color(0.93, 0.8, 0.25), Color(0.55, 0.72, 0.8), Color(0.82, 0.25, 0.2)]
 	var roofs := [Color(0.95, 0.85, 0.35), Color(0.25, 0.5, 0.75), Color(0.75, 0.2, 0.18)]
+	_bee_emblem(r, Vector3(0.66, 1.98, 0.92))
 	P.hives = []
 	for i in 3:
 		var hv := pivot(r, Vector3(0.15 + i * 0.85, 0.0, 2.8), Vector3(0, (i - 1) * 0.12, 0))
@@ -2326,6 +2327,32 @@ func _wine_emblem(r: Node3D) -> void:
 		for j in n:
 			var x := (j - (n - 1) * 0.5) * 0.052
 			ball(em, 0.03, Vector3(x, 0.08 - ri * 0.047, 0.05 + (ri % 2) * 0.004), g1 if (j + ri) % 2 else g2, Vector3(1, 1, 0.7))   # Beeren
+
+# Imker-Schild: geflochtener Bienenkorb (Strohringe) mit Flugloch auf einem Brettchen, zwei Bienen fliegen herum
+func _bee_emblem(r: Node3D, pos: Vector3) -> void:
+	var em := _sign_disc(r, pos)
+	var straw := _mat(Color(0.86, 0.66, 0.28))
+	var straw2 := _mat(Color(0.74, 0.54, 0.2))
+	box(em, Vector3(0.3, 0.025, 0.04), Vector3(0, -0.13, 0.04), _mat(Color(0.42, 0.26, 0.13)))   # Brettchen
+	var rings := 6
+	for k in rings:   # Strohwülste, nach oben enger – ergibt die Kuppel
+		var u := float(k) / (rings - 1)
+		var rad := 0.13 * sqrt(1.0 - u * u * 0.82)
+		var y := -0.1 + u * 0.17
+		var t := torus(em, rad - 0.022, rad + 0.006, Vector3(0, y, 0.05), straw if k % 2 else straw2)
+		t.scale = Vector3(1, 1.4, 0.35)
+	ball(em, 0.04, Vector3(0, 0.085, 0.05), straw, Vector3(1, 0.7, 0.35))   # Kappe oben
+	ball(em, 0.028, Vector3(0, -0.085, 0.07), _mat(Color(0.12, 0.08, 0.05)), Vector3(1.2, 0.8, 0.3))   # Flugloch
+	var yel := _mat(Color(0.98, 0.78, 0.15))
+	var blk := _mat(Color(0.1, 0.08, 0.06))
+	var wing := _mat(Color(0.92, 0.96, 1.0))
+	for bp in [[Vector3(0.12, 0.12, 0.08), 0.5], [Vector3(-0.14, 0.04, 0.08), -0.4]]:   # zwei Bienen
+		var bee := pivot(em, bp[0], Vector3(0, 0, bp[1]))
+		ball(bee, 0.022, Vector3.ZERO, yel, Vector3(1.5, 1, 0.6))
+		for sx in [-0.012, 0.012]:
+			box(bee, Vector3(0.007, 0.042, 0.03), Vector3(sx, 0, 0.002), blk)   # Streifen
+		ball(bee, 0.013, Vector3(0.035, 0, 0), blk)   # Kopf
+		ball(bee, 0.018, Vector3(-0.004, 0.024, 0.012), wing, Vector3(1.3, 0.8, 0.3))   # Flügel
 
 # Hausschild am Obergeschoss: runde Holzscheibe mit großer Hopfendolde und zwei Blättern
 func _hop_emblem(r: Node3D, pos: Vector3, cm: Material, cm2: Material, lm: Material, lm2: Material) -> void:

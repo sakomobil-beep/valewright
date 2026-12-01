@@ -225,9 +225,10 @@ func wants_of(b: Dictionary) -> Array:
 	if b.type == "wagner" and int(b.get("orders", 0)) <= 0:
 		return res
 	var rc: Dictionary = RECIPE_IN[b.type]
+	var mul: int = 4 if b.type == "schweinezucht" else 2   # Schweinezucht: größeres Eingangslager (4 Getreide + 4 Wasser)
 	for k in rc:
-		if _have(b, k) < int(rc[k]) * 2:
-			res.append([k, int(rc[k]) * 2 - _have(b, k)])
+		if _have(b, k) < int(rc[k]) * mul:
+			res.append([k, int(rc[k]) * mul - _have(b, k)])
 	return res
 
 func matches_want(want: String, item: String) -> bool:

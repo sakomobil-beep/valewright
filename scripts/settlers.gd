@@ -709,7 +709,7 @@ func _next_job(w: Dictionary) -> void:
 				w.q = _pen_in(b) + [
 					{"walk": big.node.position, "checked": true},
 					{"anim": "plant", "wait": 2.0 * wf2},
-					{"fn": func(): big.growth = 0.15; _carry(w, "schwein")},
+					{"fn": func(): big.growth = 0.0; _carry(w, "schwein")},   # ein neues Ferkel kommt nach
 				] + _pen_out(b) + [
 					{"go": pickup_of(b) + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)},
 					{"face": pickup_of(b)},
@@ -717,6 +717,9 @@ func _next_job(w: Dictionary) -> void:
 					{"fn": func(): _carry(w, null); economy.put_out(b, "schwein", 1)},   # erst jetzt steht das Schwein am Abholplatz
 					{"fn": func(): _next_job(w)},
 				]
+			elif float(b.get("feed", 0.0)) > 0.35:   # Trog noch voll genug (bei einem Drittel Rest schon nachfüllen, damit die Ferkel durchfressen): Ferkel fressen und wachsen
+				b.status = "ST_PIGS_GROW"
+				w.q = [{"wait": 2.5}, {"fn": func(): _next_job(w)}]
 			elif economy.has_in(b, {"getreide": 1, "wasser": 1}):
 				b.status = "ST_FEED"
 				w.q = [
@@ -730,9 +733,7 @@ func _next_job(w: Dictionary) -> void:
 					{"fn": func(): _carry(w, null)},
 					{"anim": "plant", "wait": 3.0 * wf2},
 					{"fn": func():
-						b.feed = 1.0   # Trog ist voll
-						for pg in pigs:
-							pg.growth = minf(1.0, pg.growth + 0.2)},
+						b.feed = float(b.get("feed", 0.0)) + 1.0},   # eine Füllung dazu (Rest bleibt) – die Ferkel wachsen jetzt mit der Zeit (decor.gd)
 				] + _pen_out(b) + [
 					{"go": door_of(b)},
 					{"fn": func(): _next_job(w)},
