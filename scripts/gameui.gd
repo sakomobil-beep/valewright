@@ -313,6 +313,7 @@ func main_menu() -> void:
 	_label(vb, "Valewright", 46, GOLD, true)
 	_label(vb, BuildInfo.VERSION + "  ·  Stand: " + BuildInfo.STAMP, 14, TEXT, true)   # TEST: vor dem Release entfernen
 	_label(vb, "GAME_SUBTITLE", 18, TEXT, true)
+	_label(vb, "AGE_BADGE", 14, GOLD, true)   # Alterskennzeichnung (JMStV, Selbsteinstufung)
 	vb.add_child(HSeparator.new())
 	_button(vb, "MENU_TUTORIAL", tutorial_menu)
 	_button(vb, "MENU_CAMPAIGN", campaign_menu)
@@ -726,6 +727,7 @@ func about_page(in_game: bool) -> void:
 	_label(vb, "GAME_SUBTITLE", 17, TEXT, true)
 	var ver := _label(vb, tr("ABOUT_VERSION") % (BuildInfo.VERSION + " · " + BuildInfo.STAMP), 13, TEXT, true)
 	ver.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_label(vb, "AGE_RATING", 13, GOLD, true)   # Alterskennzeichnung (JMStV, Selbsteinstufung)
 	vb.add_child(HSeparator.new())
 	# langer Text (Beschreibung + Mitwirkende) scrollt – der Zurück-Knopf bleibt immer sichtbar
 	var sc := ScrollContainer.new()

@@ -945,3 +945,5 @@ WS_TOEPFER_DRY	Legt die Rohlinge zum Trocknen ins Gestell	Puts the green bricks 
 WS_TOEPFER_TAKE	Holt die gebrannten Dachziegel aus dem Ofen und bringt sie zum Abholplatz	Takes the fired roof tiles out of the kiln to the pickup spot
 WS_LEHMGRUBE_LOAD	Schaufelt den Lehm in die Schubkarre	Shovels the clay into the wheelbarrow
 WS_LEHMGRUBE_FORM	Formt einen Lehmballen und bringt ihn zum Abholplatz	Forms a clay block and takes it to the pickup spot
+AGE_BADGE	Freigegeben ab 6 Jahren	Age rating: 6+
+AGE_RATING	Altersempfehlung: ab 6 Jahren (Selbsteinstufung durch Odenforge gemäß JMStV). Enthält leichte, unblutige Kampfdarstellungen.	Age rating: 6+ (self-assessed by Odenforge). Contains mild, non-graphic combat.
