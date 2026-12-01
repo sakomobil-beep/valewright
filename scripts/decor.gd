@@ -2,6 +2,8 @@ extends Node3D
 
 const PIG_TROUGH := 40.0   # Sekunden, die eine Trogfüllung (1 Getreide + 1 Wasser) reicht
 const PIG_GROW := 160.0    # Sekunden gefütterte Zeit vom Ferkel bis zum erwachsenen Schwein
+const SHEEP_WOOL := 200.0  # Sekunden gefütterte Zeit bis zum vollen Vlies (5 Schafe versetzt → etwa alle 40 s eins)
+const COW_MILK := 120.0    # Sekunden gefütterte Zeit bis zum Melken (3 Kühe versetzt → etwa alle 40 s eine)
 ## Sichtbares Leben an den Gebäuden (Etappe 4):
 ## Felder wachsen beim Bauernhof (Hopfen, Flachs und Wein nur im kleinen Beet bzw. an den Stöcken am Haus); Tiere laufen bei den Zuchten.
 
@@ -66,6 +68,7 @@ func _make_fields(b: Dictionary) -> void:
 		plot.position = p + Vector3(0, 0.02, 0)
 		plot.rotation.y = ang
 		add_child(plot)
+		_own(b, plot)
 		for i in 4:
 			for j in 4:
 				var c := MeshInstance3D.new()
@@ -108,6 +111,7 @@ func _make_animals(b: Dictionary) -> void:
 			h.material_override = mat
 			h.position = _around(b, 4.5, b.node.rotation.y + PI + (k - 1) * 0.5) + Vector3(0, 0.3, 0)
 			add_child(h)
+			_own(b, h)
 		return
 	if b.type in Farms.TYPES:
 		_make_farm_animals(b, info)
@@ -127,6 +131,7 @@ func _make_animals(b: Dictionary) -> void:
 		p.y = terrain.height(p.x, p.z) + 0.35
 		post.position = p
 		add_child(post)
+		_own(b, post)
 	for k in info.n:
 		var an := Node3D.new()
 		var body := MeshInstance3D.new()
@@ -154,6 +159,7 @@ func _make_animals(b: Dictionary) -> void:
 				an.add_child(leg)
 		an.position = center + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
 		add_child(an)
+		_own(b, an)
 		if b.type == "schweinezucht":
 			# Ferkel wachsen durch Füttern (wie im Browser)
 			if not b.has("pigs"):
@@ -162,7 +168,7 @@ func _make_animals(b: Dictionary) -> void:
 			var pg := {"growth": float(pl[k]) if k < pl.size() else 0.15 + 0.2 * k, "node": an}
 			b.pigs.append(pg)
 			b.trough = center + (b.pos - center).normalized() * 2.6
-		_animals.append({"node": an, "home": center, "target": an.position, "t": randf() * 3.0})
+		_animals.append({"node": an, "home": center, "target": an.position, "t": randf() * 3.0, "b": b})
 
 # ---------- Felder des Bauernhofs (wie makePlots/createPlot im Browser): bis zu 12 Felder ----------
 var _plot_mat: StandardMaterial3D
@@ -209,6 +215,7 @@ func make_plots(b: Dictionary, saved: Array = []) -> void:
 		if get_main.get("military") and get_main.military.owner_at(p) != 0:
 			continue
 		b.plots.append(_create_plot(p))
+		_own(b, b.plots[-1].g)
 	for i in mini(saved.size(), b.plots.size()):
 		b.plots[i].state = String(saved[i][0])
 		b.plots[i].growth = float(saved[i][1])
@@ -369,6 +376,7 @@ func _make_farm_animals(b: Dictionary, info: Dictionary) -> void:
 	var to_b: Vector3 = b.pos - center
 	pen.rotation.y = atan2(to_b.x, to_b.z) - PI / 2   # Tor zeigt zum Hof
 	add_child(pen)
+	_own(b, pen)
 	b.pen = pen
 	b.pen_center = center
 	b.gate = pen.transform * Farms.gate_local(Farms.PEN_R)
@@ -378,6 +386,7 @@ func _make_farm_animals(b: Dictionary, info: Dictionary) -> void:
 	tr.position = Vector3(b.trough.x, terrain.height(b.trough.x, b.trough.z), b.trough.z)
 	tr.rotation.y = atan2(to_b.x, to_b.z) + PI / 2
 	add_child(tr)
+	_own(b, tr)
 	b.trough_node = tr
 	b.feed = float(b.get("feed", 0.0))
 	b.herd = []
@@ -386,12 +395,17 @@ func _make_farm_animals(b: Dictionary, info: Dictionary) -> void:
 		an.position = center + Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6))
 		an.rotation.y = randf() * TAU
 		add_child(an)
+		_own(b, an)
 		if b.type == "schweinezucht":
 			if not b.has("pigs"):
 				b.pigs = []
 			var pl: Array = b.get("pigs_load", [])
 			b.pigs.append({"growth": float(pl[k]) if k < pl.size() else 0.25 * k, "node": an})   # versetzt: etwa alle 40 s wird eins erwachsen
 		var ad := {"node": an, "home": center, "target": an.position, "t": randf() * 3.0, "farm": true, "ph": randf() * 10.0, "graze": false, "b": b, "hold": false}
+		if b.type == "schaefer":
+			ad.wool = float(info.n - 1 - k) / info.n   # versetzt, damit regelmäßig ein Schaf scherbereit ist
+		elif b.type == "kuhstall":
+			ad.milk = float(info.n - 1 - k) / info.n
 		_animals.append(ad)
 		b.herd.append(ad)
 
@@ -426,16 +440,32 @@ func _move_farm_animal(a: Dictionary, dt: float) -> void:
 	var b: Dictionary = a.b
 	# Futter im Trog wird langsam gefressen; Schafen wächst das Vlies nach
 	if b.has("trough_node") and is_instance_valid(b.trough_node) and a == b.herd[0]:
-		var fdur: float = 60.0
-		if b.type == "schweinezucht":   # Schweine: eine Trogfüllung reicht 40 s (Tempo „normal“)
-			fdur = PIG_TROUGH * economy.tf() / 1.4
-			if b.feed > 0.0:   # Ferkel wachsen nur, solange Futter im Trog ist – 160 s bis erwachsen
+		var sp: float = economy.tf() / 1.4   # Zeiten gelten für Tempo „normal“
+		var fdur: float = PIG_TROUGH * sp   # eine Trogfüllung (1 Getreide + 1 Wasser) reicht 40 s – Schweine, Kühe, Schafe
+		if b.feed > 0.0:   # gewachsen wird nur, solange Futter im Trog ist
+			if b.type == "schweinezucht":   # Ferkel: 160 s bis erwachsen
 				for pg in b.get("pigs", []):
-					pg.growth = minf(1.0, float(pg.growth) + dt / (PIG_GROW * economy.tf() / 1.4))
+					pg.growth = minf(1.0, float(pg.growth) + dt / (PIG_GROW * sp))
+			elif b.type in ["schaefer", "kuhstall"]:   # Schaf: 200 s bis zum vollen Vlies · Kuh: 120 s bis zum Melken
+				var key := "wool" if b.type == "schaefer" else "milk"
+				var gt: float = (SHEEP_WOOL if b.type == "schaefer" else COW_MILK) * sp
+				for hd in b.herd:
+					if not hd.has("shear_dur"):
+						hd[key] = minf(1.0, float(hd.get(key, 0.0)) + dt / gt)
 		b.feed = maxf(0.0, float(b.get("feed", 0.0)) - dt / fdur)
 		var fd: Node3D = b.trough_node.get_node("Futter")
 		fd.visible = b.feed > 0.02
 		fd.scale = Vector3(1, clampf(b.feed, 0.05, 1.0), 1)
+	if a.has("shear_dur"):   # wird gerade geschoren: Vlies wird dünner, daneben wächst das Wollbündel
+		a.shear_t = float(a.get("shear_t", 0.0)) + dt
+		var pr: float = clampf(a.shear_t / a.shear_dur, 0.0, 1.0)
+		a.wool = lerpf(1.0, 0.0, pr)
+		if not a.has("fleece") or not is_instance_valid(a.fleece):
+			a.fleece = _fleece_node()
+			add_child(a.fleece)
+			a.fleece.position = n.position + n.global_transform.basis.x.normalized() * 0.42
+			a.fleece.position.y = terrain.height(a.fleece.position.x, a.fleece.position.z)
+		a.fleece.scale = Vector3.ONE * maxf(0.05, pr)
 	if b.type == "schaefer" and n.has_meta("wolle"):
 		var wl: float = clampf(float(a.get("wool", 0.3)), 0.0, 1.0)
 		var wn: Node3D = n.get_meta("wolle")
@@ -447,7 +477,7 @@ func _move_farm_animal(a: Dictionary, dt: float) -> void:
 	if a.t <= 0.0:
 		a.t = randf_range(2.5, 7.0)
 		if float(b.get("feed", 0.0)) > 0.2 and randf() < 0.45:
-			a.target = b.trough + (a.home - b.trough).normalized() * 0.6 + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4))   # zum Trog fressen
+			a.target = _trough_spot(b)   # zum Trog fressen – davor, nicht hinein
 			a.graze = false
 			return
 		a.graze = randf() < 0.6
@@ -462,5 +492,89 @@ func _move_farm_animal(a: Dictionary, dt: float) -> void:
 	if moving:
 		n.position += d.normalized() * minf(d.length(), 0.55 * dt)
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(d.x, d.z), minf(1.0, dt * 3.0))
+	_keep_out_of_trough(b, n)
+	for ot in b.get("herd", []):   # Abstand zum Tier, das gerade geschoren/gemolken wird (und zum Bauern daneben)
+		if ot != a and ot.get("hold", false) and is_instance_valid(ot.node):
+			var dv: Vector3 = n.position - ot.node.position
+			dv.y = 0.0
+			if dv.length() < 1.15:
+				n.position += (dv.normalized() if dv.length() > 0.01 else Vector3(1, 0, 0)) * (1.15 - dv.length())
+	if not moving and b.has("trough") and a.target.distance_to(n.position) < 0.2 and Vector2(n.position.x - b.trough.x, n.position.z - b.trough.z).length() < 1.2:
+		var tf: Vector3 = b.trough - n.position   # am Trog: Kopf zum Trog drehen
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(tf.x, tf.z), minf(1.0, dt * 3.0))
 	n.position.y = terrain.height(n.position.x, n.position.z)
 	Farms.animate(n, moving, a.ph, dt, a.graze)
+
+# Trog-Sperrfläche: Tiere laufen nie in den Trog, sondern stehen davor (Kingman, 01.12.)
+const TROUGH_HALF := Vector2(0.55, 0.2)   # halbe Länge / halbe Breite des Trogs
+const TROUGH_GAP := 0.38                  # Abstand der Tiermitte zur Trogkante
+
+func _trough_axes(b: Dictionary) -> Array:
+	var tb: Basis = b.trough_node.basis if b.has("trough_node") and is_instance_valid(b.trough_node) else Basis()
+	var along := Vector3(tb.x.x, 0, tb.x.z).normalized()
+	var across := Vector3(tb.z.x, 0, tb.z.z).normalized()
+	var c: Vector3 = b.get("pen_center", b.trough)
+	if across.dot(c - b.trough) < 0.0:
+		across = -across   # zeigt ins Gatter
+	return [along, across]
+
+# Fressplatz vor dem Trog auf der Gatterseite
+func _trough_spot(b: Dictionary) -> Vector3:
+	var ax := _trough_axes(b)
+	return b.trough + ax[0] * randf_range(-TROUGH_HALF.x + 0.15, TROUGH_HALF.x - 0.15) + ax[1] * (TROUGH_HALF.y + TROUGH_GAP)
+
+# steht ein Tier in der Sperrfläche, wird es zur Gatterseite hinausgeschoben
+func _keep_out_of_trough(b: Dictionary, n: Node3D) -> void:
+	if not b.has("trough"):
+		return
+	var ax := _trough_axes(b)
+	var d: Vector3 = n.position - b.trough
+	d.y = 0.0
+	var la: float = d.dot(ax[0])
+	var lc: float = d.dot(ax[1])
+	var hx: float = (1.25 if b.type in ["kuhstall", "schaefer"] else TROUGH_HALF.x) + TROUGH_GAP   # Kuh/Schaf: Wasserzuber neben dem Trog
+	var hz: float = TROUGH_HALF.y + TROUGH_GAP
+	if absf(la) < hx and absf(lc) < hz:
+		var push_x: float = hx - absf(la)
+		var push_z: float = hz - lc   # nur zur Gatterseite hinaus (der Trog steht am Zaun)
+		if push_x < push_z:
+			n.position += ax[0] * signf(la if la != 0.0 else 1.0) * push_x
+		else:
+			n.position += ax[1] * push_z
+
+# alles, was die Tierwelt/Felder für ein Gebäude in die Welt stellt, merkt sich das Gebäude –
+# beim Abreißen verschwindet es komplett (Trog, Gatter, Tiere, Felder, Bienenstöcke …) (Kingman, 01.12.)
+func _own(b: Dictionary, n: Node) -> void:
+	if not b.has("owned"):
+		b.owned = []
+	b.owned.append(n)
+
+func free_owned(b: Dictionary) -> void:
+	for n in b.get("owned", []):
+		if is_instance_valid(n):
+			n.queue_free()
+	b.owned = []
+	_fields = _fields.filter(func(f): return f.b != b)
+	_animals = _animals.filter(func(a): return a.get("b") != b and is_instance_valid(a.node))
+	b.erase("plots")
+
+# Wollbündel, das beim Scheren neben dem Schaf liegt
+func _fleece_node() -> Node3D:
+	var g := Node3D.new()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.95, 0.93, 0.86)
+	m.roughness = 1.0
+	for i in 5:
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.11
+		sm.height = 0.13
+		sm.radial_segments = 8
+		sm.rings = 4
+		mi.mesh = sm
+		mi.material_override = m
+		var ang := i * TAU / 5.0
+		mi.position = Vector3(cos(ang) * 0.09, 0.05 + (0.03 if i % 2 else 0.0), sin(ang) * 0.07)
+		g.add_child(mi)
+	return g
+

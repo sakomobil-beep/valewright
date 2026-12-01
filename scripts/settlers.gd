@@ -116,6 +116,27 @@ func _ground_rects(b: Dictionary) -> Array:
 		boxes.append(Rect2(a.position.x * sc, a.position.z * sc, a.size.x * sc, a.size.z * sc).grow(0.15))
 	return boxes
 
+# Palettengröße des Bringplatzes (x = Breite, y = 2 bei der breiten Auslage, z = Tiefe): jede Ware liegt einzeln,
+# nichts wird gestapelt – 2 Reihen tief, je Ware so viele Spalten wie nötig (4 Stück → 2 Spalten)
+func drop_dims(b: Dictionary) -> Vector3:
+	var rc: Dictionary = economy.RECIPE_IN.get(b.type, {})
+	if rc.size() > 3 or rc.size() == 0 or economy.in_max(b.type) <= 2:
+		return Vector3(1.1, 1, 0.86)   # wie bisher
+	var cols := 0
+	for k in rc:
+		cols += int(ceil(int(rc[k]) * economy.in_mul(b.type) / 2.0))
+	return Vector3(maxf(1.1, cols * 0.4 + 0.2), 2, 0.86)
+
+# erste Spalte einer Ware auf der breiten Auslage
+func _drop_col0(b: Dictionary, item: String) -> int:
+	var c := 0
+	var rc: Dictionary = economy.RECIPE_IN.get(b.type, {})
+	for k in rc:
+		if k == item:
+			return c
+		c += int(ceil(int(rc[k]) * economy.in_mul(b.type) / 2.0))
+	return c
+
 func drop_of(b: Dictionary) -> Vector3:
 	var rot: float = b.node.rotation.y
 	var d := door_of(b)
@@ -127,7 +148,8 @@ func drop_of(b: Dictionary) -> Vector3:
 			if c.distance_to(b.pick_off) < 1.5:
 				continue   # nicht auf oder direkt neben dem Abholplatz
 			var lp: Vector2 = Vector2(0, 3.4) + c
-			var foot := Rect2(lp.x - 0.6, lp.y - 0.5, 1.2, 1.0)
+			var dd := drop_dims(b)
+			var foot := Rect2(lp.x - dd.x * 0.5 - 0.05, lp.y - dd.z * 0.5 - 0.07, dd.x + 0.1, dd.z + 0.14)
 			var ok := true
 			for r in boxes:
 				if r.intersects(foot):
@@ -176,21 +198,24 @@ func _update_drops() -> void:
 		var wood := StandardMaterial3D.new()
 		wood.albedo_color = Color(0.55, 0.4, 0.24)
 		wood.roughness = 0.9
-		for k in 5:   # Palette aus Brettern auf zwei Kanthölzern
+		var dd := drop_dims(b)
+		var np := int(round(dd.z / 0.18))
+		for k in np:   # Palette aus Brettern auf Kanthölzern – so groß, dass jede Ware einzeln liegt
 			var pl := MeshInstance3D.new()
 			var bm := BoxMesh.new()
-			bm.size = Vector3(1.1, 0.03, 0.15)
+			bm.size = Vector3(dd.x, 0.03, 0.15)
 			pl.mesh = bm
 			pl.material_override = wood
-			pl.position = Vector3(0, 0.09, -0.36 + k * 0.18)
+			pl.position = Vector3(0, 0.09, -dd.z * 0.5 + 0.075 + k * (dd.z - 0.15) / maxf(1.0, np - 1))
 			n.add_child(pl)
-		for x in [-0.42, 0.42]:
+		var nr := 2 if dd.x < 1.5 else 3
+		for ri in nr:
 			var rn := MeshInstance3D.new()
 			var bm2 := BoxMesh.new()
-			bm2.size = Vector3(0.1, 0.08, 0.86)
+			bm2.size = Vector3(0.1, 0.08, dd.z)
 			rn.mesh = bm2
 			rn.material_override = wood
-			rn.position = Vector3(x, 0.04, 0)
+			rn.position = Vector3(lerpf(-dd.x * 0.5 + 0.13, dd.x * 0.5 - 0.13, ri / float(nr - 1)), 0.04, 0)
 			n.add_child(rn)
 		var col := 0
 		var keys: Array = []
@@ -212,6 +237,8 @@ func _update_drops() -> void:
 				if many:
 					mi.scale = Vector3.ONE * sc * 0.75
 					mi.position = Vector3(-0.36 + (col % 3) * 0.36, 0.105 - a.position.y * sc * 0.75 + (a.size.y * sc * 0.75 + 0.02) * (j % 2), -0.22 + (col / 3) * 0.44)
+				elif dd.y > 1:   # große Palette: je Ware 2 Spalten, Reihen nach hinten, alles einzeln
+					mi.position = Vector3(-dd.x * 0.5 + 0.3 + (_drop_col0(b, String(k)) + j / 2) * 0.4, 0.105 - a.position.y * sc, -0.2 + (j % 2) * 0.4)
 				else:
 					mi.position = Vector3(-0.3 + col * 0.42 + (0.0 if keys.size() > 1 else 0.15), 0.105 - a.position.y * sc + layer * (a.size.y * sc + 0.02), -0.2 + (j % 2) * 0.4)
 				n.add_child(mi)
@@ -325,6 +352,60 @@ func _sickle(w: Dictionary, on: bool) -> void:
 		s.visible = on
 		# Werkzeug des Berufs (Hacke o. Ä.) solange ausblenden
 		for c in w.arm_r.get_children():
+			if c != s and c is Node3D and not c is MeshInstance3D:
+				c.visible = not on
+
+const SHEAR_TIME := 6.0   # Sekunden scheren je Schaf (Tempo „normal“)
+
+# Schafschere (zwei Klingen mit Federbügel) in die rechte Hand, solange geschoren wird
+func _shears(w: Dictionary, on: bool) -> void:
+	var s = w.get("shears")
+	if s == null and on:
+		var ar: Node3D = w.arm_r
+		if ar == null:
+			return
+		s = Node3D.new()
+		var hand_y := -0.36
+		for c in ar.get_children():
+			if c is Node3D and not c is MeshInstance3D:
+				hand_y = c.position.y
+		s.position = Vector3(0, hand_y, 0.03)
+		s.scale = Vector3.ONE * 1.5
+		var iron := StandardMaterial3D.new()
+		iron.albedo_color = Color(0.74, 0.76, 0.8)
+		iron.metallic = 0.7
+		iron.roughness = 0.3
+		var bow := MeshInstance3D.new()   # Federbügel hinten
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.035
+		tm.outer_radius = 0.05
+		tm.rings = 10
+		tm.ring_segments = 4
+		tm.material = iron
+		bow.mesh = tm
+		bow.rotation.z = PI / 2
+		bow.scale = Vector3(1, 1, 0.6)
+		s.add_child(bow)
+		for i in 2:
+			var bl := Node3D.new()
+			bl.name = "Klinge" if i == 1 else "Klinge0"
+			bl.position = Vector3(0.0, 0, 0.04)
+			s.add_child(bl)
+			var bm := MeshInstance3D.new()
+			var bx := PrismMesh.new()
+			bx.size = Vector3(0.035, 0.22, 0.012)
+			bx.material = iron
+			bm.mesh = bx
+			bm.rotation.x = PI / 2
+			bm.position = Vector3((0.012 if i == 1 else -0.012), 0, 0.11)
+			bl.add_child(bm)
+			if i == 0:
+				bl.rotation.y = -0.08
+		ar.add_child(s)
+		w.shears = s
+	if s != null:
+		s.visible = on
+		for c in w.arm_r.get_children():   # Berufswerkzeug solange ausblenden
 			if c != s and c is Node3D and not c is MeshInstance3D:
 				c.visible = not on
 
@@ -625,7 +706,7 @@ func _next_job(w: Dictionary) -> void:
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
 				return
 			b.status = "ST_DRAW_WATER"
-			var dur: float = 2.4 * 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
+			var dur: float = 2.4 * 2.5 * economy.tf()
 			var wel: Node = b.node.find_child("Welle", true, false)
 			var wl: Node3D = wel.get_parent() if wel else null   # Brunnenmodell (scripts/well.gd)
 			var crank: Vector3 = wl.to_global(Vector3(1.55, 0, 0.35)) if wl else b.pos   # Platz an der Kurbel (Modell-Koordinaten)
@@ -658,7 +739,7 @@ func _next_job(w: Dictionary) -> void:
 				b.status = "ST_PAUSED" if b.get("paused", false) else "ST_OUT_FULL"
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
 				return
-			var wf: float = 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
+			var wf: float = 2.5 * economy.tf()
 			if ripe:
 				ripe.reserved = true
 				b.status = "ST_HARVEST"
@@ -697,7 +778,7 @@ func _next_job(w: Dictionary) -> void:
 				if pg.growth >= 1.0:
 					big = pg
 					break
-			var wf2: float = 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
+			var wf2: float = 2.5 * economy.tf()
 			if b.get("paused", false) or economy.out_total(b) >= 8 or pigs.is_empty():
 				b.status = "ST_PAUSED" if b.get("paused", false) else ("ST_OUT_FULL" if economy.out_total(b) >= 8 else "ST_IDLE")
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
@@ -717,7 +798,7 @@ func _next_job(w: Dictionary) -> void:
 					{"fn": func(): _carry(w, null); economy.put_out(b, "schwein", 1)},   # erst jetzt steht das Schwein am Abholplatz
 					{"fn": func(): _next_job(w)},
 				]
-			elif float(b.get("feed", 0.0)) > 0.35:   # Trog noch voll genug (bei einem Drittel Rest schon nachfüllen, damit die Ferkel durchfressen): Ferkel fressen und wachsen
+			elif float(b.get("feed", 0.0)) > 0.5:   # Trog noch voll genug (bei halbem Trog schon nachfüllen, damit die Ferkel durchfressen): Ferkel fressen und wachsen
 				b.status = "ST_PIGS_GROW"
 				w.q = [{"wait": 2.5}, {"fn": func(): _next_job(w)}]
 			elif economy.has_in(b, {"getreide": 1, "wasser": 1}):
@@ -747,7 +828,7 @@ func _next_job(w: Dictionary) -> void:
 			# Schaf: Getreide und Wasser in den Trog → das Vlies wächst → ein Schaf scheren → Wolle zum Abholplatz
 			var cow: bool = b.type == "kuhstall"
 			var herd: Array = b.get("herd", [])
-			var wf3: float = 2.5 * economy.tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
+			var wf3: float = 2.5 * economy.tf()
 			if b.get("paused", false) or economy.out_total(b) >= 8 or herd.is_empty():
 				b.status = "ST_PAUSED" if b.get("paused", false) else ("ST_OUT_FULL" if economy.out_total(b) >= 8 else "ST_IDLE")
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
@@ -770,11 +851,23 @@ func _next_job(w: Dictionary) -> void:
 				w.q = _pen_in(b) + [
 					{"walk": an.node.position + (an.node.global_transform.basis.x.normalized() * 0.75), "checked": true},
 					{"face": an.node.position},
-					{"fn": func(): _carry(w, "milch" if cow else null)},
-					{"anim": "plant", "wait": 3.2 * wf3},
+					{"fn": func():
+						_carry(w, "milch" if cow else null)
+						if not cow:   # Scheren: Schere in die Hand, Vlies wird im Takt dünner (decor.gd)
+							_shears(w, true)
+							an.shear_t = 0.0
+							an.shear_dur = SHEAR_TIME * economy.tf() / 1.4},
+					{"anim": "plant" if cow else "shear", "wait": (3.2 * wf3) if cow else SHEAR_TIME * economy.tf() / 1.4},
 					{"fn": func():
 						if cow: an.milk = 0.0
-						else: an.wool = 0.05
+						else:
+							an.wool = 0.0
+							an.erase("shear_dur")
+							an.erase("shear_t")
+							if an.has("fleece") and is_instance_valid(an.fleece):
+								an.fleece.queue_free()   # Bündel aufgehoben
+							an.erase("fleece")
+							_shears(w, false)
 						an.hold = false
 						_carry(w, out_item)},
 				] + _pen_out(b) + [
@@ -788,7 +881,7 @@ func _next_job(w: Dictionary) -> void:
 				b.status = "ST_MISSING"
 				b.missing = "getreide" if int(b["in"].get("getreide", 0)) <= 0 else "wasser"
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
-			elif float(b.get("feed", 0.0)) < 0.35:
+			elif float(b.get("feed", 0.0)) < 0.5:   # bei halbem Trog nachfüllen – der Weg dauert, die Tiere sollen durchfressen
 				b.status = "ST_FEED_HERD"
 				w.q = [
 					{"go": drop_stand(b)},   # Getreide und Wasser vom Bringplatz holen
@@ -801,21 +894,14 @@ func _next_job(w: Dictionary) -> void:
 					{"fn": func(): _carry(w, null)},
 					{"anim": "plant", "wait": 2.6 * wf3},
 					{"fn": func():
-						b.feed = 1.0
-						for a in herd:   # satt: Milch bzw. Wolle wächst
-							if cow: a.milk = minf(1.0, float(a.get("milk", 0.0)) + 0.55)
-							else: a.wool = minf(1.0, float(a.get("wool", 0.3)) + 0.4)},
+						b.feed = float(b.get("feed", 0.0)) + 1.0},   # eine Füllung dazu (Rest bleibt) – Milch/Wolle wächst mit der Zeit (decor.gd)
 				] + _pen_out(b) + [
 					{"go": door_of(b)},
 					{"fn": func(): _next_job(w)},
 				]
 			else:
 				b.status = "ST_WAIT_HERD"
-				w.q = [{"wait": 2.5}, {"fn": func():
-					for a in herd:   # langsam von selbst weiter, solange der Trog nicht leer ist
-						if cow: a.milk = minf(1.0, float(a.get("milk", 0.0)) + 0.15)
-						else: a.wool = minf(1.0, float(a.get("wool", 0.3)) + 0.12)
-					_next_job(w)}]
+				w.q = [{"wait": 2.5}, {"fn": func(): _next_job(w)}]   # Tiere fressen, Milch/Wolle wächst nach Zeit
 		"foerster":
 			var tr_ = _free(terrain.nearest_tree(b.pos, 14.0, false), terrain.trees, true)
 			if tr_ == null:   # keine gefällte Stelle in der Nähe: auf freier Fläche einen neuen Baum pflanzen
@@ -1820,6 +1906,24 @@ func _animate(w: Dictionary, dt: float) -> void:
 			P.llx = 0.3
 			P.lrx = -0.3
 			snap = 22.0
+		"shear":
+			# Schaf scheren: neben dem Schaf knien, linke Hand hält das Vlies, rechte führt die Schere in Zügen den Rücken entlang
+			var ks := sin(t * 2.4)
+			P.bob = -0.15
+			P.llx = -1.0
+			P.lrx = 0.5
+			P.tx = 0.42 + ks * 0.05
+			P.ty = ks * 0.18
+			P.hx = 0.3
+			P.alx = -0.95
+			P.alz = 0.12
+			P.arx = -0.85 + ks * 0.3
+			P.arz = -0.1 + ks * 0.12
+			var sh = w.get("shears")
+			if sh != null and is_instance_valid(sh):   # Schere klappt auf und zu
+				var bl: Node3D = sh.get_node_or_null("Klinge")
+				if bl:
+					bl.rotation.y = 0.08 + absf(sin(t * 13.0)) * 0.35
 		"plant":
 			# hinknien, nach vorn beugen, abwechselnd mit beiden Händen in die Erde
 			var k3 := sin(t * 3.6)

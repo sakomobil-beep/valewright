@@ -46,6 +46,15 @@ static func _p(par: Node3D, mesh: PrimitiveMesh, pos: Vector3, mat: Material, ro
 	par.add_child(mi)
 	return mi
 
+# Rundholz/Stange von a nach b
+static func _rod(par: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> MeshInstance3D:
+	var d := b - a
+	var mi := _p(par, _cyl(r, r, d.length(), 8), (a + b) * 0.5, mat)
+	var y := d.normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	mi.basis = Basis(x, y, x.cross(y))
+	return mi
+
 static func _box(x: float, y: float, z: float) -> BoxMesh:
 	var b := BoxMesh.new(); b.size = Vector3(x, y, z); return b
 static func _cyl(t: float, b: float, h: float, seg := 12) -> CylinderMesh:
@@ -245,24 +254,52 @@ static func _barn_extras(n: Node3D, beam: Material, roof: Material, white: Mater
 	_p(n, _box(0.9, 0.22, 0.3), Vector3(-1.75, 0.25, 0.0), door, Vector3(0, PI / 2, 0))
 	_p(n, _box(0.8, 0.06, 0.24), Vector3(-1.75, 0.35, 0.0), hay, Vector3(0, PI / 2, 0))
 
-# Schweinezucht: Misthaufen mit Gabel, Schubkarre, Futterfässer, Klöntür mit Vordach, Kartoffelsäcke
+# Schweinezucht: Misthaufen mit Gabel, Schubkarre, Futterfässer, Klöntür mit Vordach
 static func _pig_extras(n: Node3D, wood: Material, tile: Material) -> void:
 	var muck := _m(Color(0.33, 0.24, 0.14), 1.0)
 	var straw := _m(Color(0.8, 0.68, 0.38), 1.0)
 	var iron := _m(Color(0.3, 0.3, 0.32), 0.5)
-	var sack := _m(Color(0.72, 0.62, 0.45), 1.0)
 	# Misthaufen mit Stroh und Gabel
 	_p(n, _sph(0.45, 10), Vector3(2.1, 0.0, -0.6), muck, Vector3.ZERO, Vector3(1.2, 0.6, 1.0))
 	for i in 4:
 		_p(n, _box(0.25, 0.03, 0.05), Vector3(1.9 + i * 0.12, 0.22, -0.65 + (i % 2) * 0.2), straw, Vector3(0, i * 0.8, 0.2))
 	_p(n, _box(0.03, 1.0, 0.03), Vector3(2.2, 0.55, -0.5), wood, Vector3(0.35, 0, 0.1))
-	# Schubkarre
+	# Schubkarre: Holzmulde mit ausgestellten Brettwänden und Eisenkanten, Speichenrad mit Eisenreifen,
+	# zwei lange Holme mit Griffen, Stützbeine hinten, Ladung Mist
 	var wb := Node3D.new(); wb.position = Vector3(1.9, 0, 0.6); wb.rotation.y = -0.6; n.add_child(wb)
-	_p(wb, _box(0.4, 0.18, 0.55), Vector3(0, 0.32, 0), wood, Vector3(-0.15, 0, 0))
-	_p(wb, _cyl(0.13, 0.13, 0.05, 12), Vector3(0, 0.13, 0.35), iron, Vector3(0, 0, PI / 2))
-	for sx in [-0.15, 0.15]:
-		_p(wb, _box(0.04, 0.04, 0.5), Vector3(sx, 0.3, -0.35), wood, Vector3(-0.3, 0, 0))
-	_p(wb, _box(0.32, 0.08, 0.4), Vector3(0, 0.42, 0), muck)
+	var plank := _m(Color(0.5, 0.34, 0.2), 0.9)
+	var dark := _m(Color(0.36, 0.25, 0.15), 0.9)
+	for sx in [-1.0, 1.0]:   # Holme vom Rad bis zu den Griffen, hinten etwas weiter auseinander
+		var ra := Vector3(sx * 0.11, 0.15, 0.4)
+		var rb := Vector3(sx * 0.17, 0.44, -0.62)
+		_rod(wb, ra, rb, 0.022, dark)
+		_rod(wb, rb, rb + (rb - ra).normalized() * 0.1, 0.026, plank)   # Griff
+		_rod(wb, Vector3(sx * 0.15, 0.36, -0.36), Vector3(sx * 0.16, 0.0, -0.4), 0.02, dark)   # Stützbein
+		_p(wb, _box(0.04, 0.025, 0.05), Vector3(sx * 0.16, 0.012, -0.4), iron)   # Fußblech
+	_rod(wb, Vector3(-0.16, 0.36, -0.36), Vector3(0.16, 0.36, -0.36), 0.015, dark)   # Querstrebe
+	# Mulde
+	_p(wb, _box(0.3, 0.03, 0.44), Vector3(0, 0.33, -0.02), plank)   # Boden
+	for sx in [-1.0, 1.0]:
+		_p(wb, _box(0.03, 0.19, 0.5), Vector3(sx * 0.19, 0.43, -0.02), plank, Vector3(0, 0, -sx * 0.32))   # Seitenwand, ausgestellt
+		_p(wb, _box(0.035, 0.03, 0.52), Vector3(sx * 0.225, 0.525, -0.02), iron, Vector3(0, 0, -sx * 0.32))   # Eisenkante
+	_p(wb, _box(0.4, 0.19, 0.03), Vector3(0, 0.43, -0.26), plank, Vector3(0.18, 0, 0))   # Rückwand
+	_p(wb, _box(0.38, 0.2, 0.03), Vector3(0, 0.42, 0.25), plank, Vector3(-0.42, 0, 0))   # Vorderwand, leicht schräg
+	_p(wb, _box(0.4, 0.025, 0.03), Vector3(0, 0.515, 0.295), iron)   # Eisenkante vorn
+	var dung := _m(Color(0.2, 0.14, 0.09), 1.0)
+	for mp in [Vector3(-0.06, 0.44, -0.08), Vector3(0.07, 0.43, 0.02), Vector3(-0.02, 0.45, 0.1), Vector3(0.05, 0.44, -0.14)]:   # Mist in Klumpen
+		_p(wb, _sph(0.09, 8), mp, dung, Vector3.ZERO, Vector3(1.2, 0.55, 1.1))
+	for i in 6:   # Strohhalme im Mist
+		_p(wb, _box(0.12, 0.012, 0.012), Vector3(-0.1 + (i % 3) * 0.09, 0.48, -0.12 + (i / 3) * 0.16), straw, Vector3(0, i * 1.3, 0.15))
+	# Speichenrad mit Eisenreifen
+	var wh := Node3D.new(); wh.position = Vector3(0, 0.15, 0.42); wb.add_child(wh)
+	var tire := TorusMesh.new(); tire.inner_radius = 0.12; tire.outer_radius = 0.15; tire.rings = 20; tire.ring_segments = 6
+	_p(wh, tire, Vector3.ZERO, iron, Vector3(0, 0, PI / 2))
+	var felloe := TorusMesh.new(); felloe.inner_radius = 0.1; felloe.outer_radius = 0.125; felloe.rings = 20; felloe.ring_segments = 6
+	_p(wh, felloe, Vector3.ZERO, plank, Vector3(0, 0, PI / 2), Vector3(1.0, 1.25, 1.0))
+	for k in 6:   # Speichen
+		_p(wh, _box(0.02, 0.22, 0.025), Vector3.ZERO, plank, Vector3(k * PI / 6.0, 0, 0))
+	_p(wh, _cyl(0.035, 0.035, 0.08, 10), Vector3.ZERO, dark, Vector3(0, 0, PI / 2))   # Nabe
+	_p(wh, _cyl(0.012, 0.012, 0.25, 6), Vector3.ZERO, iron, Vector3(0, 0, PI / 2))   # Achse (bis in die Holme)
 	# Futterfässer
 	for i in 2:
 		_p(n, _cyl(0.17, 0.2, 0.45), Vector3(-1.9, 0.23, 0.6 - i * 0.42), wood)
@@ -271,9 +308,6 @@ static func _pig_extras(n: Node3D, wood: Material, tile: Material) -> void:
 	_p(n, _box(0.42, 0.35, 0.06), Vector3(-1.15, 0.18, 0.46), _m(Color(0.32, 0.45, 0.3)))
 	_p(n, _box(0.42, 0.35, 0.06), Vector3(-1.15, 0.53, 0.46), _m(Color(0.08, 0.06, 0.05)))
 	_p(n, _box(0.7, 0.05, 0.35), Vector3(-1.15, 0.92, 0.6), tile, Vector3(0.3, 0, 0))
-	# Kartoffelsäcke neben dem Trog
-	for i in 3:
-		_p(n, _cap(0.13, 0.4), Vector3(0.0 + i * 0.25, 0.2, 1.25), sack, Vector3(0, 0, 0.1 * (i - 1)))
 
 # Schäferei: liegender Schäferhund, Wollsäcke, Schäferstab, Heuraufe, Schurbank, Glocke an der Tür
 static func _shep_extras(n: Node3D, wood: Material, stone: Material, thatch: Material) -> void:

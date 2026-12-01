@@ -124,10 +124,21 @@ func outputs(t: String) -> Array:
 # einen Ausgang (out); Träger bringen Waren direkt vom Erzeuger zum Verbraucher,
 # Überschüsse ins Lager, und vom Lager zu Gebäuden, die etwas brauchen.
 # ======================================================================
-const RECIPE_IN := {"goldschmied": {"golderz": 1, "kohle": 1}, "kelterei": {"trauben": 2}, "bogenbauer": {"bretter": 2, "sehne": 1, "eisenbarren": 1}, "raeucherei": {"fisch": 1, "bretter": 1}, "kuhstall": {"getreide": 1, "wasser": 1}, "kaeserei": {"milch": 2}, "konditorei": {"mehl": 1, "milch": 1, "honig": 1}, "brauerei": {"getreide": 1, "hopfen": 1, "wasser": 1}, "wirtshaus": {"bier": 2}, "weberei": {"wolle": 1}, "schneider": {"stoff": 1}, "toepfer": {"lehm": 1}, "koehler": {"stamm": 2}, "saegewerk": {"stamm": 1}, "muehle": {"getreide": 1}, "baeckerei": {"mehl": 1, "wasser": 1}, "schmelze": {"eisenerz": 1, "kohle": 1}, "waffenschnitzer": {"bretter": 1}, "metzger": {"schwein": 1}, "schmied": {"eisenbarren": 1}, "muenzpraege": {"golderz": 2, "kohle": 1}, "schweinezucht": {"getreide": 1, "wasser": 1}, "seilerei": {"flachs": 1}, "wagner": {"bretter": 2, "eisenbarren": 1}}
+const RECIPE_IN := {"goldschmied": {"golderz": 1, "kohle": 1}, "kelterei": {"trauben": 2}, "bogenbauer": {"bretter": 2, "sehne": 1, "eisenbarren": 1}, "raeucherei": {"fisch": 1, "bretter": 1}, "kuhstall": {"getreide": 1, "wasser": 1}, "kaeserei": {"milch": 2}, "konditorei": {"mehl": 1, "milch": 1, "honig": 1}, "brauerei": {"getreide": 1, "hopfen": 1, "wasser": 1}, "wirtshaus": {"bier": 2}, "weberei": {"wolle": 1}, "schneider": {"stoff": 1}, "toepfer": {"lehm": 1}, "koehler": {"stamm": 2}, "saegewerk": {"stamm": 1}, "muehle": {"getreide": 1}, "baeckerei": {"mehl": 1, "wasser": 1}, "schmelze": {"eisenerz": 1, "kohle": 1}, "waffenschnitzer": {"bretter": 1}, "metzger": {"schwein": 1}, "schmied": {"eisenbarren": 1}, "muenzpraege": {"golderz": 2, "kohle": 1}, "schweinezucht": {"getreide": 1, "wasser": 1}, "schaefer": {"getreide": 1, "wasser": 1}, "seilerei": {"flachs": 1}, "wagner": {"bretter": 2, "eisenbarren": 1}}
 const MINEFOOD := ["brot", "fisch", "schinken"]
 const MINES := ["steinmine", "eisenmine", "kohlemine", "goldmine"]
 const WS_REC := {"schwert": [{"eisenbarren": 1, "kohle": 1}, 1, 7], "schild": [{"bretter": 1, "eisenbarren": 1}, 1, 6]}
+
+# Eingangslager = Rezeptmenge × in_mul (Schweinezucht doppelt so groß)
+func in_mul(t: String) -> int:
+	return 4 if t in ["schweinezucht", "schaefer", "kuhstall"] else 2
+
+# größte Menge, die von einer Ware auf dem Bringplatz liegen kann (für die Palettengröße)
+func in_max(t: String) -> int:
+	var m := 0
+	for k in RECIPE_IN.get(t, {}):
+		m = maxi(m, int(RECIPE_IN[t][k]) * in_mul(t))
+	return m
 
 func bufs(b: Dictionary) -> void:
 	if not b.has("in"):
@@ -225,7 +236,7 @@ func wants_of(b: Dictionary) -> Array:
 	if b.type == "wagner" and int(b.get("orders", 0)) <= 0:
 		return res
 	var rc: Dictionary = RECIPE_IN[b.type]
-	var mul: int = 4 if b.type == "schweinezucht" else 2   # Schweinezucht: größeres Eingangslager (4 Getreide + 4 Wasser)
+	var mul: int = in_mul(b.type)   # Schweinezucht: größeres Eingangslager (4 Getreide + 4 Wasser)
 	for k in rc:
 		if _have(b, k) < int(rc[k]) * mul:
 			res.append([k, int(rc[k]) * mul - _have(b, k)])
@@ -563,7 +574,7 @@ func _produce(b: Dictionary, dt: float) -> void:
 		b.cur = r
 		b.running = true
 		b.t = 0.0
-		b.dur = float(r[3]) * 2.5 * tf() * (0.8 if b.get("up", 0) > 0 else 1.0)
+		b.dur = float(r[3]) * 2.5 * tf()
 		b.status = "ST_WORKING"
 		changed.emit()
 		return

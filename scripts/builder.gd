@@ -219,7 +219,7 @@ func setup_ui(layer: CanvasLayer) -> void:
 	act_box = HBoxContainer.new()
 	act_box.add_theme_constant_override("separation", 4)
 	ivb.add_child(act_box)
-	for a in [["pause", "⏸"], ["prio", "⭐"], ["up", "⬆️"], ["demolish", "🗑️"]]:
+	for a in [["pause", "⏸"], ["prio", "⭐"], ["demolish", "🗑️"]]:   # Ausbauen entfernt (Kingman, 01.12.)
 		var b := Button.new()
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		b.custom_minimum_size = Vector2(44, 34)
@@ -1156,8 +1156,6 @@ func _process(_dt: float) -> void:
 		act_btns.pause.text = "▶" if selected.get("paused", false) else "⏸"
 		act_btns.prio.modulate = Color(1, 0.85, 0.3) if selected.get("prio", false) else Color(1, 1, 1, 0.6)
 		act_btns.prio.text = "⭐"
-		act_btns.up.visible = selected.build >= 1.0 and selected.get("worker") != null and economy.is_unlocked("toepfer")
-		act_btns.up.disabled = selected.get("up", 0) > 0
 		var b: Dictionary = selected
 		if b.get("hq", false):
 			var n_set := 0
@@ -1181,7 +1179,7 @@ func _process(_dt: float) -> void:
 			if b.type == "lager":
 				txt += "\n" + tr("UI_SHARED_STOCK")
 		var lines := txt.split("\n", true, 1)
-		_set_head(b.type, lines[0], tr("UI_LEVEL_UP") if b.get("up", 0) > 0 else "")
+		_set_head(b.type, lines[0], "")
 		info_label.text = lines[1] if lines.size() > 1 else ""
 		if b.build < 1.0:
 			var need := []
@@ -1882,66 +1880,6 @@ var att_box: VBoxContainer
 var att_sl := {}
 var _att_for = null
 
-# Ausbau wie im Browser: 2 Dachziegel + 2 Bretter, danach 20 % schneller, goldene Fahne auf dem Dach
-const UP_COINS := 3   # Ausbau kostet zusätzlich Münzen
-
-func upgrade(b: Dictionary) -> void:
-	if b.get("up", 0) > 0:
-		return
-	if int(economy.stock.get("ziegel", 0)) < 2 or int(economy.stock.get("bretter", 0)) < 2 or int(economy.stock.get("muenzen", 0)) < UP_COINS:
-		economy.message.emit(tr("MSG_UPGRADE_NEED"))
-		return
-	economy.stock.ziegel -= 2
-	economy.stock.bretter -= 2
-	economy.stock.muenzen -= UP_COINS
-	economy.note("use", "ziegel", 2)
-	economy.note("use", "bretter", 2)
-	economy.note("use", "muenzen", UP_COINS)
-	b.up = 1
-	up_badge(b)
-	economy.changed.emit()
-	economy.message.emit(tr("MSG_UPGRADED") % tr(_key(b.type)))
-
-func up_badge(b: Dictionary) -> void:
-	if not is_instance_valid(b.get("node")) or b.node.get_node_or_null("Ausbau"):
-		return
-	var top := 0.0
-	for mi in b.node.find_children("*", "MeshInstance3D", true, false):
-		var bx: AABB = mi.get_aabb()
-		top = maxf(top, (mi.global_transform * bx).end.y - b.node.global_position.y)
-	var g := Node3D.new()
-	g.name = "Ausbau"
-	b.node.add_child(g)
-	g.global_position = b.node.global_position + Vector3(0, top + 0.05, 0)
-	g.scale = Vector3.ONE * 1.6 / maxf(0.01, b.node.scale.x)
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.25, 0.25, 0.27)
-	iron.metallic = 0.7
-	var pole := MeshInstance3D.new()
-	var cy := CylinderMesh.new()
-	cy.top_radius = 0.025
-	cy.bottom_radius = 0.025
-	cy.height = 0.8
-	pole.mesh = cy
-	pole.material_override = iron
-	pole.position.y = 0.4
-	g.add_child(pole)
-	var fl := MeshInstance3D.new()
-	var cn := CylinderMesh.new()
-	cn.top_radius = 0.0
-	cn.bottom_radius = 0.22
-	cn.height = 0.5
-	cn.radial_segments = 3
-	fl.mesh = cn
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color("d9a23a")
-	gm.metallic = 0.5
-	gm.roughness = 0.4
-	fl.material_override = gm
-	fl.rotation.z = -PI / 2
-	fl.position = Vector3(0.26, 0.68, 0)
-	g.add_child(fl)
-
 func _order(t: String, k: String) -> void:
 	if k == "post":
 		if selected != null and military and not military.send_to_post(selected):
@@ -2019,8 +1957,6 @@ func _action(a: String) -> void:
 			b.paused = not b.get("paused", false)
 			if b.paused:
 				b.status = "ST_PAUSED"
-		"up":
-			upgrade(b)
 		"prio":
 			b.prio = not b.get("prio", false)
 		"demolish":
@@ -2050,6 +1986,14 @@ func _demolish(b: Dictionary) -> void:
 		b.erase("boat")
 	if b.get("pile") and is_instance_valid(b.pile):
 		b.pile.queue_free()
+	for key in ["dropn", "parking", "trough_node", "pen"]:   # Bringplatz, Parkplatz, Trog, Gatter bleiben nicht stehen
+		var nd = b.get(key)
+		if nd is Node and is_instance_valid(nd):
+			nd.queue_free()
+		b.erase(key)
+	var lv = get_parent().get_node_or_null("Leben")
+	if lv and lv.has_method("free_owned"):
+		lv.free_owned(b)   # Tiere, Felder, Bienenstöcke …
 	b.destroyed = true
 	buildings.erase(b)
 	economy.buildings.erase(b)
@@ -2284,11 +2228,8 @@ func place_loaded(sv: Dictionary) -> void:
 	rec["tq"] = Array(sv.get("tq", []))
 	rec["tq_t"] = float(sv.get("tq_t", 0.0))
 	rec.wo = sv.get("wo", {}).duplicate()
-	rec.up = int(sv.get("up", 0))
 	rec.plots_load = sv.get("plots", [])
 	rec.pigs_load = sv.get("pigs", [])
-	if rec.up > 0:
-		up_badge.call_deferred(rec)
 	if settlers:
 		settlers.block_area(p, settlers.foot(t))
 	if rec.build >= 1.0:
