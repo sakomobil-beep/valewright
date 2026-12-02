@@ -355,6 +355,47 @@ func _sickle(w: Dictionary, on: bool) -> void:
 			if c != s and c is Node3D and not c is MeshInstance3D:
 				c.visible = not on
 
+# langer hölzerner Rührlöffel in der rechten Hand (Käserei)
+func _spoon(w: Dictionary, on: bool) -> void:
+	var s = w.get("spoon")
+	if s == null and on:
+		var ar: Node3D = w.arm_r
+		if ar == null:
+			return
+		s = Node3D.new()
+		var hand_y := -0.36
+		for c in ar.get_children():
+			if c is Node3D and not c is MeshInstance3D:
+				hand_y = c.position.y
+		s.position = Vector3(0, hand_y, 0.04)
+		var wood := StandardMaterial3D.new()
+		wood.albedo_color = Color(0.62, 0.45, 0.27)
+		var st := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.016
+		cm.bottom_radius = 0.016
+		cm.height = 0.8
+		cm.material = wood
+		st.mesh = cm
+		st.rotation.x = PI / 2 + 0.5
+		st.position = Vector3(0, -0.17, 0.32)
+		s.add_child(st)
+		var pad := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.09, 0.15, 0.02)
+		bm.material = wood
+		pad.mesh = bm
+		pad.rotation.x = 0.5
+		pad.position = Vector3(0, -0.38, 0.66)
+		s.add_child(pad)
+		ar.add_child(s)
+		w.spoon = s
+	if s != null:
+		s.visible = on
+		for c in w.arm_r.get_children():
+			if c != s and c is Node3D and not c is MeshInstance3D:
+				c.visible = not on
+
 const SHEAR_TIME := 6.0   # Sekunden scheren je Schaf (Tempo „normal“)
 
 # Schafschere (zwei Klingen mit Federbügel) in die rechte Hand, solange geschoren wird
@@ -647,25 +688,35 @@ func _next_job(w: Dictionary) -> void:
 				return
 			b.status = "ST_WORKING"
 			reserved[tr_.pos] = true
+			# jeden dritten Baum pflanzt er gleich an Ort und Stelle neu – kein extra Weg zurück (Kingman, 01.12.)
+			b.cut = int(b.get("cut", 0)) + 1
+			var replant: bool = b.cut % 3 == 0 and not tr_.get("blocked", false) and Vector2(tr_.pos.x - b.pos.x, tr_.pos.z - b.pos.z).length() > 6.0
 			w.q = [
 				{"go": _beside(tr_.pos, b.pos)},
 				{"face": tr_.pos},
-				{"anim": "chop", "wait": 3.0},
-				{"fn": func(): sfx("chop", -8.0); terrain.fell_tree(tr_, w.node.global_position); reserved.erase(tr_.pos); _carry(w, "stamm")},
-				{"go": door_of(b)},
-				{"fn": func(): _carry(w, null); economy.put_out(b, "stamm", 1)},
-				{"wait": 1.5},
-				{"fn": func(): _next_job(w)},
+				{"anim": "chop", "wait": 5.0},   # mehrere Axthiebe, dann kippt der Baum
+				{"fn": func(): sfx("chop", -8.0); terrain.fell_tree(tr_, w.node.global_position); reserved.erase(tr_.pos)},
 			]
-			_yard_before_home(w, b)   # Stamm am Sägebock ablängen
-			# jeden dritten Baum pflanzt er neu (wie im Browser)
-			b.cut = int(b.get("cut", 0)) + 1
-			if b.cut % 3 == 0 and not tr_.get("blocked", false) and Vector2(tr_.pos.x - b.pos.x, tr_.pos.z - b.pos.z).length() > 6.0:
-				w.q.insert(w.q.size() - 2, {"go": _beside(tr_.pos, b.pos)})
-				w.q.insert(w.q.size() - 2, {"fn": func(): b.status = "ST_PLANT"})
-				w.q.insert(w.q.size() - 2, {"anim": "plant", "wait": 1.5})
-				w.q.insert(w.q.size() - 2, {"fn": func(): if not tr_.alive and not tr_.get("blocked", false): terrain.plant_tree(tr_)})
-				w.q.insert(w.q.size() - 2, {"go": door_of(b)})
+			if replant:
+				w.q.append_array([
+					{"fn": func(): b.status = "ST_PLANT"},
+					{"anim": "plant", "wait": 1.5},
+					{"fn": func():
+						if not tr_.alive and not tr_.get("blocked", false): terrain.plant_tree(tr_)
+						b.status = "ST_WORKING"},
+				])
+			w.q.append({"fn": func(): _carry(w, "stamm")})
+			w.q.append_array(_yard_steps(w, b))   # Stamm am Sägebock ablängen
+			# vom Sägebock auf festem Weg direkt zum Abholplatz (kein Umweg ums Haus)
+			var hpp: Vector3 = pickup_of(b)
+			w.q.append_array([
+				{"walk": hpp + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y), "checked": true},
+				{"face": hpp},
+				{"anim": "push", "wait": 0.5},
+				{"fn": func(): _carry(w, null); economy.put_out(b, "stamm", 1)},
+				{"wait": 1.0},
+				{"fn": func(): _next_job(w)},
+			])
 		"steinmetz":
 			var rk = _free(terrain.nearest_rock(b.pos, 22.0), terrain.rocks, false)
 			if rk == null:
@@ -677,22 +728,26 @@ func _next_job(w: Dictionary) -> void:
 			w.q = [
 				{"go": _beside(rk.pos, b.pos)},
 				{"face": rk.pos},
-				{"anim": "chop", "wait": 3.5},
+				{"anim": "chop", "wait": 5.0},   # mehrere Hammerschläge am Felsen (Kingman, 01.12.)
 				{"fn": func(): terrain.mine_rock(rk); reserved.erase(rk.pos); _carry(w, "stein")},
 			]
-			if b.has("ws") and b.ws.P.has("block"):   # an der Steinmetzbank behauen (workshops.gd)
+			if b.has("ws") and b.ws.P.has("block"):   # an der Steinmetzbank behauen (workshops.gd) – fester Weg von vorn
 				var P: Dictionary = b.ws.P
 				w.q.append_array([
-					{"go": _local(b, [2.1, 1.4])},
+					{"go": _local(b, [2.1, 3.2])},
+					{"walk": _local(b, [2.1, 1.4]), "checked": true},
 					{"face": _local(b, [2.1, 0.8])},
 					{"fn": func(): _carry(w, null); P.block.visible = true; P.dust.emitting = true},
 					{"anim": "build", "wait": 3.0},
 					{"fn": func(): P.block.visible = false; P.dust.emitting = false; _carry(w, "stein")},
 				])
+			var spp: Vector3 = pickup_of(b)   # von der Bank direkt zum Abholplatz und dort ablegen
 			w.q.append_array([
-				{"go": door_of(b)},
+				{"walk": spp + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y), "checked": true},
+				{"face": spp},
+				{"anim": "push", "wait": 0.5},
 				{"fn": func(): _carry(w, null); economy.put_out(b, "stein", 1)},
-				{"wait": 1.5},
+				{"wait": 1.0},
 				{"fn": func(): _next_job(w)},
 			])
 		"brunnen":
@@ -712,14 +767,22 @@ func _next_job(w: Dictionary) -> void:
 			var crank: Vector3 = wl.to_global(Vector3(1.55, 0, 0.35)) if wl else b.pos   # Platz an der Kurbel (Modell-Koordinaten)
 			crank.y = terrain.walk_height(crank.x, crank.z)
 			var hub: Vector3 = wl.to_global(Vector3(1.05, 0, 0)) if wl else b.pos
+			# feste Wege (Kingman, 01.12.): vorne rechts um den Brunnen zur Kurbel und zurück zum Abholplatz – keine Runde ums Ganze
+			var bend: Vector3 = wl.to_global(Vector3(1.45, 0, 1.5)) if wl else b.pos
+			bend.y = terrain.walk_height(bend.x, bend.z)
+			var wpp: Vector3 = pickup_of(b)
 			w.q = [
-				{"go": crank if wl else door_of(b)},
+				{"go": bend if wl else door_of(b)},
+				{"walk": crank, "checked": true},
 				{"face": hub if wl else b.pos},
 				{"fn": func(): _well_turn(wl, 0.0, 1.0, dur)},   # Kurbel drehen, Eimer kommt hoch
 				{"anim": "stoke", "wait": dur},
 				{"fn": func(): _carry(w, "wasser"); _well_turn(wl, 1.0, 0.0, 1.6)},   # Eimer ausleeren, wieder hinablassen
 				{"wait": 0.6},
-				{"go": door_of(b)},
+				{"walk": bend, "checked": true},
+				{"walk": wpp + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y), "checked": true},
+				{"face": wpp},
+				{"anim": "push", "wait": 0.4},
 				{"fn": func(): _carry(w, null); economy.put_out(b, "wasser", 2)},
 				{"fn": func(): _next_job(w)},
 			]
@@ -749,25 +812,48 @@ func _next_job(w: Dictionary) -> void:
 					{"fn": func(): _sickle(w, true)},
 					{"anim": "reap", "wait": 3.0 * wf},
 					{"fn": func(): _sickle(w, false); ripe.state = "leer"; ripe.growth = 0.0; ripe.reserved = false; _carry(w, "getreide")},
-					{"go": door_of(b)},
-					{"fn": func(): _carry(w, null); economy.put_out(b, "getreide", 2)},
-					{"wait": 1.0},
-					{"fn": func(): _next_job(w)},
 				]
-				_yard_before_home(w, b)   # Garben an der Hocke aufstellen
+				var hy: Array = Workshops.YARD["bauernhof"]   # Garben an der Hocke aufstellen – von vorn heran, nicht hinten herum
+				w.q.append_array([
+					{"go": _local(b, [hy[0], hy[1] + 1.2])},
+					{"walk": _local(b, [hy[0], hy[1]]), "checked": true},
+					{"face": _local(b, [hy[2], hy[3]])},
+					{"anim": String(hy[4]), "wait": float(hy[5])},
+				])
+				w.q.append_array(_pickup_drop(w, b, "getreide", 2))   # dann auf festem Weg direkt zum Abholplatz
 			elif empty:
-				empty.reserved = true
+				# alle leeren Felder in einer Runde einsäen, erst danach heim (Kingman, 01.12.)
+				var todo: Array = []
+				for pl in plots:
+					if not pl.reserved and pl.state == "leer":
+						todo.append(pl)
+				var order: Array = []
+				var cur: Vector3 = w.node.position
+				while not todo.is_empty():   # immer das nächstgelegene Feld als Nächstes
+					var bi := 0
+					for i in todo.size():
+						if Vector2(todo[i].pos.x - cur.x, todo[i].pos.z - cur.z).length() < Vector2(todo[bi].pos.x - cur.x, todo[bi].pos.z - cur.z).length():
+							bi = i
+					var nx = todo[bi]
+					todo.remove_at(bi)
+					order.append(nx)
+					cur = nx.pos
 				b.status = "ST_SOW"
-				w.q = [
-					{"go": _beside(empty.pos, b.pos)},
-					{"face": empty.pos},
-					{"fn": func(): _tool_hidden(w, true)},
-					{"anim": "sow", "wait": 2.5 * wf},
+				w.q = [{"fn": func(): _tool_hidden(w, true)}]
+				for pl in order:
+					var sp = pl
+					sp.reserved = true
+					w.q.append_array([
+						{"go": _beside(sp.pos, b.pos)},
+						{"face": sp.pos},
+						{"anim": "sow", "wait": 2.5 * wf},
+						{"fn": func(): sp.state = "wächst"; sp.growth = 0.0; sp.reserved = false},
+					])
+				w.q.append_array([
 					{"fn": func(): _tool_hidden(w, false)},
-					{"fn": func(): empty.state = "wächst"; empty.growth = 0.0; empty.reserved = false},
 					{"go": door_of(b)},
 					{"fn": func(): _next_job(w)},
-				]
+				])
 			else:
 				b.status = "ST_WAIT_RIPE"
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
@@ -910,19 +996,33 @@ func _next_job(w: Dictionary) -> void:
 				tr_ = _free(terrain.nearest_tree(b.pos, 45.0, false), terrain.trees, true)
 			if tr_ == null:
 				b.status = "ST_IDLE"
-				w.q = [{"wait": 6.0}, {"fn": func(): _next_job(w)}]
+				w.q = [{"go": door_of(b)}, {"wait": 6.0}, {"fn": func(): _next_job(w)}]
 				return
 			b.status = "ST_WORKING"
 			reserved[tr_.pos] = true
-			w.q = _yard_steps(w, b)   # Setzling im Pflanzgarten holen
-			w.q.append_array([
+			# Runde (Kingman, 01.12.): fester Weg in den Pflanzgarten, Setzling sichtbar tragen, zur Stelle drehen,
+			# graben + einsetzen, angießen, dann gleich den nächsten Setzling holen – nicht erst zur Tür
+			var fy: Array = Workshops.YARD["foerster"]
+			var front := _local(b, [fy[0], 3.4])     # vor dem Pflanzgarten, außerhalb des Hausbereichs
+			var gate := _local(b, [fy[0], 1.9])
+			w.q = [
+				{"go": front},
+				{"walk": gate, "checked": true},
+				{"walk": _local(b, [fy[0], fy[1]]), "checked": true},
+				{"face": _local(b, [fy[2], fy[3]])},
+				{"anim": "plant", "wait": float(fy[5])},
+				{"fn": func(): _carry(w, "setzling")},
+				{"walk": gate, "checked": true},
+				{"walk": front, "checked": true},
 				{"go": _beside(tr_.pos, b.pos)},
+				{"face": tr_.pos},
+				{"fn": func(): _carry(w, null)},
 				{"anim": "plant", "wait": 1.8},
-				{"fn": func(): terrain.plant_tree(tr_); reserved.erase(tr_.pos)},
-				{"go": door_of(b)},
-				{"wait": 1.2},
+				{"fn": func(): terrain.plant_tree(tr_); reserved.erase(tr_.pos); _carry(w, "giesskanne")},
+				{"anim": "pour", "wait": 1.4},
+				{"fn": func(): _carry(w, null)},
 				{"fn": func(): _next_job(w)},
-			])
+			]
 		"rutengaenger":
 			# wie im Browser: sucht zufällig unerforschte Bergstellen ab (Umkreis 40)
 			if not b.has("searched"):
@@ -970,11 +1070,18 @@ func _next_job(w: Dictionary) -> void:
 						economy.message.emit(tr("MSG_DEPOSIT") % tr("ITEM_" + ("GOLDERZ" if hit.kind == "gold" else String(hit.kind).to_upper())))
 					else:
 						mark_empty(pt)},
-				{"go": door_of(b)},
+			]
+			var ry: Array = Workshops.YARD["rutengaenger"]   # Fund am Kartentisch eintragen – von vorn heran, dann kurz zur Tür
+			w.q.append_array([
+				{"go": _local(b, [ry[0], ry[1] + 1.2])},
+				{"walk": _local(b, [ry[0], ry[1]]), "checked": true},
+				{"face": _local(b, [ry[2], ry[3]])},
+				{"anim": String(ry[4]), "wait": float(ry[5])},
+				{"walk": _local(b, [ry[0], ry[1] + 1.2]), "checked": true},
+				{"walk": door_of(b), "checked": true},
 				{"wait": 3.0},
 				{"fn": func(): _next_job(w)},
-			]
-			_yard_before_home(w, b)   # Fund auf der Karte eintragen
+			])
 		_:
 			# arbeitet sichtbar am Arbeitsplatz vor dem Haus (wie im Browser), sonst drinnen
 			b.worker_inside = true
@@ -1048,6 +1155,54 @@ func _carry(w: Dictionary, item) -> void:
 		w.carry.queue_free()
 		w.carry = null
 	if item == null:
+		return
+	if item == "setzling" or item == "giesskanne":
+		var g := Node3D.new()
+		g.set_meta("pose", "hand")
+		if item == "setzling":   # kleiner Setzling mit Erdballen
+			var ball := MeshInstance3D.new()
+			var sm := SphereMesh.new(); sm.radius = 0.09; sm.height = 0.15
+			ball.mesh = sm; ball.material_override = _lm(Color(0.36, 0.24, 0.14), 1.0)
+			ball.position = Vector3(0.27, -0.14, 0.1)
+			g.add_child(ball)
+			var stem := MeshInstance3D.new()
+			var cm := CylinderMesh.new(); cm.top_radius = 0.008; cm.bottom_radius = 0.014; cm.height = 0.3
+			stem.mesh = cm; stem.material_override = _lm(Color(0.4, 0.28, 0.16))
+			stem.position = Vector3(0.27, 0.05, 0.1)
+			g.add_child(stem)
+			for i in 3:   # kleine Blattkrone
+				var lf := MeshInstance3D.new()
+				var lm := SphereMesh.new(); lm.radius = 0.06; lm.height = 0.1
+				lf.mesh = lm; lf.material_override = _lm(Color(0.25, 0.55, 0.2))
+				lf.position = Vector3(0.27 + cos(i * 2.1) * 0.04, 0.2 + i * 0.03, 0.1 + sin(i * 2.1) * 0.04)
+				g.add_child(lf)
+		else:   # Gießkanne aus Blech mit langer Tülle
+			var tin := _lm(Color(0.55, 0.6, 0.62), 0.5)
+			var body := MeshInstance3D.new()
+			var bc := CylinderMesh.new(); bc.top_radius = 0.09; bc.bottom_radius = 0.1; bc.height = 0.18
+			body.mesh = bc; body.material_override = tin
+			body.position = Vector3(0.27, -0.2, 0.12)
+			g.add_child(body)
+			var sp := MeshInstance3D.new()
+			var scm := CylinderMesh.new(); scm.top_radius = 0.02; scm.bottom_radius = 0.025; scm.height = 0.28
+			sp.mesh = scm; sp.material_override = tin
+			sp.position = Vector3(0.27, -0.12, 0.3); sp.rotation.x = 1.0
+			g.add_child(sp)
+		var tpar: Node3D = w.get("torso") if w.get("torso") != null else w.node
+		tpar.add_child(g)
+		w.carry = g
+		w.citem = ""
+		return
+	if item == "schinken2":
+		# zwei Schinken: einer in jeder Hand
+		_carry(w, "schinken")
+		if w.carry:
+			for c in w.carry.get_children():
+				var c2: Node3D = c.duplicate()
+				c2.position.x = -c.position.x
+				w.carry.add_child(c2)
+				break
+		w.citem = "schinken"
 		return
 	if item == "bretter2":
 		# zwei Bretter übereinander auf der Schulter (Sägewerk: 1 Stamm = 2 Bretter)
@@ -1906,6 +2061,26 @@ func _animate(w: Dictionary, dt: float) -> void:
 			P.llx = 0.3
 			P.lrx = -0.3
 			snap = 22.0
+		"pour":
+			# angießen: vorgebeugt, Kanne nach vorn gekippt
+			P.tx = 0.3
+			P.hx = 0.25
+			P.arx = -0.9 + sin(t * 2.0) * 0.08
+			P.knee = 0.08
+			var cr = w.get("carry")
+			if cr != null and is_instance_valid(cr):
+				cr.rotation.x = 0.55
+		"stir":
+			# umrühren: leicht vorgebeugt, beide Hände am langen Rührlöffel, Kreise im Kessel
+			var kc := sin(t * 3.2)
+			var ks2 := cos(t * 3.2)
+			P.tx = 0.22 + kc * 0.06
+			P.ty = ks2 * 0.12
+			P.arx = -0.95 + kc * 0.22
+			P.arz = -0.05 + ks2 * 0.18
+			P.alx = -0.85 + kc * 0.22
+			P.alz = 0.25 + ks2 * 0.18
+			P.knee = 0.05
 		"shear":
 			# Schaf scheren: neben dem Schaf knien, linke Hand hält das Vlies, rechte führt die Schere in Zügen den Rücken entlang
 			var ks := sin(t * 2.4)
@@ -2615,7 +2790,7 @@ func _seq_next(w: Dictionary) -> void:
 		if st.get("id") == "fetch" and uses_drop(b):   # Ware vom Bringplatz nehmen
 			at = drop_stand(b)
 			look = drop_of(b)
-		var anim: String = {"hammer": "build", "dig": "plant", "saw": "saw", "carve": "carve", "push": "push", "stoke": "stoke", "chop": "chop", "shoot": "shoot", "shovel": "shovel", "sow": "sow", "reap": "reap"}.get(String(st.get("a")) if st.get("a") != null else "", "push")
+		var anim: String = {"hammer": "build", "dig": "plant", "saw": "saw", "carve": "carve", "push": "push", "stoke": "stoke", "chop": "chop", "shoot": "shoot", "shovel": "shovel", "sow": "sow", "reap": "reap", "stir": "stir"}.get(String(st.get("a")) if st.get("a") != null else "", "push")
 		if st.has("hw"):
 			var hw = st.hw
 			q.append({"fn": func(): _carry(w, hw)})   # Ware auf dem Weg zur nächsten Station in der Hand
@@ -2632,7 +2807,11 @@ func _seq_next(w: Dictionary) -> void:
 			q.append({"fn": func(): economy.finish_cycle(b)})   # erst jetzt liegt die Ware wirklich am Abholplatz
 		if st.get("vanish", false):   # Bergmann fährt ein: während des Schritts unsichtbar
 			q.append({"fn": func(): w.node.visible = false})
+		if anim == "stir":
+			q.append({"fn": func(): _spoon(w, true)})
 		q.append({"anim": anim, "wait": dur})
+		if anim == "stir":
+			q.append({"fn": func(): _spoon(w, false)})
 		if st.get("vanish", false):
 			q.append({"fn": func(): w.node.visible = true})
 		if si == ci and no_ware:
@@ -2642,10 +2821,11 @@ func _seq_next(w: Dictionary) -> void:
 			var fwd: Vector3 = Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)
 			var pp: Vector3 = pickup_of(b)
 			var o = out
-			q.append({"fn": func(): _carry(w, o)})
-			for v in st.get("back", []):   # Rückweg auf demselben Weg (Winzer: aus der Rebgasse heraus)
+			var o_c = "schinken2" if o == "schinken" else o   # Metzger: beide Schinken tragen
+			q.append({"fn": func(): _carry(w, o_c)})
+			for v in st.get("back", []):   # Rückweg auf festem Weg (Winzer: aus der Rebgasse heraus, Metzger: am Tisch vorbei)
 				q.append({"walk": _local(b, v), "checked": true})
-			q.append({"walk": pp + fwd, "checked": st.get("direct", false)})
+			q.append({"walk": pp + fwd, "checked": st.get("direct", false) or st.has("back")})
 			q.append({"face": pp})
 			q.append({"fn": func(): _carry(w, null); economy.finish_cycle(b)})
 			q.append({"anim": "push", "wait": 0.5})
@@ -2743,12 +2923,9 @@ func _fisher_job(w: Dictionary, b: Dictionary) -> void:
 			{"fn": func(): _carry(w, "angel")},
 			{"anim": "fish", "wait": economy.WORK_TIME * 0.7},
 			{"fn": func(): sfx("chop", -18.0); catch_fn.call(); _carry(w, "fisch")},
-			{"go": door_of(b)},
-			{"fn": func(): _carry(w, null); economy.put_out(b, "fisch", 1)},
-			{"wait": 2.0},
-			{"fn": func(): _next_job(w)},
 		]
-		_yard_before_home(w, b)   # Fisch am Netzgestell in den Korb
+		w.q.append_array(_yard_steps(w, b))   # Fisch am Netzgestell in den Korb
+		w.q.append_array(_pickup_drop(w, b, "fisch", 1))   # dann direkt zum Abholplatz (nicht zur Tür, keine Schleife)
 		return
 	# Fluss: Anlegestelle vom Fangplatz Richtung Haus bis ans Ufer
 	if not b.has("boat"):
@@ -2780,12 +2957,21 @@ func _fisher_job(w: Dictionary, b: Dictionary) -> void:
 		{"fn": func(): catch_fn.call(); boat.fishing = false; boat.goto = b.boat_moor; boat.catch.visible = true},
 		{"until": func(): return boat.goto == null},
 		{"fn": func(): boat.man.visible = false; boat.catch.visible = false; w.node.position = b.boat_shore; w.node.visible = true; _carry(w, "fisch")},
-		{"go": door_of(b)},
-		{"fn": func(): _carry(w, null); economy.put_out(b, "fisch", 1)},
-		{"wait": 2.0},
+	]
+	w.q.append_array(_yard_steps(w, b))
+	w.q.append_array(_pickup_drop(w, b, "fisch", 1))
+
+# vom Hof-Gerät auf festem Weg zum Abholplatz, Ware dort ablegen – erst dann zählt sie (Kingman, 01.12.)
+func _pickup_drop(w: Dictionary, b: Dictionary, item: String, n: int) -> Array:
+	var pp: Vector3 = pickup_of(b)
+	return [
+		{"walk": pp + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y), "checked": true},
+		{"face": pp},
+		{"anim": "push", "wait": 0.5},
+		{"fn": func(): _carry(w, null); economy.put_out(b, item, n)},
+		{"wait": 1.0},
 		{"fn": func(): _next_job(w)},
 	]
-	_yard_before_home(w, b)
 
 
 # Förster: freie Stelle im Umkreis für einen neuen Baum suchen (nicht auf Gebäude, Felder, Wasser, Türen)
@@ -2801,7 +2987,10 @@ func _new_tree_spot(b: Dictionary):
 		var z: float = b.pos.z + sin(a) * r
 		var ok := true
 		for o in near_b:
-			var lim := 5.5 if o != b else 4.5
+			var lim := 5.5 if o != b else 10.5   # nicht direkt am eigenen Haus pflanzen (etwa 7 Felder)
+			if Vector2(pickup_of(o).x - x, pickup_of(o).z - z).length() < 3.0 or (uses_drop(o) and Vector2(drop_of(o).x - x, drop_of(o).z - z).length() < 3.0):
+				ok = false   # nicht auf Abhol- oder Bringplätze
+				break
 			if Vector2(o.pos.x - x, o.pos.z - z).length() < lim:
 				ok = false
 				break

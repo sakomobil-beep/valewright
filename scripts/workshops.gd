@@ -55,7 +55,8 @@ const STEPS := {
 	"metzger": [
 		{"id": "cut", "p": [1.8, 1.35], "l": [1.8, 0.8], "a": "hammer", "t": 0.36},
 		{"id": "salt", "p": [1.8, 1.35], "l": [1.8, 0.8], "a": "carve", "t": 0.16},
-		{"id": "hang", "hw": "schinken", "p": [2.2, 0.15], "l": [2.62, 0.1], "a": "push", "t": 0.2}],
+		{"id": "hang", "hw": "schinken", "p": [2.2, 0.15], "l": [2.62, 0.1], "a": "push", "t": 0.2,
+			"back": [[2.35, 0.75], [2.55, 1.7]]}],   # rechts am Schlachttisch vorbei direkt zum Abholplatz (kein Umweg um die Kammer)
 	"raeucherei": [
 		{"id": "gut", "p": [2.6, 1.75], "l": [2.6, 1.2], "a": "carve", "t": 0.2},
 		{"id": "load", "hw": "fisch", "p": [1.95, 0.95], "l": [1.95, 0.2], "a": "push", "t": 0.14},
@@ -70,7 +71,7 @@ const STEPS := {
 		{"id": "press", "p": [1.85, 1.15], "l": [1.85, 0.3], "a": "push", "t": 0.36},
 		{"id": "fill", "hw": "wein", "p": [1.85, 1.15], "l": [1.85, 0.78], "a": "push", "t": 0.14}],
 	"kaeserei": [
-		{"id": "heat", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "stoke", "t": 0.3},
+		{"id": "heat", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "stir", "t": 0.3},   # Milch im Kessel mit dem Rührlöffel umrühren
 		{"id": "mould", "p": [2.55, 1.75], "l": [2.55, 1.15], "a": "push", "t": 0.24},
 		{"id": "shelf", "hw": "kaese", "p": [2.15, 1.65], "l": [2.45, 1.5], "a": "push", "t": 0.14}],
 	"konditorei": [
@@ -90,7 +91,7 @@ const STEPS := {
 		{"id": "fire", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "stoke", "t": 0.3},
 		{"id": "take", "hw": "ziegel", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "push", "t": 0.1}],
 	"weberei": [
-		{"id": "spin", "p": [2.65, 1.62], "l": [2.65, 1.15], "a": "carve", "t": 0.24},
+		{"id": "spin", "direct": true, "p": [2.65, 1.62], "l": [2.65, 1.15], "a": "carve", "t": 0.24},   # vom Bringplatz direkt zum Spinnrad
 		{"id": "weave", "p": [1.85, 1.05], "l": [1.85, 0.3], "a": "push", "t": 0.42},
 		{"id": "roll", "hw": "stoff", "p": [1.85, 1.05], "l": [1.85, 0.3], "a": "carve", "t": 0.1}],
 	"schneider": [
@@ -122,24 +123,26 @@ const STEPS := {
 		{"id": "unload", "p": [0.15, 1.3], "l": [-0.3, 1.3], "a": "push", "t": 0.14},
 		{"id": "sort", "hw": "OUT", "p": [1.0, 1.45], "l": [1.0, 1.9], "a": "hammer", "t": 0.26}],
 	"steinmine": [
-		{"id": "wedge", "p": [0.6, -0.35], "l": [0.6, -0.95], "a": "hammer", "t": 0.42},
-		{"id": "lift", "hw": "OUT", "p": [1.35, 0.35], "l": [1.35, -0.35], "a": "push", "t": 0.3}],
+		# fester Weg (Kingman, 01.12.): rechts an den Quadern vorbei in den Bruch – nicht hinten um den Schuppen herum
+		{"id": "wedge", "direct": true, "vias": [[2.25, 1.85], [2.25, 0.3], [1.0, 0.3]], "p": [0.6, -0.35], "l": [0.6, -0.95], "a": "hammer", "t": 0.42},
+		{"id": "lift", "hw": "OUT", "direct": true, "p": [1.35, 0.35], "l": [1.35, -0.35], "a": "push", "t": 0.3,
+			"back": [[2.25, 0.3], [2.25, 1.85]]}],
 	"imker": [   # mittlerer Kasten – jeder der 3 Kästen ist ein eigener Durchgang mit Ruhezeit (HIVE_REST)
 		{"id": "smoke", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "push", "t": 0.14},
 		{"id": "open", "p": [1.0, 2.05], "l": [1.0, 2.75], "a": "carve", "t": 0.26},
-		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
+		{"id": "extract", "direct": true, "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},   # vom Kasten direkt zur Honigschleuder
 		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
 		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
 	"imker_0": [
 		{"id": "smoke", "p": [0.15, 2.05], "l": [0.15, 2.75], "a": "push", "t": 0.14},
 		{"id": "open", "p": [0.15, 2.05], "l": [0.15, 2.75], "a": "carve", "t": 0.26},
-		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
+		{"id": "extract", "direct": true, "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},   # vom Kasten direkt zur Honigschleuder
 		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
 		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
 	"imker_2": [
 		{"id": "smoke", "p": [1.85, 2.05], "l": [1.85, 2.75], "a": "push", "t": 0.14},
 		{"id": "open", "p": [1.85, 2.05], "l": [1.85, 2.75], "a": "carve", "t": 0.26},
-		{"id": "extract", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},
+		{"id": "extract", "direct": true, "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.3},   # vom Kasten direkt zur Honigschleuder
 		{"id": "jar", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "carve", "t": 0.16},
 		{"id": "lid", "hw": "honig", "p": [2.4, 1.6], "l": [2.4, 1.0], "a": "push", "t": 0.05}],
 	"winzer": [   # Rebzeile 0 – jede der 4 Zeilen ist ein eigener Durchgang (UNITS): rechts am Haus vorbei in die Gasse
@@ -195,7 +198,8 @@ const STEPS := {
 		{"id": "dig2", "p": [0.75, 1.75], "l": [1.45, 1.6], "a": "shovel", "t": 0.18},
 		{"id": "load", "p": [2.25, 1.15], "l": [2.55, 0.5], "a": "shovel", "t": 0.14},
 		{"id": "knead", "p": [1.25, -0.0], "l": [1.25, -0.55], "a": "push", "t": 0.2},
-		{"id": "form", "hw": "lehm", "p": [1.25, -0.0], "l": [1.25, -0.55], "a": "carve", "t": 0.1}],
+		{"id": "form", "hw": "lehm", "p": [1.25, -0.0], "l": [1.25, -0.55], "a": "carve", "t": 0.1,
+			"back": [[0.6, 0.5], [0.55, 1.7], [0.7, 2.8]]}],   # links an der Grube vorbei direkt zum Abholplatz (keine Runde ums Haus)
 }
 const SAME := {"waffenschmied": "schmied", "kohlemine": "eisenmine"}
 # Gebäude, deren Hof-Ausstattung bleibt (Werkstatt kommt dazu statt an ihre Stelle)
