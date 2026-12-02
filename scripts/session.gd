@@ -23,8 +23,8 @@ func chapter_done(id: int) -> void:
 	f.store_string(JSON.stringify(campaign))
 
 func new_game(c: Dictionary) -> void:
-	if not c.has("mtn_v"):
-		c["mtn_v"] = 2   # neue Spiele: jeder Gebirgszug mit eigenem Charakter (alte Spielstände behalten ihre Berge)
+	# Die vier Bergtypen (mtn_v 2, Alpha 0.0.0.4.88) sind wieder abgeschaltet – Kingman, 02.12.: „Die Berge passen nicht mehr.“
+	# Neue Spiele bekommen wieder die bisherigen Berge. Nur Spielstände, die in der .88 begonnen wurden, tragen mtn_v 2 noch in sich.
 	cfg = c
 	load_data = null
 	started = true

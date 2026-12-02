@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.89: Die neuen Bergtypen aus der 0.0.0.4.88 sind wieder zurückgenommen – neue Spiele bekommen wieder die bisherigen Berge.
 • Alpha 0.0.0.4.88: Gebirgszüge sehen nicht mehr alle gleich aus – vier Bergtypen (Tafelberg, Kammgebirge, Kuppen, Zackengebirge) wechseln sich je Karte ab, Gipfel bis rund 20 m hoch. Gilt für neue Spiele; ältere Spielstände behalten ihre Berge.
 • Alpha 0.0.0.4.87: Neue Grafikstufe „Maximum“ (Einstellungen → Grafik): globale Beleuchtung, indirektes Licht, Spiegelungen, Lichtstrahlen, Lichtschein und Tiefenunschärfe – einzeln wählbar über „Bildwirkung“, schaltet bei unter 40 Bildern pro Sekunde automatisch zurück; Steinvorkommen als Felsgruppen in Steinfeldern (je Gruppe 100 Schläge, Block für Block abgebaut); Schilf, Rohrkolben und Seerosen am Ufer; Wolkenschatten, weicheres Licht, heller Horizont; Pflaster vor den Haustüren; Enten, Hühner und Schmetterlinge; felsigere Berge.
 • Alpha 0.0.0.4.86: Wiese lädt beim Scrollen nicht mehr nach (feste Kacheln statt Neuberechnung); Gras kürzer und weicher, Blumen in farbigen Inseln; Boden mit hellen und dunklen Flecken, Erdstellen, Uferstreifen und dunklem Waldboden; Trampelpfade entstehen, wo Siedler oft laufen, und wachsen wieder zu; Brunnen im passenden Maßstab zu den Häusern; Fenster lassen sich mit der Maus verschieben und rutschen nicht mehr aus dem Bild.
