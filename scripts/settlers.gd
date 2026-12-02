@@ -726,7 +726,7 @@ func _next_job(w: Dictionary) -> void:
 			b.status = "ST_WORKING"
 			reserved[rk.pos] = true
 			w.q = [
-				{"go": _beside(rk.pos, b.pos)},
+				{"go": _beside(rk.pos, b.pos, float(rk.get("r", 0.65)) + 0.45)},   # vor der Felsgruppe stehen, nicht in den Blöcken
 				{"face": rk.pos},
 				{"anim": "chop", "wait": 5.0},   # mehrere Hammerschläge am Felsen (Kingman, 01.12.)
 				{"fn": func(): terrain.mine_rock(rk); reserved.erase(rk.pos); _carry(w, "stein")},
@@ -1144,10 +1144,10 @@ func _free(first, list: Array, _is_tree: bool):
 			return x
 	return null
 
-func _beside(target: Vector3, from: Vector3) -> Vector3:
+func _beside(target: Vector3, from: Vector3, dist := 1.1) -> Vector3:
 	var d := (from - target)
 	d.y = 0
-	var p := target + d.normalized() * 1.1
+	var p := target + d.normalized() * dist
 	p.y = terrain.height(p.x, p.z)
 	return p
 

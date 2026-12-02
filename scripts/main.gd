@@ -87,6 +87,7 @@ func _ready() -> void:
 	rb.military = military
 	fog.settlers = settlers
 	trails.settlers = settlers
+	trails.economy = economy
 	$Baustellen.settlers = settlers
 	fog.military = military
 	$Tiere.settlers = settlers
@@ -168,6 +169,8 @@ func _setup_environment() -> void:
 	sky_mat.sky_top_color = Color(0.42, 0.62, 0.85)
 	sky_mat.sky_horizon_color = Color(0.82, 0.88, 0.92)
 	sky_mat.ground_horizon_color = Color(0.82, 0.88, 0.92)
+	sky_mat.ground_bottom_color = Color(0.66, 0.76, 0.84)   # unter dem Horizont heller Dunst statt des dunklen Streifens am Kartenrand
+	sky_mat.ground_curve = 0.08
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
@@ -175,7 +178,7 @@ func _setup_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("ffeed8")   # warmes Himmelslicht wie im Browser
-	env.ambient_light_energy = 0.32
+	env.ambient_light_energy = 0.4     # Schattenseiten etwas heller (02.12.)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES   # wie ACESFilmic im Browser: kräftige, satte Farben
 	env.tonemap_exposure = 1.0
@@ -200,10 +203,11 @@ func _setup_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -35, 0)
 	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_color = Color(1.0, 0.94, 0.82)   # eine Spur wärmer
+	sun.shadow_opacity = 0.82              # Schatten nicht ganz so hart dunkel
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 180.0
-	sun.shadow_blur = 1.8                  # weichere Schattenkanten
+	sun.shadow_blur = 2.2                  # weichere Schattenkanten
 	sun.directional_shadow_blend_splits = true
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	sun.name = "Sonne"
@@ -277,6 +281,18 @@ func _setup_stock() -> void:
 	grass.rig = $Kamera
 	grass.economy = economy
 	add_child(grass)
+	var falter := preload("res://scripts/butterflies.gd").new()   # Schmetterlinge über den Blumeninseln
+	falter.name = "Falter"
+	falter.terrain = terrain
+	falter.rig = $Kamera
+	falter.grass = grass
+	add_child(falter)
+	var fowl := preload("res://scripts/fowl.gd").new()   # Enten und Hühner
+	fowl.name = "Federvieh"
+	fowl.terrain = terrain
+	fowl.economy = economy
+	fowl.fog = fog
+	add_child(fowl)
 	var wildlife := preload("res://scripts/wildlife.gd").new()
 	wildlife.name = "Tiere"
 	wildlife.terrain = terrain

@@ -16,14 +16,29 @@ global uniform float trail_size;
 varying float fogv;
 varying float hk;
 varying float crest;
+varying float cloudv;
+// Wolkenschatten ziehen langsam über das Land (Kingman, 02.12.)
+float cl_hash(vec2 p) { return fract(sin(dot(p, vec2(91.3, 157.7))) * 43758.5453); }
+float cl_noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(cl_hash(i), cl_hash(i + vec2(1, 0)), u.x), mix(cl_hash(i + vec2(0, 1)), cl_hash(i + vec2(1, 1)), u.x), u.y);
+}
+float cloud_shade(vec2 p) {
+	vec2 q = p * 0.011 + TIME * vec2(0.012, 0.005);
+	float n = cl_noise(q) * 0.62 + cl_noise(q * 2.3 + 7.0) * 0.38;
+	return 1.0 - 0.2 * smoothstep(0.50, 0.70, n);
+}
 void vertex() {
 	vec3 fo = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	fogv = texture(fog_tex, fo.xz / fog_size + 0.5).r;
+	cloudv = cloud_shade(fo.xz);
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float k = max(VERTEX.y, 0.0);
 	hk = clamp(VERTEX.y / 0.45, 0.0, 1.0);
 	float fs = 1.0 - smoothstep(fade_near, fade_far, length(fo.xz - fade_center));
-	fs *= 1.0 - 0.92 * smoothstep(0.06, 0.45, texture(trail_tex, fo.xz / trail_size + 0.5).r);
+	vec2 trg = texture(trail_tex, fo.xz / trail_size + 0.5).rg;
+	fs *= 1.0 - 0.92 * smoothstep(0.06, 0.45, trg.r);
+	fs *= 1.0 - smoothstep(0.15, 0.4, trg.g);   // kein Gras im Pflaster
 	VERTEX *= fs;
 	k *= fs;
 	// große Böen-Wellen in Windrichtung + kleines Zittern
@@ -56,7 +71,7 @@ void fragment() {
 		c *= mix(0.82, 1.1, hk);   // weicher Verlauf (vorher 0.62–1.15: dunkle Halmfüße flimmerten auf hellem Boden)
 		c = mix(c, c * 1.25 + vec3(0.03, 0.04, 0.0), crest * hk * 0.6);   // Glanz auf den Wellenkämmen
 	}
-	ALBEDO = c;
+	ALBEDO = c * cloudv;
 	ROUGHNESS = 1.0;
 	BACKLIGHT = vec3(0.22) * hk;
 }

@@ -35,9 +35,10 @@ func save(slot: String) -> void:
 	d.new_trees = t.new_trees.duplicate()
 	var rocks: Array = []
 	for i in t.rocks.size():
-		if t.rocks[i].left < 6:
-			rocks.append([i, t.rocks[i].left])
+		if t.rocks[i].left < t.rocks[i].max or t.rocks[i].get("gone", false):
+			rocks.append([i, -1 if t.rocks[i].get("gone", false) else t.rocks[i].left])
 	d.rocks = rocks
+	d.rocks_v = 2   # Felsgruppen mit 100 Schlägen (ab 0.0.0.4.87)
 	var dep: Array = []
 	for i in t.deposits.size():
 		if t.deposits[i].found:
@@ -92,10 +93,16 @@ func apply(d: Dictionary) -> void:
 	for i in d.trees_dead:
 		if int(i) < t.trees.size():
 			t.fell_tree(t.trees[int(i)], null, true)
-	for r in d.rocks:
-		var k: Dictionary = t.rocks[int(r[0])]
-		k.left = int(r[1]) + 1
-		t.mine_rock(k)
+	if int(d.get("rocks_v", 1)) >= 2:   # ältere Spielstände: andere Felsen – dort starten alle Vorkommen voll
+		for r in d.rocks:
+			if int(r[0]) >= t.rocks.size():
+				continue
+			var k: Dictionary = t.rocks[int(r[0])]
+			if int(r[1]) < 0:
+				t._rock_remove(k)
+			else:
+				k.left = int(r[1])
+				t._rock_show(k)
 	for i in d.deposits:
 		if int(i) < t.deposits.size():   # ältere Spielstände hatten andere Berge
 			t.reveal_deposit(t.deposits[int(i)])

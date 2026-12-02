@@ -748,13 +748,15 @@ func about_page(in_game: bool) -> void:
 const SETTINGS := "user://settings.cfg"
 var opts := {"music": 0.6, "ambient": 0.8, "volume": 0.8, "shadows": true, "effects": true, "cam_speed": 1.0, "language": "", "grass": "hoch",
 	"preset": "hoch", "window": "vollbild", "res": "1920x1080", "vsync": true, "fps": 0, "scale": 1.0, "aa": "msaa2",
-	"shadow_q": "hoch", "tree_dist": 75, "show_fps": false, "haze": false}
+	"shadow_q": "hoch", "tree_dist": 75, "show_fps": false, "haze": false, "look": "aus", "auto_fps": true}
 # Voreinstellungen: ein Klick stellt alles passend ein
 const PRESETS := {
-	"niedrig": {"shadows": true, "effects": false, "grass": "niedrig", "scale": 0.75, "aa": "fxaa", "shadow_q": "niedrig", "tree_dist": 45},
-	"mittel": {"shadows": true, "effects": false, "grass": "mittel", "scale": 1.0, "aa": "fxaa", "shadow_q": "mittel", "tree_dist": 60},
-	"hoch": {"shadows": true, "effects": true, "grass": "hoch", "scale": 1.0, "aa": "msaa2", "shadow_q": "hoch", "tree_dist": 75},
-	"ultra": {"shadows": true, "effects": true, "grass": "hoch", "scale": 1.0, "aa": "msaa4", "shadow_q": "sehr_hoch", "tree_dist": 120},
+	"niedrig": {"shadows": true, "effects": false, "grass": "niedrig", "scale": 0.75, "aa": "fxaa", "shadow_q": "niedrig", "tree_dist": 45, "look": "aus"},
+	"mittel": {"shadows": true, "effects": false, "grass": "mittel", "scale": 1.0, "aa": "fxaa", "shadow_q": "mittel", "tree_dist": 60, "look": "aus"},
+	"hoch": {"shadows": true, "effects": true, "grass": "hoch", "scale": 1.0, "aa": "msaa2", "shadow_q": "hoch", "tree_dist": 75, "look": "aus"},
+	"ultra": {"shadows": true, "effects": true, "grass": "hoch", "scale": 1.0, "aa": "msaa4", "shadow_q": "sehr_hoch", "tree_dist": 120, "look": "aus"},
+	# Maximum (02.12.): alles, was der Forward+-Renderer hergibt – globale Beleuchtung, Spiegelungen, Lichtstrahlen, Tiefenunschärfe
+	"maximum": {"shadows": true, "effects": true, "grass": "hoch", "scale": 1.0, "aa": "msaa4", "shadow_q": "sehr_hoch", "tree_dist": 120, "look": "voll"},
 }
 var _settings_tab := "allg"
 var _fps_label: Label
@@ -797,7 +799,7 @@ func apply_settings() -> void:
 		we.environment.fog_enabled = true
 		we.environment.fog_density = 0.0011 if opts.haze else 0.0004
 		we.environment.fog_aerial_perspective = 0.35 if opts.haze else 0.1
-		we.environment.glow_enabled = false   # Lichtschein verursachte weißes Flackern an Bäumen/Gras (Forward+)
+		_apply_look(we.environment)
 	var ef = main.get_node_or_null("Effekte")
 	if ef:
 		ef.enabled = opts.effects
@@ -812,6 +814,90 @@ func apply_settings() -> void:
 		ter = main.terrain
 	if ter and ter.has_method("set_tree_dist"):
 		ter.set_tree_dist(float(opts.tree_dist))
+
+# Bildwirkung (Kingman, 02.12.: „das Maximum aus der Engine holen, aber mit guten FPS“).
+#  aus    = wie bisher
+#  mittel = indirektes Licht im Bildraum, dezenter Lichtschein, leichte Tiefenunschärfe (Miniatur-Look)
+#  voll   = zusätzlich globale Beleuchtung (SDFGI), Spiegelungen im Wasser, Lichtstrahlen im Dunst
+# Jede Stufe lässt sich in den Einstellungen wählen; „auto_fps“ schaltet eine Stufe zurück, wenn es ruckelt.
+func _apply_look(env: Environment) -> void:
+	var lv: int = {"aus": 0, "mittel": 1, "voll": 2}.get(String(opts.get("look", "aus")), 0)
+	env.ssil_enabled = lv >= 1
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 0.9
+	env.glow_enabled = lv >= 1
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 1.15   # nur wirklich Helles (Sonne auf Wasser, weiße Wände) – kein Flackern an Gras und Bäumen
+	env.glow_hdr_scale = 1.5
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.sdfgi_enabled = lv >= 2
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.4
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_energy = 0.9
+	env.ssr_enabled = lv >= 2
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.2
+	env.ssr_fade_out = 2.5
+	env.volumetric_fog_enabled = lv >= 2
+	env.volumetric_fog_density = 0.004
+	env.volumetric_fog_albedo = Color(0.9, 0.93, 0.97)
+	env.volumetric_fog_anisotropy = 0.55     # Licht streut nach vorn → sichtbare Strahlen gegen die Sonne
+	env.volumetric_fog_length = 220.0
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_gi_inject = 0.6
+	env.adjustment_contrast = 1.1 if lv >= 1 else 1.08
+	var rig = main.get_node_or_null("Kamera") if main else null
+	if rig and rig.get("cam"):
+		if lv >= 1:
+			if _dof == null:
+				_dof = CameraAttributesPractical.new()
+			_dof.dof_blur_far_enabled = true
+			_dof.dof_blur_near_enabled = true
+			_dof.dof_blur_amount = 0.045 if lv == 1 else 0.06
+			rig.cam.attributes = _dof
+		else:
+			rig.cam.attributes = null
+
+var _dof: CameraAttributesPractical
+var _fps_t := 0.0
+var _fps_n := 0
+var _fps_wait := 8.0
+func _process(dt: float) -> void:
+	if main == null:
+		return
+	var lv: String = String(opts.get("look", "aus"))
+	if lv == "aus":
+		return
+	# Tiefenunschärfe folgt dem Zoom: scharf ist immer der Bereich um die Bildmitte
+	var rig = main.get_node_or_null("Kamera")
+	if rig and _dof:
+		var d: float = float(rig.dist)
+		_dof.dof_blur_far_distance = d * 1.75
+		_dof.dof_blur_far_transition = d * 1.4
+		_dof.dof_blur_near_distance = d * 0.45
+		_dof.dof_blur_near_transition = d * 0.3
+	# FPS-Wächter: läuft es über mehrere Sekunden unter 40 Bildern, eine Stufe zurück
+	if not opts.get("auto_fps", true) or get_tree().paused:
+		return
+	if _fps_wait > 0.0:
+		_fps_wait -= dt
+		return
+	_fps_t += dt
+	_fps_n += 1
+	if _fps_t >= 5.0:
+		var fps: float = _fps_n / _fps_t
+		_fps_t = 0.0
+		_fps_n = 0
+		if fps < 40.0:
+			opts.look = "mittel" if lv == "voll" else "aus"
+			opts.preset = "eigene"
+			_fps_wait = 8.0
+			save_settings()
+			apply_settings()
+			if main.has_method("_toast"):
+				main._toast(tr("MSG_LOOK_DOWN"))
 
 # Fenster, Auflösung, VSync, FPS, Render-Skalierung (FSR), Kantenglättung, FPS-Anzeige
 func _apply_display() -> void:
@@ -921,7 +1007,7 @@ func settings_menu(in_game: bool) -> void:
 		_label(vb, "SET_KEYS", 12)
 	else:
 		# Voreinstellung
-		opt.call("SET_PRESET", ["niedrig", "mittel", "hoch", "ultra", "eigene"], ["SETP_NIEDRIG", "SETP_MITTEL", "SETP_HOCH", "SETP_ULTRA", "SETP_EIGENE"], String(opts.preset), func(k):
+		opt.call("SET_PRESET", ["niedrig", "mittel", "hoch", "ultra", "maximum", "eigene"], ["SETP_NIEDRIG", "SETP_MITTEL", "SETP_HOCH", "SETP_ULTRA", "SETP_MAXIMUM", "SETP_EIGENE"], String(opts.preset), func(k):
 			if PRESETS.has(k):
 				for pk in PRESETS[k]:
 					opts[pk] = PRESETS[k][pk]
@@ -949,6 +1035,10 @@ func settings_menu(in_game: bool) -> void:
 		var fx := CheckButton.new(); fx.text = "SET_EFFECTS"; fx.button_pressed = opts.effects
 		fx.toggled.connect(func(v): set.call("effects", v))
 		vb.add_child(fx)
+		opt.call("SET_LOOK", ["aus", "mittel", "voll"], ["SETL_AUS", "SETL_MITTEL", "SETL_VOLL"], String(opts.look), func(k): set.call("look", k))
+		var af := CheckButton.new(); af.text = "SET_AUTOFPS"; af.button_pressed = opts.auto_fps
+		af.toggled.connect(func(v): set.call("auto_fps", v, false))
+		vb.add_child(af)
 		var hz := CheckButton.new(); hz.text = "SET_HAZE"; hz.button_pressed = opts.haze
 		hz.toggled.connect(func(v): set.call("haze", v, false))
 		vb.add_child(hz)

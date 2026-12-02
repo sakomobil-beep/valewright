@@ -4,9 +4,22 @@ render_mode diffuse_lambert, specular_disabled;
 global uniform sampler2D fog_tex : filter_nearest;
 global uniform float fog_size;
 varying float fogv;
+varying float cloudv;
+// Wolkenschatten ziehen langsam über das Land (Kingman, 02.12.)
+float cl_hash(vec2 p) { return fract(sin(dot(p, vec2(91.3, 157.7))) * 43758.5453); }
+float cl_noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(cl_hash(i), cl_hash(i + vec2(1, 0)), u.x), mix(cl_hash(i + vec2(0, 1)), cl_hash(i + vec2(1, 1)), u.x), u.y);
+}
+float cloud_shade(vec2 p) {
+	vec2 q = p * 0.011 + TIME * vec2(0.012, 0.005);
+	float n = cl_noise(q) * 0.62 + cl_noise(q * 2.3 + 7.0) * 0.38;
+	return 1.0 - 0.2 * smoothstep(0.50, 0.70, n);
+}
 void vertex() {
 	vec3 fo = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	fogv = texture(fog_tex, fo.xz / fog_size + 0.5).r;
+	cloudv = cloud_shade(fo.xz);
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	// ganzer Baum neigt sich in Böen (je höher, desto mehr), dazu zittern die Blätter
 	float k = max(VERTEX.y - 1.0, 0.0);
@@ -21,6 +34,7 @@ void vertex() {
 void fragment() {
 	if (fogv < 0.5) { discard; }
 	vec3 c = pow(COLOR.rgb, vec3(2.2)) * 1.2;
+	c *= cloudv;
 	ALBEDO = c;
 	// Himmelslicht wie im Browser (HemisphereLight): Schattenseiten nicht schwarz
 	EMISSION = c * 0.35;

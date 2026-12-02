@@ -14,6 +14,17 @@ float vnoise(vec2 p) {
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
+// Wolkenschatten ziehen langsam über das Land (Kingman, 02.12.)
+float cl_hash(vec2 p) { return fract(sin(dot(p, vec2(91.3, 157.7))) * 43758.5453); }
+float cl_noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(cl_hash(i), cl_hash(i + vec2(1, 0)), u.x), mix(cl_hash(i + vec2(0, 1)), cl_hash(i + vec2(1, 1)), u.x), u.y);
+}
+float cloud_shade(vec2 p) {
+	vec2 q = p * 0.011 + TIME * vec2(0.012, 0.005);
+	float n = cl_noise(q) * 0.62 + cl_noise(q * 2.3 + 7.0) * 0.38;
+	return 1.0 - 0.2 * smoothstep(0.50, 0.70, n);
+}
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -34,12 +45,27 @@ void fragment() {
 	float spots = vnoise(wpos.xz * 4.0) * 0.5 + vnoise(wpos.xz * 9.0) * 0.5;
 	c *= mix(1.0, (0.78 + 0.34 * spots) * (1.0 - 0.18 * vein), mtn);
 	c *= mix(1.0, 0.9 + 0.2 * steep, mtn);
+	vec2 trg = texture(trail_tex, wpos.xz / trail_size + 0.5).rg;
 	// Trampelpfade: festgetretene Erde, Rand leicht ausgefranst
-	float tr = texture(trail_tex, wpos.xz / trail_size + 0.5).r;
+	float tr = trg.r;
 	tr += (vnoise(wpos.xz * 2.4) - 0.5) * 0.14 * step(0.02, tr);
 	float tk = smoothstep(0.10, 0.62, tr) * (1.0 - smoothstep(0.35, 0.6, steep));
 	vec3 earth = pow(vec3(0.60, 0.50, 0.33), vec3(2.2)) * (0.82 + 0.36 * vnoise(wpos.xz * 3.1));
 	c = mix(c, earth, tk * 0.88);
+	// Pflaster vor den Haustüren: versetzte Feldsteine mit dunklen Fugen
+	float pv = smoothstep(0.30, 0.55, trg.g + (vnoise(wpos.xz * 3.0) - 0.5) * 0.25 * step(0.02, trg.g));
+	if (pv > 0.0) {
+		vec2 q = wpos.xz * 3.3;
+		q.x += 0.5 * mod(floor(q.y), 2.0);
+		vec2 id = floor(q);
+		vec2 f = fract(q);
+		float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+		float stone = smoothstep(0.05, 0.13, edge);
+		vec3 sc = vec3(0.74, 0.71, 0.64) * (0.9 + 0.16 * hash(id));
+		vec3 pave = pow(mix(vec3(0.5, 0.46, 0.4), sc, stone), vec3(2.2));
+		c = mix(c, pave, pv);
+	}
+	c *= cloud_shade(wpos.xz);
 	float e = texture(fog_tex, wpos.xz / fog_size + 0.5).r;
 	c = mix(c * 0.12 + vec3(0.016, 0.019, 0.026) * 0.88, c, e);
 	ALBEDO = c;

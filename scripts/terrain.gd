@@ -258,9 +258,8 @@ func clear_slope(sl: Dictionary, margin := 0.6) -> void:
 			if t.has("stump"):
 				_show_stump(t, false)
 	for k in rocks:
-		if k.left > 0 and inside.call(k.pos.x, k.pos.z):
-			k.left = 0
-			rock_mm.set_instance_transform(k.i, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), k.pos))
+		if not k.get("gone", false) and inside.call(k.pos.x, k.pos.z):
+			_rock_remove(k)
 	for c in get_children():
 		if not (c is MultiMeshInstance3D):
 			continue
@@ -297,6 +296,7 @@ func _ready() -> void:
 	_build_stumps()
 	_build_undergrowth()
 	_build_rocks()
+	_build_shore()
 	_build_alpine()
 	_make_deposits()
 	_snap_decor()
@@ -307,7 +307,7 @@ func meadow_shade(x: float, z: float) -> float:
 
 # kahle Erdstellen in der Wiese (0 … 1), selten und klein
 func earth_k(x: float, z: float) -> float:
-	return smoothstep(0.40, 0.50, detail.get_noise_2d(x * 2.3 - 90.0, z * 2.3 + 410.0))
+	return smoothstep(0.44, 0.53, detail.get_noise_2d(x * 2.3 - 90.0, z * 2.3 + 410.0))
 
 func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
 	var v := clampf(detail.get_noise_2d(x * 0.6, z * 0.6) + 0.5, 0.0, 1.0)
@@ -334,8 +334,10 @@ func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
 		var alm := Color("5f9a3a").lerp(Color("7fae48"), v)
 		c = c.lerp(alm, clampf((mh - 1.5) / 2.0, 0.0, 1.0))
 	var kalk := Color(0.74, 0.73, 0.69).lerp(Color(0.84, 0.83, 0.79), v)
-	var rock_k := clampf((mh - 7.0) / 2.5, 0.0, 1.0)
-	rock_k = maxf(rock_k, smoothstep(0.45, 0.75, steep) * clampf((mh - 3.0) / 2.0, 0.0, 1.0))
+	# mehr nackter Fels (02.12.): Kuppen ab ~5 m über dem Bergfuß und alle steileren Flanken zeigen Gestein,
+	# mit ausgefranstem Rand statt glatter Höhenlinie
+	var rock_k := clampf((mh - 5.2 + (v - 0.5) * 2.4) / 2.2, 0.0, 1.0)
+	rock_k = maxf(rock_k, smoothstep(0.28, 0.55, steep) * clampf((mh - 1.8) / 1.6, 0.0, 1.0))
 	# Geröllzungen: helle Streifen hangabwärts
 	var scree := detail.get_noise_2d(x * 0.35 + z * 0.9, z * 0.35 - x * 0.9) + 0.5
 	if mh > 3.0 and scree > 0.78:
@@ -936,43 +938,282 @@ func _add_branch(st: SurfaceTool, t: Transform3D) -> void:
 		_tri(st, t, A, D, C, c, c, c)
 		_tri(st, t, A, C, B, c, c, c)
 
+# Uferpflanzen (Kingman, 02.12.): Schilf und Rohrkolben in Büscheln am Ufer, Seerosen im flachen Wasser
+func _build_shore() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	# Schilfbüschel: 7 schmale, hohe Halme
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for k in 7:
+		var a := k * TAU / 7.0 + 0.3
+		var base := Vector3(cos(a), 0, sin(a)) * 0.07 * (1 + k % 3)
+		var side := Vector3(-sin(a), 0, cos(a)) * 0.022
+		var h := 0.8 + 0.14 * (k % 4)
+		var lean := Vector3(cos(a), 0, sin(a)) * 0.1
+		st.add_vertex(base - side); st.add_vertex(base + side); st.add_vertex(base + lean * 0.5 + Vector3(0, h * 0.55, 0) + side * 0.7)
+		st.add_vertex(base - side); st.add_vertex(base + lean * 0.5 + Vector3(0, h * 0.55, 0) + side * 0.7); st.add_vertex(base + lean * 0.5 + Vector3(0, h * 0.55, 0) - side * 0.7)
+		st.add_vertex(base + lean * 0.5 + Vector3(0, h * 0.55, 0) - side * 0.7); st.add_vertex(base + lean * 0.5 + Vector3(0, h * 0.55, 0) + side * 0.7); st.add_vertex(base + lean + Vector3(0, h, 0))
+	var reed := st.commit()
+	# Rohrkolben: drei braune Kolben auf Stielhöhe
+	var st2 := SurfaceTool.new()
+	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3:
+		var a := k * TAU / 3.0 + 1.0
+		var c := Vector3(cos(a) * 0.12, 0.78 + 0.1 * k, sin(a) * 0.12)
+		for q in 4:   # schlanke Raute um die Hochachse
+			var a0 := q * TAU / 4.0
+			var a1 := (q + 1) * TAU / 4.0
+			var p0 := c + Vector3(cos(a0) * 0.032, 0, sin(a0) * 0.032)
+			var p1 := c + Vector3(cos(a1) * 0.032, 0, sin(a1) * 0.032)
+			st2.set_normal(Vector3(cos(a0 + 0.78), 0.2, sin(a0 + 0.78)))
+			st2.add_vertex(p0); st2.add_vertex(p1); st2.add_vertex(c + Vector3(0, 0.13, 0))
+			st2.add_vertex(p1); st2.add_vertex(p0); st2.add_vertex(c - Vector3(0, 0.13, 0))
+	var heads := st2.commit()
+	var gsh: Shader = load("res://shaders/grass.gdshader")
+	var rm := ShaderMaterial.new(); rm.shader = gsh
+	var hm := ShaderMaterial.new(); hm.shader = gsh
+	for m in [rm, hm]:
+		m.set_shader_parameter("fade_near", 90000.0)   # Schilf blendet nicht mit der Wiese aus
+		m.set_shader_parameter("fade_far", 99000.0)
+		m.set_shader_parameter("strength", 0.06)
+	hm.set_shader_parameter("gradient", false)
+	reed.surface_set_material(0, rm)
+	heads.surface_set_material(0, hm)
+	# Seerosenblatt (flache Scheibe mit Kerbe) und Blüte
+	var st3 := SurfaceTool.new()
+	st3.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st3.set_normal(Vector3.UP)
+	for q in 9:   # 9 von 10 Segmenten → Kerbe
+		var a0 := q * TAU / 10.0
+		var a1 := (q + 1) * TAU / 10.0
+		st3.add_vertex(Vector3.ZERO); st3.add_vertex(Vector3(cos(a1), 0, sin(a1)) * 0.34); st3.add_vertex(Vector3(cos(a0), 0, sin(a0)) * 0.34)
+		st3.add_vertex(Vector3.ZERO); st3.add_vertex(Vector3(cos(a0), 0, sin(a0)) * 0.34); st3.add_vertex(Vector3(cos(a1), 0, sin(a1)) * 0.34)   # von beiden Seiten sichtbar
+	var pad := st3.commit()
+	var fl := SphereMesh.new(); fl.radius = 0.07; fl.height = 0.09; fl.radial_segments = 6; fl.rings = 3
+	var fsh: Shader = load("res://shaders/fogged.gdshader")
+	var pm := ShaderMaterial.new(); pm.shader = fsh; pm.set_shader_parameter("use_instance_color", true)
+	pad.surface_set_material(0, pm)
+	fl.material = pm
+	var reeds: Array = []      # [Transform3D, Color]
+	var cat: Array = []
+	var pads: Array = []
+	var blooms: Array = []
+	var half := SIZE * 0.5 - 3.0
+	for k in 110000:
+		var x0 := rng.randf_range(-half, half)
+		var z0 := rng.randf_range(-half, half)
+		var h0 := height(x0, z0)
+		if h0 > WATER_Y + 0.22 or h0 < WATER_Y - 0.85:
+			continue
+		var patch := detail.get_noise_2d(x0 * 1.6 + 700.0, z0 * 1.6 - 300.0)   # nur stellenweise, nicht das ganze Ufer
+		var is_reed: bool = h0 > WATER_Y - 0.3
+		if is_reed and (patch < 0.08 or mountain(x0, z0) > 1.0):
+			continue
+		if not is_reed and (patch > -0.16 or rng.randf() > 0.3 or absf(x0 - river_x(z0)) < 7.0):
+			continue   # Seerosen: ruhiges, flaches Wasser abseits des Flusses
+		for j in (rng.randi_range(4, 7) if is_reed else rng.randi_range(3, 5)):   # in Büscheln bzw. Teppichen
+			var x := x0 + (rng.randf_range(-1.1, 1.1) if j > 0 else 0.0) * (1.0 if is_reed else 1.4)
+			var z := z0 + (rng.randf_range(-1.1, 1.1) if j > 0 else 0.0) * (1.0 if is_reed else 1.4)
+			var h := height(x, z)
+			if is_reed:
+				if h > WATER_Y + 0.25 or h < WATER_Y - 0.4:
+					continue
+				var sc := rng.randf_range(0.85, 1.45)
+				var tr := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.3), sc)), Vector3(x, maxf(h, WATER_Y - 0.3) - 0.03, z))
+				reeds.append([tr, Color.from_hsv(0.2 + rng.randf() * 0.05, 0.5, 0.5 + rng.randf() * 0.14).srgb_to_linear()])
+				if rng.randf() < 0.4:
+					cat.append([tr, Color(0.33, 0.2, 0.1).srgb_to_linear()])
+			else:
+				if h > WATER_Y - 0.25:
+					continue
+				var ps := rng.randf_range(0.7, 1.35)
+				pads.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(ps, 1, ps)), Vector3(x, WATER_Y + PAD_Y, z)), Color.from_hsv(0.3 + rng.randf() * 0.04, 0.6, 0.42 + rng.randf() * 0.1).srgb_to_linear()])
+				if rng.randf() < 0.3:
+					blooms.append([Transform3D(Basis(), Vector3(x, WATER_Y + PAD_Y + 0.04, z)), (Color(1, 1, 1) if rng.randf() < 0.6 else Color(0.98, 0.72, 0.8)).srgb_to_linear()])
+	for set in [[reed, reeds, "Schilf"], [heads, cat, "Rohrkolben"], [pad, pads, "Seerosen"], [fl, blooms, "Seerosenblueten"]]:
+		var list: Array = set[1]
+		if list.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = set[0]
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i][0])
+			mm.set_instance_color(i, list[i][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.name = set[2]
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+	print("Ufer: ", reeds.size(), " Schilf, ", cat.size(), " Rohrkolben, ", pads.size(), " Seerosen")
+
+# Steinvorkommen (Kingman, 02.12.): Felsgruppen aus mehreren kantigen Blöcken mit Geröll am Fuß statt einzelner
+# glatter Brocken. Jede Gruppe reicht für ROCK_HITS Schläge; beim Abbau verschwindet Block für Block,
+# am Ende bleibt nur das Geröll liegen.
+const ROCK_HITS := 100
+const PAD_Y := 0.1   # Seerosen liegen knapp über den Wellen
+func _rock_mesh() -> ArrayMesh:
+	var sp := SphereMesh.new()
+	sp.radius = 0.6
+	sp.height = 1.1
+	sp.radial_segments = 7
+	sp.rings = 3
+	var arr := sp.get_mesh_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var rng := RandomNumberGenerator.new()
+	for i in v.size():
+		var q := v[i]
+		rng.seed = hash(Vector3i(int(round(q.x * 50.0)), int(round(q.y * 50.0)), int(round(q.z * 50.0))))   # gleiche Ecke → gleicher Versatz (keine Risse)
+		q.x *= rng.randf_range(0.72, 1.25)
+		q.z *= rng.randf_range(0.72, 1.25)
+		q.y = clampf(q.y * rng.randf_range(0.85, 1.3), -0.34, 0.4 + rng.randf() * 0.08)   # oben und unten abgeflacht → Blockform
+		v[i] = q + Vector3(0, 0.3, 0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in idx:
+		st.add_vertex(v[i])   # ohne gemeinsame Ecken: jede Fläche bekommt ihre eigene Richtung → kantig
+	st.generate_normals()
+	return st.commit()
+
 func _build_rocks() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
-	var rock := SphereMesh.new()
-	rock.radius = 0.7
-	rock.height = 1.0
-	rock.radial_segments = 6
-	rock.rings = 3
+	var rock := _rock_mesh()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/fogged.gdshader")
-	mat.set_shader_parameter("albedo", Color(0.55, 0.53, 0.5))
-	rock.material = mat
-	var list: Array = []
-	var half := SIZE * 0.5 - 4.0
-	for k in 900:
-		var x := rng.randf_range(-half, half)
-		var z := rng.randf_range(-half, half)
-		if height(x, z) < WATER_Y + 0.5 or Vector2(x, z).length() < 18.0:
-			continue
-		var near_start := Vector2(x, z).length() < 60.0
-		if mountain(x, z) < 1.5 and rng.randf() > (0.4 if near_start else 0.25):
-			continue   # rund ums Startgebiet etwa 50 % mehr Felsen
-		var s := rng.randf_range(0.5, 1.8)
-		list.append(Transform3D(Basis(Vector3(rng.randf(), 1, rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), Vector3(x, height(x, z), z)))
+	mat.set_shader_parameter("use_instance_color", true)
+	mat.set_shader_parameter("rocky", true)
+	rock.surface_set_material(0, mat)
+	var half := SIZE * 0.5 - 6.0
+	var n := 0
+	# Steinfelder wie bei „Die Siedler“ (Kingman, 02.12.): die Felsgruppen stehen gebündelt in wenigen Feldern
+	# statt überall verstreut. Zwei Felder liegen sicher in Reichweite des Startplatzes.
+	var fields: Array = []   # Vector2 Mittelpunkte
+	var ok_spot := func(x: float, z: float) -> bool:
+		return absf(x) < half and absf(z) < half and height(x, z) > WATER_Y + 0.8 and Vector2(x, z).length() > 24.0 and absf(x - river_x(z)) > 9.0
+	var a0 := rng.randf() * TAU
+	for want in 2:
+		for tries in 60:
+			var a := a0 + want * PI + rng.randf_range(-0.9, 0.9)
+			var d := rng.randf_range(30.0, 52.0)
+			var fx := cos(a) * d
+			var fz := sin(a) * d
+			if ok_spot.call(fx, fz) and mountain(fx, fz) < 1.0:
+				fields.append(Vector2(fx, fz))
+				break
+	var cell := 72.0
+	var gx := -half
+	while gx < half:
+		var gz := -half
+		while gz < half:
+			if rng.randf() < 0.8:
+				for tries in 12:
+					var fx := gx + rng.randf_range(8.0, cell - 8.0)
+					var fz := gz + rng.randf_range(8.0, cell - 8.0)
+					if not ok_spot.call(fx, fz):
+						continue
+					var far := true
+					for f: Vector2 in fields:
+						if f.distance_to(Vector2(fx, fz)) < 40.0:
+							far = false
+					if far:
+						fields.append(Vector2(fx, fz))
+						break
+			gz += cell
+		gx += cell
+	var spots: Array = []   # Vector2: Mittelpunkte der einzelnen Felsgruppen
+	for f: Vector2 in fields:
+		var cnt := rng.randi_range(5, 9)
+		var mine: Array = []
+		for tries in 80:
+			if mine.size() >= cnt:
+				break
+			var a := rng.randf() * TAU
+			var d := sqrt(rng.randf()) * (1.6 + sqrt(float(cnt)) * 1.45)
+			var q: Vector2 = f + Vector2(cos(a), sin(a)) * d
+			if height(q.x, q.y) < WATER_Y + 0.5:
+				continue
+			var free := true
+			for o: Vector2 in mine:
+				if o.distance_to(q) < 2.5:
+					free = false
+			if free:
+				mine.append(q)
+		spots.append_array(mine)
+	for sp: Vector2 in spots:
+		var x: float = sp.x
+		var z: float = sp.y
+		var s := rng.randf_range(0.8, 1.25)
+		var tone := rng.randf_range(0.56, 0.66)
+		var warm := rng.randf_range(-0.02, 0.03)
+		var parts: Array = []
+		var nb := rng.randi_range(4, 7)
+		for j in nb:
+			var off := Vector3.ZERO
+			var bs := s * rng.randf_range(1.05, 1.3)
+			if j > 0:
+				var a := rng.randf() * TAU
+				off = Vector3(cos(a), 0, sin(a)) * s * rng.randf_range(0.55, 1.05)
+				bs = s * rng.randf_range(0.45, 0.85)
+			var bx := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3(rng.randf() - 0.5, 0, rng.randf() - 0.5).normalized(), rng.randf_range(-0.22, 0.22))
+			bx = bx.scaled(Vector3(bs, bs * rng.randf_range(0.75, 1.25), bs))
+			var px := x + off.x
+			var pz := z + off.z
+			var c := tone + rng.randf_range(-0.05, 0.06)
+			parts.append({"i": n, "t": Transform3D(bx, Vector3(px, height(px, pz) - 0.08 * bs, pz)), "c": Color(c + warm, c, c - warm * 0.6).srgb_to_linear()})
+			n += 1
+		var rubble: Array = []
+		for j in rng.randi_range(9, 13):
+			var a := rng.randf() * TAU
+			var d := s * rng.randf_range(0.2, 1.7)
+			var px := x + cos(a) * d
+			var pz := z + sin(a) * d
+			var ps := rng.randf_range(0.2, 0.42)
+			var c := tone + rng.randf_range(0.0, 0.1)
+			rubble.append({"i": n, "t": Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(ps, ps * 0.7, ps)), Vector3(px, height(px, pz) - 0.05, pz)), "c": Color(c + warm, c, c - warm * 0.6).srgb_to_linear()})
+			n += 1
+		rocks.append({"pos": Vector3(x, height(x, z), z), "r": s * 1.35, "i": rocks.size(), "left": ROCK_HITS, "max": ROCK_HITS, "parts": parts, "rubble": rubble})
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.mesh = rock
-	mm.instance_count = list.size()
-	for i in list.size():
-		mm.set_instance_transform(i, list[i])
-		var o: Vector3 = list[i].origin
-		rocks.append({"pos": o, "i": i, "t": list[i], "left": 20 if Vector2(o.x, o.z).length() < 60.0 * maxf(1.0, SIZE / 360.0) else 10})   # ergiebiger, Startgegend doppelt
+	mm.instance_count = n
 	rock_mm = mm
+	for k in rocks:
+		for q in k.parts + k.rubble:
+			mm.set_instance_color(q.i, q.c)
+		_rock_show(k)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.name = "Felsen"
 	add_child(mmi)
+
+# Zeigt ein Vorkommen passend zum Rest: Block 0 (der große in der Mitte) geht zuletzt, die äußeren zuerst.
+func _rock_show(k: Dictionary) -> void:
+	var gone: bool = k.get("gone", false)
+	var np: int = k.parts.size()
+	var stage: float = clampf(float(k.left) / float(k.max), 0.0, 1.0) * np
+	for j in np:
+		var q: Dictionary = k.parts[j]
+		var f := 1.0
+		if gone or j >= ceili(stage):
+			f = 0.0001
+		elif j == int(stage):
+			f = 0.4 + 0.6 * (stage - int(stage))
+		rock_mm.set_instance_transform(q.i, Transform3D(q.t.basis.scaled(Vector3.ONE * f), q.t.origin))
+	for q in k.rubble:
+		rock_mm.set_instance_transform(q.i, Transform3D(q.t.basis.scaled(Vector3.ONE * (0.0001 if gone else 1.0)), q.t.origin))
+
+# Vorkommen ganz entfernen (Bauplatz) – auch das Geröll
+func _rock_remove(k: Dictionary) -> void:
+	k.left = 0
+	k.gone = true
+	_rock_show(k)
 
 ## --- Rohstoffe für die Wirtschaft ---
 func nearest_tree(p: Vector3, r: float, alive := true):
@@ -1088,9 +1329,8 @@ func clear_stumps(p: Vector3, r: float) -> void:
 # Nur die Grundfläche – Felsen daneben bleiben für den Steinmetz.
 func clear_rocks(p: Vector3, r: float) -> void:
 	for k in rocks:
-		if k.left > 0 and Vector2(k.pos.x - p.x, k.pos.z - p.z).length() < r:
-			k.left = 0
-			rock_mm.set_instance_transform(k.i, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), k.pos))
+		if not k.get("gone", false) and Vector2(k.pos.x - p.x, k.pos.z - p.z).length() < r + 0.8:
+			_rock_remove(k)
 
 # Büsche und Farne unter einem Bauplatz ausblenden (sonst wachsen sie durch Plätze und Böden)
 func clear_undergrowth(p: Vector3, r: float) -> void:
@@ -1186,9 +1426,8 @@ func nearest_rock(p: Vector3, r: float):
 	return best
 
 func mine_rock(k: Dictionary) -> void:
-	k.left -= 1
-	var f: float = maxf(0.001, 0.35 + 0.65 * k.left / 6.0)
-	rock_mm.set_instance_transform(k.i, Transform3D(k.t.basis.scaled(Vector3.ONE * f), k.pos))
+	k.left = maxi(0, k.left - 1)
+	_rock_show(k)
 
 ## --- Brücken ---
 func walk_height(x: float, z: float) -> float:
@@ -1465,6 +1704,10 @@ func _snap_decor() -> void:
 			r.pos.y += dy
 			if r.has("t"):
 				r.t.origin.y += dy
+			if r.has("parts"):   # Felsgruppe: jeden Block und jedes Geröllstück auf den gezeichneten Boden setzen
+				for q in r.parts + r.rubble:
+					q.t.origin.y += mesh_height(q.t.origin.x, q.t.origin.z) - height(q.t.origin.x, q.t.origin.z)
+				_rock_show(r)
 	for d in deposits:
 		d.pos.y = mesh_height(d.pos.x, d.pos.z)
 
