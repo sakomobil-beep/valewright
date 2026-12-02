@@ -53,3 +53,30 @@ static func wood(margin := 10) -> StyleBox:
 	var sb: StyleBoxTexture = _wood_helper._wood_frame(12)
 	sb.set_content_margin_all(margin + 8)
 	return sb
+
+
+# Fenster mit der Maus verschiebbar machen (Kingman, 02.12.): irgendwo auf den Rahmen oder eine freie Stelle
+# klicken und ziehen. Das Fenster bleibt dabei immer im Bild.
+static func draggable(p: Control) -> void:
+	var st := {"drag": false}
+	p.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			st.drag = e.pressed
+		elif e is InputEventMouseMotion and st.drag:
+			if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				st.drag = false
+				return
+			p.position += e.relative
+			p.set_meta("moved", true)
+			keep_on_screen(p))
+
+# Fenster zurück ins Bild holen, falls es (z. B. nach einer Größenänderung) über den Rand geraten ist
+static func keep_on_screen(p: Control) -> void:
+	if not p.is_inside_tree():
+		return
+	var vs := p.get_viewport_rect().size
+	var pos := p.position
+	pos.x = clampf(pos.x, 0.0, maxf(0.0, vs.x - p.size.x))
+	pos.y = clampf(pos.y, 0.0, maxf(0.0, vs.y - minf(p.size.y, 80.0)))
+	if not pos.is_equal_approx(p.position):
+		p.position = pos

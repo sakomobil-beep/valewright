@@ -11,6 +11,8 @@ uniform float fade_near = 32.0;
 uniform float fade_far = 42.0;   // xz = Position, w = Radius (0 = leer)
 global uniform sampler2D fog_tex : filter_nearest;
 global uniform float fog_size;
+global uniform sampler2D trail_tex : filter_linear;   // Trampelpfade: dort bleibt das Gras niedrig
+global uniform float trail_size;
 varying float fogv;
 varying float hk;
 varying float crest;
@@ -21,6 +23,7 @@ void vertex() {
 	float k = max(VERTEX.y, 0.0);
 	hk = clamp(VERTEX.y / 0.45, 0.0, 1.0);
 	float fs = 1.0 - smoothstep(fade_near, fade_far, length(fo.xz - fade_center));
+	fs *= 1.0 - 0.92 * smoothstep(0.06, 0.45, texture(trail_tex, fo.xz / trail_size + 0.5).r);
 	VERTEX *= fs;
 	k *= fs;
 	// große Böen-Wellen in Windrichtung + kleines Zittern
@@ -50,7 +53,7 @@ void fragment() {
 	if (fogv < 0.5) { discard; }
 	vec3 c = COLOR.rgb;
 	if (gradient) {
-		c *= mix(0.62, 1.15, hk);
+		c *= mix(0.82, 1.1, hk);   // weicher Verlauf (vorher 0.62–1.15: dunkle Halmfüße flimmerten auf hellem Boden)
 		c = mix(c, c * 1.25 + vec3(0.03, 0.04, 0.0), crest * hk * 0.6);   // Glanz auf den Wellenkämmen
 	}
 	ALBEDO = c;

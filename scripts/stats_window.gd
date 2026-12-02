@@ -74,6 +74,7 @@ func toggle(m := "stats") -> void:
 	win.grow_vertical = Control.GROW_DIRECTION_BOTH
 	win.custom_minimum_size = Vector2(820, 580)
 	layer.add_child(win)
+	UiIcons.draggable(win)
 	# dunkler, fast deckender Hintergrund, damit Zahlen gut lesbar sind
 	var inner := PanelContainer.new()
 	var ib := StyleBoxFlat.new()

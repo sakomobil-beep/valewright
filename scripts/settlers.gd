@@ -771,8 +771,10 @@ func _next_job(w: Dictionary) -> void:
 			var bend: Vector3 = wl.to_global(Vector3(1.45, 0, 1.5)) if wl else b.pos
 			bend.y = terrain.walk_height(bend.x, bend.z)
 			var wpp: Vector3 = pickup_of(b)
+			var wfront: Vector3 = wpp + Vector3(0, 0, 0.9).rotated(Vector3.UP, b.node.rotation.y)   # Platz vor dem Abholplatz – von dort gerade zur Kurbel
 			w.q = [
-				{"go": bend if wl else door_of(b)},
+				{"go": wfront if wl else door_of(b)},
+				{"walk": bend, "checked": true},
 				{"walk": crank, "checked": true},
 				{"face": hub if wl else b.pos},
 				{"fn": func(): _well_turn(wl, 0.0, 1.0, dur)},   # Kurbel drehen, Eimer kommt hoch

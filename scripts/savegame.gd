@@ -25,6 +25,7 @@ func save(slot: String) -> void:
 		bl.append({"type": b.type, "pos": _v(b.pos), "rot": snappedf(b.node.rotation.y, 0.001), "build": b.build,
 			"lvl": b.get("lvl", 0), "sat": b.get("sat", 0), "garrison": main.military.soldiers.filter(func(x): return x.get("home") == b and x.state == "garrison").map(func(x): return [x.kind, x.rank, x.get("militia", false)]) if b.get("owner", 0) == 0 and main.military.is_military(b.type) else b.get("garrison", 0), "claimed": b.get("claimed", false), "site_in": b.get("site_in", {}), "site_level": b.get("site_level", 1.0), "in": b.get("in", {}), "out": b.get("out", {}), "orders": b.get("orders", 0), "wo": b.get("wo", {}), "trS": b.get("trS", 0), "trB": b.get("trB", 0), "promo": b.get("promo", 0), "tq": b.get("tq", []), "tq_t": b.get("tq_t", 0.0), "plots": b.get("plots", []).map(func(q): return [q.state, q.growth]), "pigs": b.get("pigs", []).map(func(q): return q.growth), "wname": b.get("wname", ""), "wtrait": b.get("wtrait", ""), "cyc": b.get("cyc", 0)})
 	d.buildings = bl
+	d.trails = main.trails.pack()
 	d.bridges = t.bridges.map(func(br): return {"a": _v(br.a), "b": _v(br.b), "y": br.y, "len": br.get("len", 0.0)})
 	var dead: Array = []
 	for i in t.trees.size():
@@ -68,6 +69,8 @@ func apply(d: Dictionary) -> void:
 	if d.has("fog") and int(d.get("fog_n", 0)) == main.fog.explored.size():
 		main.fog.explored = Marshalls.base64_to_raw(d.fog).decompress(int(d.fog_n), FileAccess.COMPRESSION_DEFLATE)
 		main.fog._dirty = true
+	if d.has("trails"):
+		main.trails.unpack(d.trails)
 	var e: Node = main.economy
 	var t: Node3D = main.terrain
 	var m: Node3D = main.military

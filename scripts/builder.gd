@@ -3,6 +3,10 @@ extends Node3D
 ## Zweistufig wie in der Browser-Version, damit man nicht versehentlich falsch baut.
 
 const SCALE := 1.5
+# Maßstab je Gebäudetyp – der Brunnen war neben den Häusern zu groß (Kingman, 02.12.): etwa 2/3
+const TYPE_SCALE := {"brunnen": 0.95}
+func scale_of(t: String) -> float:
+	return float(TYPE_SCALE.get(t, SCALE))
 
 var terrain: Node3D
 var economy: Node
@@ -135,6 +139,7 @@ func setup_ui(layer: CanvasLayer) -> void:
 	info_panel.custom_minimum_size = Vector2(400, 0)
 	info_panel.visible = false
 	layer.add_child(info_panel)
+	UiIcons.draggable(info_panel)
 	var ivb := VBoxContainer.new()
 	ivb.add_theme_constant_override("separation", 8)
 	# Inhalt scrollt, damit das Fenster nie über die Minikarte reicht
@@ -388,6 +393,7 @@ func _make_person_panel(layer: CanvasLayer) -> void:
 	person_panel.custom_minimum_size = Vector2(340, 0)
 	person_panel.visible = false
 	layer.add_child(person_panel)
+	UiIcons.draggable(person_panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	person_panel.add_child(vb)
@@ -778,7 +784,7 @@ func model(t: String, lvl := 0) -> Node3D:
 		ps = load("res://models/handwerkskammer.tscn")
 	elif t == "brunnen":
 		var wl: Node3D = Well.build()   # Ziehbrunnen im Fachwerkstil mit Kurbel, Seil und Eimer (scripts/well.gd)
-		wl.scale = Vector3.ONE * SCALE
+		wl.scale = Vector3.ONE * scale_of(t)
 		_shadows(wl)
 		return wl
 	elif t == "wachstube":
@@ -1087,6 +1093,13 @@ func _fit_ui() -> void:
 		var want := info_vb.get_combined_minimum_size().y
 		info_scroll.custom_minimum_size = Vector2(info_vb.get_combined_minimum_size().x, minf(want, maxf(120.0, avail)))
 		info_panel.reset_size()
+		# Fenster sitzt rechts am Rand – außer der Spieler hat es selbst verschoben. (Früher blieb es nach einem
+		# sehr breiten Inhalt links hängen und ragte aus dem Bild.)
+		for pn in [info_panel, person_panel]:
+			if pn and pn.visible:
+				if not pn.get_meta("moved", false):
+					pn.position.x = vs.x - 14.0 - pn.size.x
+				UiIcons.keep_on_screen(pn)
 	# Baumenü-Leiste darf nicht unter die Minikarte ragen
 	var bar: Control = type_scroll.get_parent().get_parent() if type_scroll else null
 	if bar:
@@ -2213,7 +2226,7 @@ func place_loaded(sv: Dictionary) -> void:
 	n.position = p
 	n.rotation.y = float(sv.rot)
 	add_child(n)
-	var rec := {"type": t, "pos": p, "node": n, "build": float(sv.build), "s": SCALE, "t": 0.0, "status": "ST_BUILDING", "owner": 0, "loaded": true}
+	var rec := {"type": t, "pos": p, "node": n, "build": float(sv.build), "s": scale_of(t), "t": 0.0, "status": "ST_BUILDING", "owner": 0, "loaded": true}
 	if t == "wohnhaus":
 		rec.merge({"lvl": lvl, "sat": int(sv.get("sat", 0)), "bad": 0, "ht": 0.0, "tax": 0.0, "status": "ST_HOUSE_OK", "miss": []})
 	buildings.append(rec)
@@ -2276,7 +2289,7 @@ func confirm() -> void:
 	n.rotation.y = ghost_rot
 	add_child(n)
 	n.scale = Vector3.ONE * SCALE   # Baustelle: Teile erscheinen von unten nach oben (construction.gd)
-	var rec := {"type": placing, "pos": p, "node": n, "build": 0.0, "s": SCALE, "t": 0.0, "status": "ST_BUILDING"}
+	var rec := {"type": placing, "pos": p, "node": n, "build": 0.0, "s": scale_of(placing), "t": 0.0, "status": "ST_BUILDING"}
 	buildings.append(rec)
 	rec["cost_at"] = economy.cost_of(placing)
 	economy.buildings.append(rec)

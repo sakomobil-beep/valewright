@@ -73,6 +73,7 @@ func _build() -> void:
 	p.offset_top = 90
 	main.ui_layer.add_child(p)
 	_win = p
+	UiIcons.draggable(p)
 	var vb := VBoxContainer.new()
 	p.add_child(vb)
 	var gold := Color(0.91, 0.77, 0.42)

@@ -301,13 +301,31 @@ func _ready() -> void:
 	_make_deposits()
 	_snap_decor()
 
+# große Wiesenflecken: -1 = satt/dunkel … +1 = hell/trocken (auch das Gras richtet seine Farbe danach)
+func meadow_shade(x: float, z: float) -> float:
+	return clampf(detail.get_noise_2d(x * 0.24 + 300.0, z * 0.24 - 170.0) * 2.6, -1.0, 1.0)
+
+# kahle Erdstellen in der Wiese (0 … 1), selten und klein
+func earth_k(x: float, z: float) -> float:
+	return smoothstep(0.40, 0.50, detail.get_noise_2d(x * 2.3 - 90.0, z * 2.3 + 410.0))
+
 func _ground_color(x: float, z: float, h: float, steep: float) -> Color:
 	var v := clampf(detail.get_noise_2d(x * 0.6, z * 0.6) + 0.5, 0.0, 1.0)
 	# Wiesenfarben wie im Browser (0x8fae4e / 0xb3b552): warmes Gelbgrün
 	# saftigeres Wiesengrün (Wunsch Kingman: grüner, passt besser zum Flair)
 	var grass := Color("74a644").lerp(Color("9cb84c"), v)
+	# Boden lebendiger (Kingman, 02.12.): große hellere und dunklere Wiesenflecken, dunkler Waldboden,
+	# ein paar erdige Stellen und ein Erdstreifen zwischen Ufersand und Wiese
+	var sh := meadow_shade(x, z)
+	grass = grass.lerp(Color("5c9438"), clampf(-sh, 0.0, 1.0) * 0.75)   # satte, dunklere Flecken
+	grass = grass.lerp(Color("b6c45e"), clampf(sh, 0.0, 1.0) * 0.7)     # helle, trockenere Flecken
 	grass = grass.lerp(Color("6a9a40"), clampf((h - 4.0) / 8.0, 0.0, 0.5))
+	var wood := smoothstep(forest_k - 0.06, forest_k + 0.16, noise.get_noise_2d(x * 3.0 + 50.0, z * 3.0 - 20.0))
+	grass = grass.lerp(Color("587c34").lerp(Color("6e6a3c"), v * 0.6), wood * 0.7)   # Waldboden: moosig bis erdig
+	grass = grass.lerp(Color("94804e"), earth_k(x, z) * 0.8)   # kahle Erdstellen
 	var c := grass
+	if h < WATER_Y + 1.7:
+		c = c.lerp(Color("8c7c4c"), clampf((WATER_Y + 1.7 - h) / 0.7, 0.0, 1.0) * (0.45 + 0.3 * v))   # feuchte Erde über dem Sand
 	if h < WATER_Y + 0.9:
 		c = c.lerp(Color(0.8, 0.72, 0.52), clampf((WATER_Y + 0.9 - h) / 0.8, 0.0, 1.0))   # Sand am Ufer
 	var mh := mountain(x, z)

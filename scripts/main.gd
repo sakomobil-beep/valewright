@@ -29,6 +29,7 @@ var terrain: Node3D
 var fps_label: Label
 var rb
 var fog
+var trails
 var ui_layer: CanvasLayer
 var toast_box: VBoxContainer
 
@@ -40,6 +41,10 @@ func _ready() -> void:
 	fog.name = "Nebel"
 	fog.setup(terrain)
 	add_child(fog)
+	trails = preload("res://scripts/trails.gd").new()   # Trampelpfade
+	trails.name = "Pfade"
+	trails.setup(terrain)
+	add_child(trails)
 	terrain.name = "Gelaende"
 	add_child(terrain)
 	_build_lager()
@@ -81,6 +86,7 @@ func _ready() -> void:
 	rb.settlers = settlers
 	rb.military = military
 	fog.settlers = settlers
+	trails.settlers = settlers
 	$Baustellen.settlers = settlers
 	fog.military = military
 	$Tiere.settlers = settlers

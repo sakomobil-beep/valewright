@@ -122,6 +122,7 @@ func setup(layer: CanvasLayer) -> void:
 	panel.custom_minimum_size = Vector2(300, 0)
 	panel.visible = mission != 0 or _victory() != "endless"
 	layer.add_child(panel)
+	UiIcons.draggable(panel)
 	label = Label.new()
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

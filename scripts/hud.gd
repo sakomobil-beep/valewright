@@ -325,6 +325,7 @@ func open_window(kind: String) -> void:
 	_win.offset_top = 64
 	_win.custom_minimum_size = Vector2(430, 0)
 	layer.add_child(_win)
+	UiIcons.draggable(_win)
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(420, 460)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

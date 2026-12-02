@@ -3,6 +3,8 @@ render_mode diffuse_lambert, specular_disabled;
 // Boden: Grundfarbe aus Vertexfarbe + feine Detailvariation, Felsbänder an Hängen
 global uniform sampler2D fog_tex : filter_linear;
 global uniform float fog_size;
+global uniform sampler2D trail_tex : filter_linear;   // Trampelpfade (scripts/trails.gd)
+global uniform float trail_size;
 varying vec3 wpos;
 varying vec3 wnorm;
 
@@ -32,6 +34,12 @@ void fragment() {
 	float spots = vnoise(wpos.xz * 4.0) * 0.5 + vnoise(wpos.xz * 9.0) * 0.5;
 	c *= mix(1.0, (0.78 + 0.34 * spots) * (1.0 - 0.18 * vein), mtn);
 	c *= mix(1.0, 0.9 + 0.2 * steep, mtn);
+	// Trampelpfade: festgetretene Erde, Rand leicht ausgefranst
+	float tr = texture(trail_tex, wpos.xz / trail_size + 0.5).r;
+	tr += (vnoise(wpos.xz * 2.4) - 0.5) * 0.14 * step(0.02, tr);
+	float tk = smoothstep(0.10, 0.62, tr) * (1.0 - smoothstep(0.35, 0.6, steep));
+	vec3 earth = pow(vec3(0.60, 0.50, 0.33), vec3(2.2)) * (0.82 + 0.36 * vnoise(wpos.xz * 3.1));
+	c = mix(c, earth, tk * 0.88);
 	float e = texture(fog_tex, wpos.xz / fog_size + 0.5).r;
 	c = mix(c * 0.12 + vec3(0.016, 0.019, 0.026) * 0.88, c, e);
 	ALBEDO = c;
