@@ -23,6 +23,8 @@ func chapter_done(id: int) -> void:
 	f.store_string(JSON.stringify(campaign))
 
 func new_game(c: Dictionary) -> void:
+	if not c.has("mtn_v"):
+		c["mtn_v"] = 2   # neue Spiele: jeder Gebirgszug mit eigenem Charakter (alte Spielstände behalten ihre Berge)
 	cfg = c
 	load_data = null
 	started = true

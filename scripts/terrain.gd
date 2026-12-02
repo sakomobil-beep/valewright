@@ -38,6 +38,8 @@ func prepare(cfg: Dictionary) -> void:
 	for k in gen:
 		gen[k] = String(cfg.get(k, gen[k]))
 	world_seed = int(cfg.get("seed", 4711))
+	mtn_v = int(cfg.get("mtn_v", 1))
+	range_style = []
 	noise.seed = world_seed
 	detail.seed = world_seed + 88
 	# Kartengröße in Metern: neue Spiele geben map_m mit (360/480/640/800),
@@ -153,7 +155,54 @@ var terraces := true
 const TERRACE_STEP := 2.8
 const MOUNT_MAX := 11.0
 
+# Jeder Gebirgszug hat seinen eigenen Charakter (Kingman, 02.12.: „die Gebirgszüge sehen immer ähnlich aus“):
+#  Tafelberg – niedrig, breite ebene Stufen · Kammgebirge – lang und schmal, hoher zerfurchter Grat ·
+#  Kuppen – runde, weiche Buckel ohne Stufen · Zackengebirge – hoch, viele schmale Stufen, schroff
+# Nur für neue Spiele (mtn_v 2) – ältere Spielstände behalten ihre Berge.
+var mtn_v := 1
+var range_style: Array = []
+const MTN_TYPES := [
+	{"max": 8.5, "step": 3.0, "flat": 0.8, "ridge": 2.5, "rfreq": 1.6, "narrow": 1.0, "spike": 0.0},     # Tafelberg (bleibt grün und bewaldet)
+	{"max": 14.5, "step": 3.4, "flat": 0.55, "ridge": 13.0, "rfreq": 2.6, "narrow": 1.45, "spike": 4.0},  # Kammgebirge
+	{"max": 10.5, "step": 0.0, "flat": 0.7, "ridge": 4.0, "rfreq": 1.2, "narrow": 1.0, "spike": 1.2},    # Kuppen
+	{"max": 15.5, "step": 2.2, "flat": 0.6, "ridge": 10.0, "rfreq": 3.4, "narrow": 1.12, "spike": 5.5},   # Zackengebirge
+]
+func _mountain_v2(x: float, z: float) -> float:
+	var total := 0.0
+	for ri in ranges.size():
+		var st: Dictionary = range_style[ri]
+		var raw := 0.0
+		for mi in ranges[ri]:
+			var m: Dictionary = mountains[mi]
+			var ox: float = x - m.p.x
+			var oz: float = z - m.p.y
+			var along: float = ox * st.dir.x + oz * st.dir.y
+			var across: float = (-ox * st.dir.y + oz * st.dir.x) * st.narrow
+			var d := sqrt(along * along + across * across)
+			var rr: float = m.r * 1.6
+			if d < rr:
+				var k := 1.0 - d / rr
+				var shape := k * k * (3.0 - 2.0 * k)
+				var ridge := 1.0 - absf(noise.get_noise_2d(x * st.rfreq + 400.0 + ri * 37.0, z * st.rfreq))
+				raw += m.h * shape * (0.82 + 0.18 * noise.get_noise_2d(x * 0.9, z * 0.9)) + ridge * ridge * ridge * st.ridge * shape
+		if raw <= 0.0:
+			continue
+		var h: float = st.max * (1.0 - exp(-raw / 9.0))
+		if terraces and st.step > 0.0:
+			var t: float = h / st.step
+			var fl := floorf(t)
+			var e := clampf((t - fl - st.flat) / (1.0 - st.flat), 0.0, 1.0)
+			e = e * e * (3.0 - 2.0 * e)
+			h = lerpf(h, (fl + e) * st.step, smoothstep(0.6, 2.4, h))
+		if st.spike > 0.0:   # Gipfel und Grate oben auf dem Zug – kein flacher Deckel
+			var pk := 1.0 - absf(noise.get_noise_2d(x * st.rfreq * 1.7 - 90.0 + ri * 53.0, z * st.rfreq * 1.7 + 30.0))
+			h += pk * pk * pk * st.spike * smoothstep(0.45, 0.9, h / st.max)
+		total += h
+	return total
+
 func mountain(x: float, z: float) -> float:
+	if mtn_v >= 2:
+		return _mountain_v2(x, z)
 	var raw := _mountain_raw(x, z)
 	if not terraces or raw <= 0.0:
 		return raw
@@ -1528,6 +1577,16 @@ func _add_range(chain: Array) -> void:
 		c.rg = ranges.size()
 		idx.append(mountains.size())
 		mountains.append(c)
+	# Charakter dieses Zugs: reihum ein anderer Typ (Start je Karte verschieden), dazu etwas Streuung
+	var ri := ranges.size()
+	var rs := RandomNumberGenerator.new()
+	rs.seed = world_seed * 31 + ri * 977 + 5
+	var st: Dictionary = MTN_TYPES[(absi(world_seed) + ri) % MTN_TYPES.size()].duplicate()
+	st.max *= rs.randf_range(0.9, 1.12)
+	st.ridge *= rs.randf_range(0.8, 1.25)
+	var dv: Vector2 = chain[-1].p - chain[0].p
+	st.dir = dv.normalized() if dv.length() > 1.0 else Vector2(1, 0)
+	range_style.append(st)
 	ranges.append(idx)
 
 func _make_deposits() -> void:
