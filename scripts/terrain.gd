@@ -1066,6 +1066,14 @@ func clear_stumps(p: Vector3, r: float) -> void:
 			_show_stump(t, false)
 	clear_undergrowth(p, r)
 
+# Felsen unter einem Bauplatz verschwinden wie die Bäume (Kingman, 02.12.: sonst liegen sie im Marktplatz oder im Hausgarten).
+# Nur die Grundfläche – Felsen daneben bleiben für den Steinmetz.
+func clear_rocks(p: Vector3, r: float) -> void:
+	for k in rocks:
+		if k.left > 0 and Vector2(k.pos.x - p.x, k.pos.z - p.z).length() < r:
+			k.left = 0
+			rock_mm.set_instance_transform(k.i, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), k.pos))
+
 # Büsche und Farne unter einem Bauplatz ausblenden (sonst wachsen sie durch Plätze und Böden)
 func clear_undergrowth(p: Vector3, r: float) -> void:
 	for nm in ["Buesche", "Farne"]:

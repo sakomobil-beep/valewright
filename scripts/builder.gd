@@ -2218,6 +2218,7 @@ func place_loaded(sv: Dictionary) -> void:
 		rec.merge({"lvl": lvl, "sat": int(sv.get("sat", 0)), "bad": 0, "ht": 0.0, "tax": 0.0, "status": "ST_HOUSE_OK", "miss": []})
 	buildings.append(rec)
 	terrain.clear_stumps(p, float(economy.type_info(t).r) * SCALE + 2.5)
+	terrain.clear_rocks(p, float(economy.type_info(t).r) * SCALE + 0.3)
 	economy.buildings.append(rec)
 	rec["in"] = sv.get("in", {}).duplicate()
 	rec.inc = {}
@@ -2280,6 +2281,7 @@ func confirm() -> void:
 	rec["cost_at"] = economy.cost_of(placing)
 	economy.buildings.append(rec)
 	terrain.clear_stumps(p, float(economy.type_info(placing).r) * SCALE + 2.5)
+	terrain.clear_rocks(p, float(economy.type_info(placing).r) * SCALE + 0.3)
 	if settlers:
 		settlers.sfx("place")
 		settlers.on_building_placed(rec)
@@ -2313,6 +2315,8 @@ func _swap_house(b: Dictionary) -> void:
 			top = maxf(top, lb.end.y * src.scale.x)
 			half.x = maxf(half.x, maxf(absf(lb.position.x), absf(lb.end.x)) * src.scale.x)
 			half.y = maxf(half.y, maxf(absf(lb.position.z), absf(lb.end.z)) * src.scale.x)
+	terrain.clear_stumps(b.pos, half.length() + 0.4)   # größeres Haus/Garten: Bäume, Büsche und Felsen darunter weg
+	terrain.clear_rocks(b.pos, half.length() + 0.4)
 	half = Vector2(minf(half.x, 3.2), minf(half.y, 3.2)) + Vector2(0.45, 0.45)
 	top = minf(top, 7.5)
 	var sc := _scaffold(half, top)

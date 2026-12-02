@@ -4,6 +4,8 @@ extends Node
 ## Verkaufen bringt Wert ÷ 3 Münzen (höchstens 5 Münzen je Besuch).
 
 const VAL := {"trauben": 2, "wein": 5, "schmuck": 8, "milch": 2, "raeucherfisch": 3, "wurst": 3, "kaese": 4, "kuchen": 4, "stamm": 1, "stein": 1, "getreide": 1, "wasser": 1, "lehm": 1, "flachs": 1, "hopfen": 1, "wolle": 1, "bretter": 2, "mehl": 2, "eisenerz": 2, "kohle": 2, "fisch": 2, "schwein": 2, "honig": 2, "sehne": 2, "golderz": 3, "brot": 3, "schinken": 3, "stoff": 3, "bier": 3, "kruege": 3, "ziegel": 3, "kerzen": 3, "eisenbarren": 4, "kleidung": 4, "met": 4, "kampfstock": 4, "werkzeug": 6, "pfeile": 5, "schild": 7, "bogen": 7, "schwert": 8, "karren": 10}
+# Waren, die es im Spiel gerade nicht gibt (Wurst, Krüge, Met, Kerzen, Käse, Räucherfisch) – nicht beim Händler anbieten
+const HIDDEN := ["wurst", "kruege", "met", "kerzen", "kaese", "raeucherfisch"]
 const COME := 240.0
 const STAY := 120.0
 
@@ -84,6 +86,8 @@ func _build() -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	sc.add_child(grid)
 	for k in VAL:
+		if k in HIDDEN:
+			continue
 		var row := HBoxContainer.new()
 		row.custom_minimum_size = Vector2(220, 0)
 		row.add_child(UiIcons.icon_rect(k, 26))
@@ -114,10 +118,13 @@ func _build() -> void:
 	for ob in [give, take]:
 		ob.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		for k in VAL:
+			if k in HIDDEN:
+				continue
 			ob.add_item("%s (%d)" % [tr("ITEM_" + k.to_upper()), e.stock.get(k, 0)])
 			ob.set_item_metadata(ob.item_count - 1, k)
-	give.select(VAL.keys().find(_tg))
-	take.select(VAL.keys().find(_tt))
+	var shown: Array = VAL.keys().filter(func(x): return not x in HIDDEN)
+	give.select(shown.find(_tg))
+	take.select(shown.find(_tt))
 	var info := Label.new()
 	info.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var do := Button.new()

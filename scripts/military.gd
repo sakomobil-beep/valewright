@@ -829,15 +829,24 @@ func _place_on_post(s: Dictionary, b: Dictionary) -> void:
 		s.w.on_post = true
 		return
 
-# Übung auf dem Kasernenhof (wie soldierAI im Browser)
+# Übung auf dem Kasernenhof (wie soldierAI im Browser) – jeder Kämpfer hat seinen festen Übungsplatz:
+# Bogenschützen im Hof vor der Zielscheibe, Schwertkämpfer vor den Strohpuppen (nicht im Zaun, nicht aufeinander)
+const DRILL_BOW := [[-0.45, 2.0], [0.05, 2.05], [-0.45, 1.55], [0.05, 1.6], [0.55, 2.0], [0.55, 1.55]]
+const DRILL_SWORD := [[1.8, 3.2], [2.3, 3.2], [1.8, 3.75], [2.3, 3.75], [1.8, 4.3], [2.3, 4.3]]
 func _drill(s: Dictionary, k: Dictionary) -> void:
 	var w: Dictionary = s.w
 	if not w.q.is_empty():
 		return
 	var bow: bool = s.get("kind", "") == "bogen"
+	var mates: Array = soldiers.filter(func(x): return x.owner == 0 and x.state == "idle" and (x.get("kind", "") == "bogen") == bow)
+	var i: int = maxi(0, mates.find(s))
+	var slots: Array = DRILL_BOW if bow else DRILL_SWORD
+	var sl: Array = slots[i % slots.size()]
 	var sc: float = k.node.scale.x
-	var spot: Vector3 = (Vector3(-1.2 + randf() * 0.8, 0, 2.6) if bow else Vector3(1.4 + randf() * 0.6, 0, 2.4 + randf() * 0.4)).rotated(Vector3.UP, k.node.rotation.y) * sc + k.pos
-	var look: Vector3 = (Vector3(-1.6, 0, -2.4) if bow else Vector3(2.6, 0, 2.6)).rotated(Vector3.UP, k.node.rotation.y) * sc + k.pos
+	var jit := Vector3(randf_range(-0.04, 0.04), 0, randf_range(-0.04, 0.04)) if i >= slots.size() else Vector3.ZERO
+	var spot: Vector3 = (Vector3(sl[0], 0, sl[1]) + jit).rotated(Vector3.UP, k.node.rotation.y) * sc + k.pos
+	var tgt: Vector3 = Vector3(-1.6, 0, 1.2) if bow else Vector3(sl[0], 0, 2.6)   # Zielscheibe / eigene Strohpuppe
+	var look: Vector3 = tgt.rotated(Vector3.UP, k.node.rotation.y) * sc + k.pos
 	spot.y = terrain.height(spot.x, spot.z)
 	w.q = [{"go": spot}, {"face": look}, {"anim": "shoot" if bow else "chop", "wait": 2.0 + randf() * 2.0}]
 

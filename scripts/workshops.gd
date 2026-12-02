@@ -18,9 +18,9 @@ const OUT := {"id": "out", "p": [0.4, 1.5], "l": [0.4, 0.5], "a": "push", "t": 0
 
 const STEPS := {
 	"muehle": [
-		{"id": "take", "p": [-2.85, 1.3], "l": [-2.85, 0.45], "a": "push", "t": 0.1},
+		{"id": "take", "direct": true, "p": [-2.85, 1.3], "l": [-2.85, 0.45], "a": "push", "t": 0.1},
 		{"id": "pour", "hw": "getreide", "p": [-1.75, 1.15], "l": [-1.75, 0.35], "a": "push", "t": 0.14},
-		{"id": "grind", "p": [0.6, 1.75], "l": [0.6, 0.75], "a": "carve", "t": 0.34},
+		{"id": "grind", "direct": true, "p": [0.6, 1.75], "l": [0.6, 0.75], "a": "carve", "t": 0.34},
 		{"id": "chute", "p": [2.45, 2.35], "l": [2.75, 1.75], "a": "push", "t": 0.2},
 		{"id": "stack", "hw": "mehl", "p": [1.0, 2.75], "l": [1.7, 2.25], "a": "push", "t": 0.14}],
 	"saegewerk": [
@@ -30,16 +30,16 @@ const STEPS := {
 		{"id": "unload", "via": [-2.5, 1.9], "p": [-2.5, -0.85], "l": [-1.75, -0.85], "a": "push", "h": "bretter2", "t": 0.1},
 		{"id": "stack", "hw": "bretter2", "via": [-2.5, 2.1], "p": [1.3, 2.9], "l": [2.1, 2.55], "a": "push", "t": 0.14}],
 	"schmied": [
-		{"id": "heat", "p": [2.15, 0.4], "l": [2.15, -0.45], "a": "stoke", "t": 0.3},
+		{"id": "heat", "direct": true, "via": [2.5, 1.5], "p": [2.15, 0.4], "l": [2.15, -0.45], "a": "stoke", "t": 0.3},
 		{"id": "forge", "hw": "eisenbarren", "p": [1.72, 1.4], "l": [1.8, 0.8], "a": "hammer", "t": 0.5},
 		{"id": "finish", "p": [1.72, 1.4], "l": [1.8, 0.8], "a": "carve", "t": 0.14}],
 	"goldschmied": [
-		{"id": "melt", "p": [2.25, 0.4], "l": [2.25, -0.15], "a": "stoke", "t": 0.24},
+		{"id": "melt", "direct": true, "via": [2.5, 1.5], "p": [2.25, 0.4], "l": [2.25, -0.15], "a": "stoke", "t": 0.24},
 		{"id": "pour", "p": [2.55, 0.25], "l": [2.6, -0.3], "a": "push", "t": 0.14},
 		{"id": "craft", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "carve", "t": 0.34},
 		{"id": "polish", "hw": "schmuck", "p": [1.8, 1.55], "l": [1.8, 0.85], "a": "push", "t": 0.12}],
 	"muenzpraege": [
-		{"id": "melt", "p": [2.4, 0.35], "l": [2.4, -0.2], "a": "stoke", "t": 0.24},
+		{"id": "melt", "direct": true, "via": [2.55, 1.5], "p": [2.4, 0.35], "l": [2.4, -0.2], "a": "stoke", "t": 0.24},
 		{"id": "cast", "p": [2.65, 0.25], "l": [2.75, -0.35], "a": "push", "t": 0.12},
 		{"id": "press", "p": [1.75, 1.45], "l": [1.75, 0.85], "a": "hammer", "t": 0.44},
 		{"id": "count", "hw": "muenzen", "p": [1.75, 1.45], "l": [1.75, 0.85], "a": "carve", "t": 0.1}],
@@ -58,16 +58,17 @@ const STEPS := {
 		{"id": "hang", "hw": "schinken", "p": [2.2, 0.15], "l": [2.62, 0.1], "a": "push", "t": 0.2,
 			"back": [[2.35, 0.75], [2.55, 1.7]]}],   # rechts am Schlachttisch vorbei direkt zum Abholplatz (kein Umweg um die Kammer)
 	"raeucherei": [
-		{"id": "gut", "p": [2.6, 1.75], "l": [2.6, 1.2], "a": "carve", "t": 0.2},
+		{"id": "gut", "direct": true, "p": [2.6, 1.75], "l": [2.6, 1.2], "a": "carve", "t": 0.2},
 		{"id": "load", "hw": "fisch", "p": [1.95, 0.95], "l": [1.95, 0.2], "a": "push", "t": 0.14},
 		{"id": "smoke", "p": [1.95, 0.95], "l": [1.95, 0.2], "a": "stoke", "t": 0.32},
 		{"id": "unload", "hw": "raeucherfisch", "p": [1.95, 0.95], "l": [1.95, 0.2], "a": "push", "t": 0.14}],
 	"brauerei": [
 		{"id": "mash", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "push", "t": 0.14},
 		{"id": "boil", "p": [1.85, 1.45], "l": [1.85, 0.55], "a": "stoke", "t": 0.36},
-		{"id": "fill", "hw": "bier", "p": [2.6, 0.75], "l": [2.85, 0.45], "a": "push", "t": 0.2}],
+		{"id": "fill", "hw": "bier", "p": [2.6, 0.75], "l": [2.85, 0.45], "a": "push", "t": 0.2,
+			"back": [[2.4, 1.7]]}],   # vom Gärbottich direkt nach vorn zum Abholplatz (nicht rechts ums Eck)
 	"kelterei": [
-		{"id": "stomp", "p": [2.15, 1.2], "l": [2.55, 1.15], "a": "push", "t": 0.3},
+		{"id": "stomp", "direct": true, "p": [2.15, 1.2], "l": [2.55, 1.15], "a": "push", "t": 0.3},
 		{"id": "press", "p": [1.85, 1.15], "l": [1.85, 0.3], "a": "push", "t": 0.36},
 		{"id": "fill", "hw": "wein", "p": [1.85, 1.15], "l": [1.85, 0.78], "a": "push", "t": 0.14}],
 	"kaeserei": [
@@ -80,46 +81,46 @@ const STEPS := {
 		{"id": "bake", "p": [2.45, 0.45], "l": [2.45, -0.2], "a": "stoke", "t": 0.26},
 		{"id": "decor", "hw": "kuchen", "p": [1.85, 1.4], "l": [1.85, 0.9], "a": "carve", "t": 0.14}],
 	"baeckerei": [
-		{"id": "knead", "p": [2.55, 1.6], "l": [2.55, 1.15], "a": "push", "t": 0.18},
+		{"id": "knead", "direct": true, "p": [2.55, 1.6], "l": [2.55, 1.15], "a": "push", "t": 0.18},
 		{"id": "shape", "p": [2.55, 1.6], "l": [2.55, 1.15], "a": "carve", "t": 0.14},
 		{"id": "bake", "p": [1.95, 0.95], "l": [1.95, 0.15], "a": "stoke", "t": 0.3},
 		{"id": "take", "hw": "brot", "p": [1.95, 0.95], "l": [1.95, 0.15], "a": "push", "t": 0.12}],
 	"toepfer": [
 		{"id": "wedge", "p": [-1.6, 1.85], "l": [-1.6, 1.2], "a": "push", "t": 0.18},
 		{"id": "mould", "p": [-0.45, 1.85], "l": [-0.45, 1.25], "a": "carve", "t": 0.22},
-		{"id": "dry", "p": [1.55, 1.75], "l": [2.25, 1.75], "a": "push", "t": 0.12},
+		{"id": "dry", "direct": true, "p": [1.55, 1.75], "l": [2.25, 1.75], "a": "push", "t": 0.12},
 		{"id": "fire", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "stoke", "t": 0.3},
-		{"id": "take", "hw": "ziegel", "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "push", "t": 0.1}],
+		{"id": "take", "hw": "ziegel", "back": [[1.55, 1.75]], "p": [2.15, 0.15], "l": [2.6, -0.55], "a": "push", "t": 0.1}],
 	"weberei": [
 		{"id": "spin", "direct": true, "p": [2.65, 1.62], "l": [2.65, 1.15], "a": "carve", "t": 0.24},   # vom Bringplatz direkt zum Spinnrad
 		{"id": "weave", "p": [1.85, 1.05], "l": [1.85, 0.3], "a": "push", "t": 0.42},
 		{"id": "roll", "hw": "stoff", "p": [1.85, 1.05], "l": [1.85, 0.3], "a": "carve", "t": 0.1}],
 	"schneider": [
-		{"id": "cut", "p": [1.85, 1.2], "l": [1.85, 0.75], "a": "carve", "t": 0.3},
+		{"id": "cut", "direct": true, "p": [1.85, 1.2], "l": [1.85, 0.75], "a": "carve", "t": 0.3},
 		{"id": "sew", "p": [2.6, 1.62], "l": [2.6, 1.3], "a": "carve", "t": 0.34},
 		{"id": "fold", "hw": "kleidung", "p": [2.6, 1.62], "l": [2.6, 1.3], "a": "push", "t": 0.1}],
 	"seilerei": [
-		{"id": "comb", "p": [2.3, 1.6], "l": [2.3, 1.15], "a": "carve", "t": 0.22},
+		{"id": "comb", "direct": true, "p": [2.3, 1.6], "l": [2.3, 1.15], "a": "carve", "t": 0.22},
 		{"id": "twist", "p": [1.68, 0.62], "l": [1.68, 0.2], "a": "push", "t": 0.38},
 		{"id": "coil", "hw": "sehne", "p": [1.8, 1.0], "l": [1.8, 1.35], "a": "carve", "t": 0.14}],
 	"bogenbauer": [
 		{"id": "plane", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "saw", "t": 0.3},
 		{"id": "fletch", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "carve", "t": 0.18},
-		{"id": "tiller", "p": [2.3, -0.1], "l": [2.75, -0.1], "a": "push", "t": 0.24}],
+		{"id": "tiller", "back": [[2.3, 0.5], [2.45, 1.6]], "p": [2.3, -0.1], "l": [2.75, -0.1], "a": "push", "t": 0.24}],
 	"waffenschnitzer": [
-		{"id": "split", "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "chop", "t": 0.2},
+		{"id": "split", "direct": true, "p": [2.6, 1.75], "l": [2.6, 1.15], "a": "chop", "t": 0.2},
 		{"id": "shave", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "saw", "t": 0.3},
 		{"id": "sand", "hw": "kampfstock", "p": [1.75, 1.22], "l": [1.95, 0.8], "a": "carve", "t": 0.14}],
 	"wagner": [
-		{"id": "spokes", "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3},
+		{"id": "spokes", "direct": true, "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3},
 		{"id": "heat", "p": [2.45, 0.1], "l": [2.45, -0.45], "a": "stoke", "t": 0.22},
-		{"id": "rim", "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3}],
+		{"id": "rim", "back": [[2.4, 1.6]], "p": [2.3, 0.75], "l": [1.85, 0.75], "a": "hammer", "t": 0.3}],
 	"eisenmine": [
-		{"id": "dig", "via": [1.05, 0.9], "p": [0.8, 0.7], "l": [0.49, 0.3], "a": "push", "t": 0.42, "vanish": true},
+		{"id": "dig", "direct": true, "via": [1.05, 0.9], "p": [0.8, 0.7], "l": [0.49, 0.3], "a": "push", "t": 0.42, "vanish": true},   # direkt vom Bringplatz zum Stollen (Kohlemine lief sonst einmal ums Gelände)
 		{"id": "unload", "p": [1.05, 1.6], "l": [0.49, 1.6], "a": "push", "t": 0.14},
 		{"id": "sort", "hw": "OUT", "p": [-0.95, 1.6], "l": [-0.45, 1.6], "a": "hammer", "t": 0.26}],
 	"goldmine": [
-		{"id": "dig", "p": [-0.3, 0.95], "l": [-0.3, 0.4], "a": "push", "t": 0.42, "vanish": true},
+		{"id": "dig", "direct": true, "vias": [[0.6, 2.1], [0.35, 1.0]], "p": [-0.3, 0.95], "l": [-0.3, 0.4], "a": "push", "t": 0.42, "vanish": true},   # direkt vom Bringplatz zum Stollen, nicht den Hang hinunter und wieder hinauf
 		{"id": "unload", "p": [0.15, 1.3], "l": [-0.3, 1.3], "a": "push", "t": 0.14},
 		{"id": "sort", "hw": "OUT", "p": [1.0, 1.45], "l": [1.0, 1.9], "a": "hammer", "t": 0.26}],
 	"steinmine": [
