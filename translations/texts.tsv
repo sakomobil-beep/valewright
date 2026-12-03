@@ -951,3 +951,23 @@ WS_LEHMGRUBE_FORM	Formt einen Lehmballen und bringt ihn zum Abholplatz	Forms a c
 AGE_BADGE	Freigegeben ab 6 Jahren	Age rating: 6+
 AGE_RATING	Altersempfehlung: ab 6 Jahren (Selbsteinstufung durch Odenforge gemäß JMStV). Enthält leichte, unblutige Kampfdarstellungen.	Age rating: 6+ (self-assessed by Odenforge). Contains mild, non-graphic combat.
 ST_PIGS_GROW	Die Ferkel fressen und wachsen – wartet, bis der Trog fast leer oder ein Schwein erwachsen ist	The piglets are eating and growing – waiting until the trough is nearly empty or a pig is grown
+BAR_GOODS	Waren	Goods
+BAR_PEOPLE	Leute	People
+BAR_SPEED	Tempo	Speed
+BAR_WINDOWS	Fenster	Windows
+RES_GROUP_TIP	Klick zeigt die einzelnen Waren.	Click to see each good.
+RES_DROP_HEAD	%s – %d im Lager	%s – %d in stock
+RES_COL_RATE	je Min.	per min
+RES_LASTS	Reicht noch etwa %d Minuten.	Lasts about %d more minutes.
+CH_CLICK	Klick auf einen Betrieb springt dorthin.	Click a workshop to jump there.
+CH_WAITS	%s wartet auf %s	%s is waiting for %s
+CH_FROM	kommt aus: %s	comes from: %s
+CH_RUN	%d · läuft	%d · running
+CH_WAIT	%d · wartet	%d · waiting
+CH_NOT_BUILT_SHORT	nicht gebaut	not built
+BLW_NEED_T	Hier fehlt etwas	Running short
+BLW_NEED_RATE	−%s je Min.	−%s per min
+MLW_JUMP	Hinspringen	Jump there
+MLW_BY_RANK	Kämpfer nach Rang	Fighters by rank
+MLW_EACH	Stärke je Mann	Strength each
+MIL_RANKS_HELP_S	Ränge\n⚔️ %s\nBis Rang 3 durch Übung (wenn eine Kaserne steht), darüber nur mit 🪙 Münzen. Jeder Kämpfer isst etwa alle 2 Minuten.	Ranks\n⚔️ %s\nUp to rank 3 through drill (with a barracks), above only with 🪙 coins. Each fighter eats about every 2 minutes.

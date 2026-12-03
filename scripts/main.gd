@@ -372,7 +372,7 @@ func _toast(text: String) -> void:
 		toast_box.anchor_left = 0.5
 		toast_box.anchor_right = 0.5
 		toast_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		toast_box.offset_top = 110
+		toast_box.offset_top = 120
 		toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ui_layer.add_child(toast_box)
 	toast_box.add_child(l)

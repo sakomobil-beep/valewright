@@ -18,52 +18,36 @@ func _style(c: Control, alpha := 0.94) -> void:
 
 # ---------- Holzrahmen (prozedural, 9-Slice) und moderne Bedienelemente ----------
 var _wood_texs := {}
+# Fensterrahmen im neuen Stil (Kingman, 03.12.): dunkle, glatte Fläche mit feinem Goldrand und runden Ecken –
+# keine Holzleisten und Nägel mehr. Der Name bleibt, weil alle Menüs diese Funktion benutzen.
+const FRAME_TOP := Color(0.29, 0.205, 0.135, 0.97)
+const FRAME_BOTTOM := Color(0.21, 0.145, 0.095, 0.97)
+const FRAME_EDGE := Color(0.72, 0.54, 0.23)
 func _wood_frame(B := 26) -> StyleBoxTexture:
-	var _wood_tex: ImageTexture = _wood_texs.get(B)
+	var _wood_tex: ImageTexture = _wood_texs.get(0)
+	var n := 64
+	var rad := 11.0
 	if _wood_tex == null:
-		var n := B * 7
 		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 77
-		var noise := FastNoiseLite.new()
-		noise.frequency = 0.08
+		var half := n * 0.5
 		for y in n:
 			for x in n:
-				var d: int = mini(mini(x, y), mini(n - 1 - x, n - 1 - y))
-				if d < B:
-					# Holz: Maserung längs der Leiste, Kante dunkler, Fase hell
-					var along: float = float(x) if (y < B or y >= n - B) and not (x < B or x >= n - B) else float(y)
-					var across: float = float(y) if (y < B or y >= n - B) else float(x)
-					if (x < B or x >= n - B) and (y < B or y >= n - B):
-						along = float(x + y)
-						across = float(x - y)
-					var grain: float = 0.5 + 0.5 * sin(across * 0.9 + noise.get_noise_2d(along * 0.15, across * 1.5) * 6.0)
-					var base := Color(0.46, 0.29, 0.15).lerp(Color(0.62, 0.41, 0.22), grain * 0.7)
-					if d < 3:
-						base = base.darkened(0.55)
-					elif d < 6:
-						base = base.lightened(0.18)
-					elif d > B - 5:
-						base = base.darkened(0.45)
-					img.set_pixel(x, y, base)
-				else:
-					var v: float = 0.035 * noise.get_noise_2d(x * 0.6, y * 0.6)
-					img.set_pixel(x, y, Color(0.13 + v, 0.095 + v, 0.06 + v, 0.95))
-		# Eisennägel in den Ecken
-		var h: int = B / 2
-		var nr: int = maxi(2, B / 6)
-		for c in [Vector2i(h, h), Vector2i(n - 1 - h, h), Vector2i(h, n - 1 - h), Vector2i(n - 1 - h, n - 1 - h)]:
-			for yy in range(-nr, nr + 1):
-				for xx in range(-nr, nr + 1):
-					var r := Vector2(xx, yy).length()
-					if r <= nr + 0.2:
-						img.set_pixel(c.x + xx, c.y + yy, Color(0.22, 0.22, 0.24).lerp(Color(0.62, 0.6, 0.58), clampf(1.0 - (Vector2(xx + 1.5, yy + 1.5).length() / 5.0), 0, 1)))
+				# Abstand zum Rand eines abgerundeten Rechtecks (negativ = innen)
+				var q := Vector2(absf(x + 0.5 - half), absf(y + 0.5 - half)) - Vector2(half - rad, half - rad)
+				var d: float = Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - rad
+				var c: Color = FRAME_TOP.lerp(FRAME_BOTTOM, float(y) / (n - 1))
+				var edge := clampf(d + 2.6, 0.0, 1.0)             # 2 px Goldrand
+				c = c.lerp(FRAME_EDGE, edge)
+				if d > -4.2 and d < -2.6:
+					c = c.darkened(0.25)                          # feine dunkle Linie innen am Rand
+				c.a *= clampf(0.5 - d, 0.0, 1.0)                  # weiche Außenkante
+				img.set_pixel(x, y, c)
 		_wood_tex = ImageTexture.create_from_image(img)
-		_wood_texs[B] = _wood_tex
+		_wood_texs[0] = _wood_tex
 	var sb := StyleBoxTexture.new()
 	sb.texture = _wood_tex
-	sb.set_texture_margin_all(B + 6)
-	sb.set_content_margin_all(B + 14)
+	sb.set_texture_margin_all(16)
+	sb.set_content_margin_all(22 if B > 12 else 14)
 	return sb
 
 func _modern_theme() -> Theme:

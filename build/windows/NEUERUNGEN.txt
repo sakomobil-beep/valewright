@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.93: Neues Aussehen für alle Menüs und Fenster (dunkel mit Goldrand statt Holzrahmen); obere Leiste in beschrifteten Blöcken mit Zuwachs/Schwund je Minute und Warnrahmen; Produktionsketten als Fluss mit Klick zum Hinspringen; Wirtschaftsbilanz mit „Hier fehlt etwas“ und Balken; Militär mit Besatzung und Rängen; Waren überall gleich groß und kleiner (getragen, Abholplatz, Eingangslager), Eingangslager-Palette wächst mit; Förster ohne Setzlingsbeet; Kisten an der Mühle flimmern nicht mehr.
 • Alpha 0.0.0.4.92: Handwerkskammer heißt jetzt Zunfthaus und bildet Baumeister und Träger sofort aus (vorher 5 Minuten); neue Baumenü-Bilder passend zu den umgebauten Gebäuden; die Bau-Vorschau zeigt das Gebäude wie fertig (Geräte, Schilder, Beete), beim Bauernhof auch die Felder; Tutorial erklärt jetzt den Waffenschmied vor der Kaserne.
 • Alpha 0.0.0.4.91: Fehler beim Holzfäller-Werkzeug behoben; Kaserne ohne Zielscheibe und Bögen (kommen mit dem Bogenschützen-Add-on zurück).
 • Alpha 0.0.0.4.90: Nur noch Schwertkampf – Bogenschützen kommen später als Add-on (Bogenbauer, Seilerei und Flachsbauer vorerst aus dem Baumenü; Bogenschützen aus alten Spielständen werden Schwertkämpfer). Türme mit Schwertkämpfern besetzt: Wachturm 2 (erweitert das Gebiet jetzt 40 statt 34 m), Wehrturm 5, Burg 10. Gebirgszüge mit unterschiedlichen Formen bei gleicher Höhe (neue Spiele).

@@ -151,7 +151,8 @@ static func _intake(r: Node3D) -> void:
 	for k in [[-2.55, 1.25, 0.2], [-1.6, 1.25, -0.15]]:
 		var cr := Sawmill.node(r, "Kiste", Vector3(k[0], 0, k[1]), Vector3(0, k[2], 0))
 		Sawmill.box(cr, Vector3(0.5, 0.3, 0.42), Vector3(0, 0.15, 0), m(WOOD.darkened(0.15)))
-		Sawmill.box(cr, Vector3(0.44, 0.02, 0.36), Vector3(0, 0.29, 0), m(GRAIN))
+		Sawmill.box(cr, Vector3(0.44, 0.04, 0.36), Vector3(0, 0.31, 0), m(GRAIN))   # Korn leicht gehäuft – nicht auf Deckelhöhe (flimmerte, Kingman 03.12.)
+		Sawmill.box(cr, Vector3(0.3, 0.03, 0.24), Vector3(0, 0.34, 0), m(GRAIN.lightened(0.06)))
 
 static func _output(r: Node3D) -> void:
 	# Holzrutsche vom Mahlwerk schräg nach unten, Säcke-Stapel daneben

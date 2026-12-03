@@ -118,24 +118,48 @@ func _ground_rects(b: Dictionary) -> Array:
 
 # Palettengröße des Bringplatzes (x = Breite, y = 2 bei der breiten Auslage, z = Tiefe): jede Ware liegt einzeln,
 # nichts wird gestapelt – 2 Reihen tief, je Ware so viele Spalten wie nötig (4 Stück → 2 Spalten)
+# Maße der Palette: x = Breite, z = Tiefe, y = Art (2 = feste Felder je Rezeptware, 1 = Raster 3 × 2)
 func drop_dims(b: Dictionary) -> Vector3:
-	var rc: Dictionary = economy.RECIPE_IN.get(b.type, {})
-	if rc.size() > 3 or rc.size() == 0 or economy.in_max(b.type) <= 2:
-		return Vector3(1.1, 1, 0.86)   # wie bisher
-	var cols := 0
-	for k in rc:
-		cols += int(ceil(int(rc[k]) * economy.in_mul(b.type) / 2.0))
-	return Vector3(maxf(1.1, cols * 0.4 + 0.2), 2, 0.86)
+	var L := _drop_layout(String(b.type))
+	return Vector3(L.w, L.mode, L.d)
 
-# erste Spalte einer Ware auf der breiten Auslage
-func _drop_col0(b: Dictionary, item: String) -> int:
-	var c := 0
-	var rc: Dictionary = economy.RECIPE_IN.get(b.type, {})
-	for k in rc:
-		if k == item:
-			return c
-		c += int(ceil(int(rc[k]) * economy.in_mul(b.type) / 2.0))
-	return c
+# Aufteilung des Eingangslagers (Kingman, 03.12.): die Waren behalten ihre Größe, die Palette wächst mit.
+# Betriebe mit 1–3 Rezeptwaren: je Ware ein fester Streifen (kurze Waren in 2 Reihen, lange längs in 1 Reihe).
+# Wohnhaus, Kaserne, Minen …: Raster mit 3 × 2 Feldern, je höchstens 2 Stück.
+var _drop_layouts := {}
+const GRID_CELL := Vector2(0.56, 0.62)
+func _drop_layout(t: String) -> Dictionary:
+	if _drop_layouts.has(t):
+		return _drop_layouts[t]
+	var rc: Dictionary = economy.RECIPE_IN.get(t, {})
+	var L := {"mode": 1, "w": GRID_CELL.x * 3 + 0.12, "d": GRID_CELL.y * 2 + 0.1, "slots": {}}
+	if rc.size() >= 1 and rc.size() <= 3:
+		var x := 0.08
+		var depth := 0.74
+		for k in rc:
+			var sl := _item_slot(String(k), mini(6, int(rc[k]) * economy.in_mul(t)))
+			sl.x0 = x
+			x += sl.cols * sl.cw + 0.06
+			depth = maxf(depth, sl.rows * sl.long + (sl.rows - 1) * 0.06)
+			L.slots[String(k)] = sl
+		L.mode = 2
+		L.w = maxf(1.1, x + 0.02)
+		L.d = depth + 0.12
+		for k in L.slots:
+			L.slots[k].x0 -= L.w * 0.5
+	_drop_layouts[t] = L
+	return L
+
+# Platzbedarf einer Ware auf der Palette: lange Seite liegt in die Tiefe
+func _item_slot(k: String, maxn: int) -> Dictionary:
+	var sz := Vector3(0.36, 0.3, 0.36)
+	if Items3D.has(k):
+		sz = Items3D.mesh(k).get_aabb().size * ITEM_SIZE
+	var long := maxf(sz.x, sz.z)
+	var short := minf(sz.x, sz.z)
+	var rows := 2 if long <= 0.6 else 1
+	var cols: int = int(ceil(maxn / float(rows))) if rows == 2 else mini(maxn, 2)
+	return {"long": long, "short": short, "rows": rows, "cols": maxi(1, cols), "cw": short + 0.07, "turn": sz.x > sz.z, "x0": 0.0}
 
 func drop_of(b: Dictionary) -> Vector3:
 	var rot: float = b.node.rotation.y
@@ -169,7 +193,12 @@ func drop_stand(b: Dictionary) -> Vector3:
 	var dp := drop_of(b)
 	var to_door: Vector3 = door_of(b) - dp
 	to_door.y = 0.0
-	var p: Vector3 = dp + (to_door.normalized() * 0.75 if to_door.length() > 0.1 else Vector3(0, 0, 0.75))
+	# so weit vor die Palette, wie sie in dieser Richtung reicht (sie ist je nach Waren verschieden groß)
+	var dd := drop_dims(b)
+	var dir: Vector3 = to_door.normalized() if to_door.length() > 0.1 else Vector3(0, 0, 1).rotated(Vector3.UP, b.node.rotation.y)
+	var ld: Vector3 = dir.rotated(Vector3.UP, -b.node.rotation.y)
+	var reach: float = minf(dd.x * 0.5 / maxf(0.001, absf(ld.x)), dd.z * 0.5 / maxf(0.001, absf(ld.z)))
+	var p: Vector3 = dp + dir * (reach + 0.32)
 	p.y = terrain.height(p.x, p.z)
 	return p
 
@@ -222,26 +251,47 @@ func _update_drops() -> void:
 		for k in b["in"].keys():
 			if int(b["in"][k]) > 0 and Items3D.has(String(k)):
 				keys.append(k)
-		var many := keys.size() > 3   # Wohnhaus/Kaserne: viele Sorten → 3 × 2 Felder, je höchstens 2 Stück
+		var L := _drop_layout(String(b.type))
 		for k in keys:
-			var cnt: int = mini(int(b["in"][k]), 2 if many else 6)
 			var am: ArrayMesh = Items3D.mesh(String(k))
 			var a: AABB = am.get_aabb()
-			var sc: float = clampf(0.36 / maxf(0.01, maxf(a.size.x, a.size.z)), 0.4, 1.0)
-			for j in cnt:
-				var mi := MeshInstance3D.new()
-				mi.mesh = am
-				var layer := j / 2
-				mi.scale = Vector3.ONE * sc
-				mi.rotation.y = 0.15 * ((j * 7 + col * 3) % 5 - 2)
-				if many:
-					mi.scale = Vector3.ONE * sc * 0.75
-					mi.position = Vector3(-0.36 + (col % 3) * 0.36, 0.105 - a.position.y * sc * 0.75 + (a.size.y * sc * 0.75 + 0.02) * (j % 2), -0.22 + (col / 3) * 0.44)
-				elif dd.y > 1:   # große Palette: je Ware 2 Spalten, Reihen nach hinten, alles einzeln
-					mi.position = Vector3(-dd.x * 0.5 + 0.3 + (_drop_col0(b, String(k)) + j / 2) * 0.4, 0.105 - a.position.y * sc, -0.2 + (j % 2) * 0.4)
-				else:
-					mi.position = Vector3(-0.3 + col * 0.42 + (0.0 if keys.size() > 1 else 0.15), 0.105 - a.position.y * sc + layer * (a.size.y * sc + 0.02), -0.2 + (j % 2) * 0.4)
-				n.add_child(mi)
+			var ctr := a.get_center()
+			if L.mode == 2 and L.slots.has(String(k)):
+				# fester Streifen je Ware: kurze Waren in zwei Reihen, lange längs; was nicht mehr passt, liegt obenauf
+				var sl: Dictionary = L.slots[String(k)]
+				var cnt: int = mini(int(b["in"][k]), 6)
+				var turn: float = PI / 2 if sl.turn else 0.0
+				var cx: float = ctr.z if sl.turn else ctr.x     # Mitte des Modells nach dem Drehen
+				var cz: float = -ctr.x if sl.turn else ctr.z
+				for j in cnt:
+					var per: int = sl.cols * sl.rows
+					var layer: int = j / per
+					var ci: int = (j % per) / sl.rows
+					var ri: int = (j % per) % sl.rows
+					var mi := MeshInstance3D.new()
+					mi.mesh = am
+					mi.scale = Vector3.ONE * ITEM_SIZE
+					mi.rotation.y = turn + 0.1 * ((j * 7 + col * 3) % 5 - 2)
+					var z: float = 0.0 if sl.rows == 1 else (ri - 0.5) * (sl.long + 0.06)
+					mi.position = Vector3(sl.x0 + (ci + 0.5) * sl.cw - cx * ITEM_SIZE, 0.105 - a.position.y * ITEM_SIZE + layer * (a.size.y * ITEM_SIZE + 0.02), z - cz * ITEM_SIZE)
+					n.add_child(mi)
+			else:
+				# Raster 3 × 2 (Wohnhaus, Kaserne, Minen): je Sorte ein Feld, höchstens 2 Stück übereinander.
+				# Sehr lange Waren (Bretter, Schwert) werden hier so weit verkleinert, dass sie ins Feld passen.
+				if col >= 6:
+					break
+				var long := maxf(a.size.x, a.size.z)
+				var sc: float = ITEM_SIZE * minf(1.0, (GRID_CELL.y - 0.04) / maxf(0.01, long * ITEM_SIZE))
+				var turn2: float = PI / 2 if a.size.x > a.size.z else 0.0
+				var cx2: float = ctr.z if turn2 != 0.0 else ctr.x
+				var cz2: float = -ctr.x if turn2 != 0.0 else ctr.z
+				for j in mini(int(b["in"][k]), 2):
+					var mi2 := MeshInstance3D.new()
+					mi2.mesh = am
+					mi2.scale = Vector3.ONE * sc
+					mi2.rotation.y = turn2 + 0.1 * ((j * 7 + col * 3) % 5 - 2)
+					mi2.position = Vector3((col % 3 - 1) * GRID_CELL.x - cx2 * sc, 0.105 - a.position.y * sc + (a.size.y * sc + 0.02) * j, (col / 3 - 0.5) * GRID_CELL.y - cz2 * sc)
+					n.add_child(mi2)
 			col += 1
 
 func _ready() -> void:
@@ -1002,20 +1052,12 @@ func _next_job(w: Dictionary) -> void:
 				return
 			b.status = "ST_WORKING"
 			reserved[tr_.pos] = true
-			# Runde (Kingman, 01.12.): fester Weg in den Pflanzgarten, Setzling sichtbar tragen, zur Stelle drehen,
-			# graben + einsetzen, angießen, dann gleich den nächsten Setzling holen – nicht erst zur Tür
-			var fy: Array = Workshops.YARD["foerster"]
-			var front := _local(b, [fy[0], 3.4])     # vor dem Pflanzgarten, außerhalb des Hausbereichs
-			var gate := _local(b, [fy[0], 1.9])
+			# Runde (Kingman, 03.12.: ohne Pflanzgarten): Setzling an der Haustür holen und sichtbar tragen,
+			# zur Stelle drehen, graben + einsetzen, angießen, dann gleich den nächsten Setzling holen
 			w.q = [
-				{"go": front},
-				{"walk": gate, "checked": true},
-				{"walk": _local(b, [fy[0], fy[1]]), "checked": true},
-				{"face": _local(b, [fy[2], fy[3]])},
-				{"anim": "plant", "wait": float(fy[5])},
+				{"go": door_of(b)},
+				{"wait": 0.8},
 				{"fn": func(): _carry(w, "setzling")},
-				{"walk": gate, "checked": true},
-				{"walk": front, "checked": true},
 				{"go": _beside(tr_.pos, b.pos)},
 				{"face": tr_.pos},
 				{"fn": func(): _carry(w, null)},
@@ -1249,6 +1291,9 @@ func _carry(w: Dictionary, item) -> void:
 	w.carry = g
 	_build_load(g, String(item))
 
+# Einheitliche Warengröße (Kingman, 03.12.): getragen, am Abholplatz und am Eingangslager gleich groß.
+# Vorher: getragen 1,875-fach, Abholplatz 1,56-fach, Eingangslager je Ware 0,4- bis 1,0-fach.
+const ITEM_SIZE := 1.0
 const SACK_ITEMS := ["getreide", "mehl", "wolle", "kohle", "eisenerz", "golderz", "hopfen", "flachs", "lehm", "trauben"]
 const BASKET_ITEMS := ["brot", "fisch", "schinken", "raeucherfisch", "wurst", "kaese", "kuchen", "honig", "milch"]
 
@@ -1272,7 +1317,7 @@ func _build_load(g: Node3D, item: String) -> void:
 	if Items3D.has(item):
 		# echtes Warenmodell wie in der Browser-Version, Trageweise je Ware
 		var mi := Items3D.make(item)
-		mi.scale = Vector3.ONE * 1.25
+		mi.scale = Vector3.ONE * ITEM_SIZE / WORKER_SCALE   # der Siedler selbst ist 1,5-fach – so ist die Ware überall gleich groß
 		g.add_child(mi)
 		match Items3D.style(item):
 			"shoulder":
@@ -2618,7 +2663,7 @@ func _update_piles() -> void:
 				pile.queue_free()
 			pile = Node3D.new()
 			pile.set_meta("item", item)
-			pile.scale = Vector3.ONE * 1.25
+			pile.scale = Vector3.ONE * (ITEM_SIZE / 1.25 if Items3D.has(item) else 1.25)
 			get_parent().add_child(pile)
 			for i in 8:
 				var holder := Node3D.new()
@@ -2627,6 +2672,7 @@ func _update_piles() -> void:
 				_build_load(inner, item)
 				if inner.get_meta("pose", "") == "schulter" and Items3D.has(item):
 					var c0: Node3D = inner.get_child(0)
+					c0.scale = Vector3.ONE * 1.25   # mit pile.scale zusammen: einheitliche Warengröße
 					c0.position = Vector3.ZERO
 					c0.rotation = Vector3.ZERO
 					inner.position = Vector3(0, 0.12, 0)
@@ -2635,6 +2681,7 @@ func _update_piles() -> void:
 					holder.position = Vector3(0, layer * (0.25 if item == "stamm" else 0.16), (i % 3) * 0.3 - 0.3 + (0.15 if layer % 2 == 1 else 0.0))
 				elif Items3D.has(item):
 					var c1: Node3D = inner.get_child(0)
+					c1.scale = Vector3.ONE * 1.25
 					c1.position = Vector3.ZERO
 					c1.rotation = Vector3(0, i * 0.7, 0) if not item in ["fisch"] else Vector3(0, i * 0.5, 0)
 					inner.position = Vector3(0, 0.12, 0)

@@ -118,7 +118,7 @@ func setup(layer: CanvasLayer) -> void:
 	panel.anchor_left = 0.0
 	panel.anchor_right = 0.0
 	panel.offset_left = 14
-	panel.offset_top = 80
+	panel.offset_top = 92
 	panel.custom_minimum_size = Vector2(300, 0)
 	panel.visible = mission != 0 or _victory() != "endless"
 	layer.add_child(panel)

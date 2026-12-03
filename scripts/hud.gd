@@ -5,11 +5,11 @@ extends Node
 const DAY_SECONDS := 720.0      # ein ganzer Tag dauert 12 Minuten
 const CHAINS := [
 	["CHAIN_MATERIALS", ["foerster", "holzfaeller", "saegewerk", "steinmetz", "steinmine"]],
-	["CHAIN_FOOD", ["bauernhof", "brunnen", "muehle", "baeckerei", "fischer", "schweinezucht", "metzger"]],
+	["CHAIN_FOOD", ["brunnen", "bauernhof", "muehle", "baeckerei", "fischer", "schweinezucht", "metzger"]],
 	["CHAIN_FINE", ["kuhstall", "konditorei"]],
 	["CHAIN_METAL", ["rutengaenger", "kohlemine", "eisenmine", "schmelze", "schmied", "wagner"]],
 	["CHAIN_GOLD", ["goldmine", "muenzpraege"]],
-	["CHAIN_BEER", ["hopfenbauer", "imker", "brauerei", "wirtshaus"]],
+	["CHAIN_BEER", ["imker", "hopfenbauer", "brauerei", "wirtshaus"]],
 	["CHAIN_CLOTH", ["schaefer", "weberei", "schneider"]],
 	["CHAIN_POTTERY", ["lehmgrube", "toepfer", "koehler"]],
 	["CHAIN_LUXURY", ["winzer", "kelterei", "goldschmied"]],
@@ -54,31 +54,44 @@ func setup(l: CanvasLayer) -> void:
 	bar.offset_right = -22
 	bar.offset_top = 20
 	layer.add_child(bar)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
-	bar.add_child(hb)
+	var hb0 := HBoxContainer.new()
+	hb0.add_theme_constant_override("separation", 0)
+	bar.add_child(hb0)
+	var RB := preload("res://scripts/resbar.gd")
+	RB._sep(hb0)
+	var hb: HBoxContainer = RB._block(hb0, "BAR_SPEED")
 	for sp in [[0.0, "⏸"], [1.0, "▶"], [2.0, "⏩"], [4.0, "⏭"]]:
 		var b := _icon_btn(hb, sp[1], func(): set_speed(sp[0]))
 		b.tooltip_text = tr({0.0: "SPD_PAUSE", 1.0: "SPD_NORMAL", 2.0: "SPD_FAST", 4.0: "SPD_FASTEST"}[sp[0]])
 		_speed_btns.append([b, sp[0]])
-	hb.add_child(VSeparator.new())
-	_icon_btn(hb, "📊", func(): stats_win.toggle("stats")).tooltip_text = tr("UI_STATS")
-	_icon_btn(hb, "📈", func(): stats_win.toggle("balance")).tooltip_text = tr("UI_BALANCE")
-	_icon_btn(hb, "🔗", func(): open_window("chains")).tooltip_text = tr("UI_CHAINS")
-	_icon_btn(hb, "⚔️", func(): stats_win.toggle("military")).tooltip_text = tr("UI_MILITARY")
-	_icon_btn(hb, "🏪", func(): main.market.open()).tooltip_text = tr("UI_MARKET")
-	hb.add_child(VSeparator.new())
-	_icon_btn(hb, "🏷️", toggle_labels).tooltip_text = tr("UI_LABELS")
+	RB._sep(hb0)
+	hb = RB._block(hb0, "BAR_WINDOWS")
+	_win_btns["stats"] = _icon_btn(hb, "📊", func(): stats_win.toggle("stats"))
+	_win_btns["stats"].tooltip_text = tr("UI_STATS") + " (T)"
+	_win_btns["balance"] = _icon_btn(hb, "📈", func(): stats_win.toggle("balance"))
+	_win_btns["balance"].tooltip_text = tr("UI_BALANCE")
+	_win_btns["chains"] = _icon_btn(hb, "🔗", func(): open_window("chains"))
+	_win_btns["chains"].tooltip_text = tr("UI_CHAINS") + " (K)"
+	_win_btns["military"] = _icon_btn(hb, "⚔️", func(): stats_win.toggle("military"))
+	_win_btns["military"].tooltip_text = tr("UI_MILITARY")
+	_win_btns["market"] = _icon_btn(hb, "🏪", func(): main.market.open())
+	_win_btns["market"].tooltip_text = tr("UI_MARKET")
+	var gp := Control.new()
+	gp.custom_minimum_size = Vector2(6, 0)
+	hb.add_child(gp)
+	_win_btns["labels"] = _icon_btn(hb, "🏷️", toggle_labels)
+	_win_btns["labels"].tooltip_text = tr("UI_LABELS")
 	_sound_btn = _icon_btn(hb, "🔊", toggle_sound)
 	_sound_btn.tooltip_text = tr("UI_SOUND")
 	_bell = _icon_btn(hb, "🔔", func(): open_window("news"))
 	_bell.tooltip_text = tr("UI_NEWS")
+	_win_btns["news"] = _bell
 	_icon_btn(hb, "☰", func(): main.gameui.pause_menu()).tooltip_text = tr("UI_MENU_BTN")
 	if String(Session.cfg.get("mode", "")) == "test":
 		# 🧪 Testmodus: eigenes kleines Feld unter der Leiste – Baustellen auf Knopfdruck sofort fertig
 		var tp := PanelContainer.new()
 		_panel_style(tp, 6)
-		tp.position = Vector2(20, 96)
+		tp.position = Vector2(20, 108)
 		layer.add_child(tp)
 		var th := HBoxContainer.new()
 		th.add_theme_constant_override("separation", 8)
@@ -108,12 +121,51 @@ func dock(row: HBoxContainer) -> void:
 func _panel_style(c: Control, m := 10) -> void:
 	c.add_theme_stylebox_override("panel", UiIcons.wood(m))
 
+var _win_btns := {}
+var _mark_t := 0.0
+
+# Knopf-Stil der Leiste: dunkles Feld mit feinem Rand; „an“ = goldenes Feld (laufendes Tempo, offenes Fenster)
+static func _btn_box(on: bool, hover := false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.72, 0.54, 0.23) if on else (Color(0.3, 0.2, 0.1, 0.95) if hover else Color(0.165, 0.11, 0.067, 0.92))
+	sb.border_color = Color(1.0, 0.89, 0.6) if on else (Color(0.91, 0.77, 0.42, 0.9) if hover else Color(0.36, 0.26, 0.16))
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(7)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	if on:
+		sb.shadow_color = Color(1.0, 0.84, 0.42, 0.45)
+		sb.shadow_size = 4
+	return sb
+
+func _mark(b: Button, on: bool) -> void:
+	if b.get_meta("on", false) == on and b.has_meta("on"):
+		return
+	b.set_meta("on", on)
+	b.add_theme_stylebox_override("normal", _btn_box(on))
+	b.add_theme_stylebox_override("hover", _btn_box(on, true))
+	b.add_theme_stylebox_override("pressed", _btn_box(true))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+# welche Fenster sind gerade offen? (Knöpfe leuchten)
+func _mark_windows() -> void:
+	var sw: String = stats_win.mode if stats_win and stats_win.win and is_instance_valid(stats_win.win) else ""
+	for k in ["stats", "balance", "military"]:
+		_mark(_win_btns[k], sw == k)
+	_mark(_win_btns["chains"], _win != null and _win_kind == "chains")
+	_mark(_win_btns["news"], _win != null and _win_kind == "news")
+	var mk = main.get("market")
+	_mark(_win_btns["market"], mk != null and mk._win != null and is_instance_valid(mk._win))
+	_mark(_win_btns["labels"], labels_on)
+
 func _icon_btn(parent: Control, txt: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = txt
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	b.custom_minimum_size = Vector2(30, 34)
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(34, 44)
 	b.add_theme_font_size_override("font_size", 17)
+	_mark(b, false)
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -121,14 +173,14 @@ func _icon_btn(parent: Control, txt: String, cb: Callable) -> Button:
 var _instant_btn: Button
 func toggle_instant() -> void:
 	main.economy.instant_build = not main.economy.instant_build
-	_instant_btn.modulate = Color(1, 0.85, 0.4) if main.economy.instant_build else Color.WHITE
+	_mark(_instant_btn, main.economy.instant_build)
 	main._toast(tr("MSG_INSTANT_ON") if main.economy.instant_build else tr("MSG_INSTANT_OFF"))
 
 func set_speed(v: float) -> void:
 	speed = v
 	Engine.time_scale = v
 	for e in _speed_btns:
-		e[0].modulate = Color(1, 0.85, 0.4) if e[1] == v else Color.WHITE
+		_mark(e[0], e[1] == v)
 
 # Rechtsklick schließt offene Fenster (Statistik, Bilanz, Militär, Produktionsketten, Meldungen, Markt)
 func _input(e: InputEvent) -> void:
@@ -184,6 +236,10 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---------- Tageszeit ----------
 func _process(dt: float) -> void:
 	_game_time += dt
+	_mark_t += dt
+	if _mark_t > 0.15 and not _win_btns.is_empty():
+		_mark_t = 0.0
+		_mark_windows()
 	_update_plates()
 	# keine Tageszeit: immer heller Tag, die Sonne steht fest
 	if not _sun_set:
@@ -322,17 +378,24 @@ func open_window(kind: String) -> void:
 	_win.anchor_right = 1.0
 	_win.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_win.offset_right = -14
-	_win.offset_top = 64
-	_win.custom_minimum_size = Vector2(430, 0)
+	_win.offset_top = 86
+	var wide := kind == "chains"
+	_win.custom_minimum_size = Vector2(760 if wide else 460, 0)
 	layer.add_child(_win)
 	UiIcons.draggable(_win)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 8)
+	_win.add_child(outer)
+	var rx := RegEx.create_from_string("\\s*\\([A-Z]\\)$")
+	UiIcons.title_bar(outer, ("🔗 " + tr("UI_CHAINS")) if wide else ("🔔 " + rx.sub(tr("UI_NEWS"), "")), func(): open_window(kind))
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(420, 460)
+	sc.custom_minimum_size = Vector2(740 if wide else 440, 560 if wide else 460)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_win.add_child(sc)
+	outer.add_child(sc)
 	var vb := VBoxContainer.new()
 	vb.name = "Inhalt"
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 8)
 	sc.add_child(vb)
 	_fill_window()
 
@@ -357,14 +420,7 @@ func _fill_window() -> void:
 		c.queue_free()
 	var e: Node = main.economy
 	var gold := Color(0.91, 0.77, 0.42)
-	if _win_kind == "balance":
-		_fill_balance(vb, e, gold)
-		return
-	if _win_kind == "military":
-		_fill_military(vb, e, gold)
-		return
 	if _win_kind == "news":
-		_lbl(vb, "🔔 " + tr("UI_NEWS"), 20, gold)
 		if news.is_empty():
 			_lbl(vb, tr("NEWS_EMPTY"), 13)
 		for i in range(news.size() - 1, -1, -1):
@@ -426,16 +482,20 @@ func _ch_pill(par: Control, t: String, bg: Color) -> void:
 	_ch_text(pc, t, 12, Color.WHITE)
 
 func _fill_chains(vb: Control, e: Node, gold: Color) -> void:
-	_lbl(vb, "🔗 " + tr("UI_CHAINS"), 20, gold)
+	var sc: ScrollContainer = vb.get_parent()
+	var keep := sc.scroll_vertical
 	var lg := HBoxContainer.new()
 	lg.add_theme_constant_override("separation", 8)
 	vb.add_child(lg)
 	_ch_pill(lg, "● " + tr("CH_RUNS"), Color(0.25, 0.5, 0.2, 0.85))
 	_ch_pill(lg, "● " + tr("CH_MISSING"), Color(0.6, 0.35, 0.1, 0.85))
 	_ch_pill(lg, "○ " + tr("CH_NOT_BUILT"), Color(0.3, 0.27, 0.24, 0.85))
+	_ch_text(lg, tr("CH_CLICK"), 12, Color(0.8, 0.72, 0.58))
 	for grp in CHAINS:
 		var types: Array = grp[1].filter(func(t): return e.data.types.has(t))
-		var built := types.filter(func(t): return e.buildings.any(func(b): return b.type == t and int(b.get("owner", 0)) == 0)).size()
+		if types.is_empty():
+			continue
+		var built := types.filter(func(t): return e.buildings.any(func(b): return b.type == t and int(b.get("owner", 0)) == 0 and not b.get("removed", false))).size()
 		var card := _ch_card(vb)
 		var head := HBoxContainer.new()
 		head.add_theme_constant_override("separation", 8)
@@ -443,8 +503,15 @@ func _fill_chains(vb: Control, e: Node, gold: Color) -> void:
 		_ch_text(head, tr(grp[0]), 16, gold)
 		var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(sp)
 		_ch_text(head, tr("CH_BUILT") % [built, types.size()], 12, Color(0.75, 0.7, 0.62))
+		var flow := HFlowContainer.new()   # kurze Abschnitte teilen sich eine Zeile
+		flow.add_theme_constant_override("h_separation", 22)
+		flow.add_theme_constant_override("v_separation", 8)
+		card.add_child(flow)
+		var row: HBoxContainer = null
+		var prev := ""
+		var hints: Array = []
 		for t in types:
-			var live: Array = e.buildings.filter(func(b): return b.type == t and int(b.get("owner", 0)) == 0 and not b.get("removed", false))
+			var live: Array = e.buildings.filter(func(b): return b.type == t and int(b.get("owner", 0)) == 0 and not b.get("removed", false) and b.build >= 1.0)
 			var work: int = live.filter(func(b): return b.get("running", false) or String(b.get("status", "")) == "ST_WORKING").size()
 			var ins: Array = e.inputs(t)
 			var miss: Array = []
@@ -455,47 +522,129 @@ func _fill_chains(vb: Control, e: Node, gold: Color) -> void:
 						any = true
 				if not any:
 					miss.append(String(need).split("|")[0])
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 6)
-			row.modulate.a = 0.55 if live.is_empty() else 1.0
-			card.add_child(row)
-			var dot := "○" if live.is_empty() else "●"
-			_ch_text(row, dot, 16, Color(0.6, 0.58, 0.55) if live.is_empty() else (Color(1, 0.6, 0.2) if miss.size() else Color(0.5, 0.95, 0.4)), 16)
-			# Eingänge
-			var inb := HBoxContainer.new(); inb.add_theme_constant_override("separation", 2); inb.custom_minimum_size.x = 92; inb.alignment = BoxContainer.ALIGNMENT_END
-			row.add_child(inb)
-			if ins.is_empty():
-				_ch_text(inb, "🌿", 15)
-			for need in ins:
-				var alts := String(need).split("|")
-				for ai in alts.size():
-					var ic := UiIcons.icon_rect(alts[ai], 22)
-					ic.tooltip_text = tr("ITEM_" + alts[ai].to_upper())
-					if alts[0] in miss and not live.is_empty():
-						ic.modulate = Color(1, 0.45, 0.4)
-					inb.add_child(ic)
-					if ai < alts.size() - 1:
-						_ch_text(inb, "/", 12, Color(0.75, 0.7, 0.62))
-			_ch_text(row, "➜", 14, Color(0.75, 0.7, 0.62))
-			var bi := TextureRect.new()
-			bi.texture = UiIcons.bld_tex(t)
-			bi.custom_minimum_size = Vector2(30, 30)
-			bi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			bi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			row.add_child(bi)
-			_ch_text(row, tr("BLD_" + t.to_upper()), 14, Color(0.96, 0.9, 0.78), 130)
-			_ch_text(row, "➜", 14, Color(0.75, 0.7, 0.62))
-			var outb := HBoxContainer.new(); outb.add_theme_constant_override("separation", 2); outb.custom_minimum_size.x = 60
-			row.add_child(outb)
-			for k in e.outputs(t):
-				var oc := UiIcons.icon_rect(String(k), 22)
-				oc.tooltip_text = tr("ITEM_" + String(k).to_upper())
-				outb.add_child(oc)
-			var sp2 := Control.new(); sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(sp2)
-			if not live.is_empty():
-				_ch_pill(row, tr("CH_COUNT") % [live.size(), work], Color(0.25, 0.5, 0.2, 0.85) if work > 0 else Color(0.3, 0.27, 0.24, 0.85))
-			if miss.size() and not live.is_empty():
-				_ch_pill(row, "✖ " + ", ".join(miss.map(func(k): return tr("ITEM_" + String(k).to_upper()))), Color(0.6, 0.15, 0.1, 0.85))
+			# hängt dieser Betrieb an der Ware des vorigen? dann in derselben Reihe weiter, sonst neue Reihe
+			var link := ""
+			if prev != "":
+				for o in e.outputs(prev):
+					for need in ins:
+						if String(o) in String(need).split("|"):
+							link = String(o)
+			if row == null or link == "":
+				if row != null:
+					_ch_out(row, e, prev)
+				row = HBoxContainer.new()
+				row.add_theme_constant_override("separation", 5)
+				flow.add_child(row)
+			else:
+				_ch_arrow(row, [link])
+			var warn: bool = miss.size() > 0 and not live.is_empty()
+			_ch_node(row, t, live, work, warn)
+			if warn:
+				for k in miss:
+					var who := _ch_producer(e, String(k))
+					hints.append([t, String(k), who])
+			prev = t
+		if row != null:
+			_ch_out(row, e, prev)
+		for h in hints:
+			var hr := HBoxContainer.new()
+			hr.add_theme_constant_override("separation", 6)
+			card.add_child(hr)
+			_ch_pill(hr, "✖ " + tr("CH_WAITS") % [tr("BLD_" + String(h[0]).to_upper()), tr("ITEM_" + String(h[1]).to_upper())], Color(0.6, 0.15, 0.1, 0.85))
+			if h[2] != "":
+				_ch_text(hr, "→ " + tr("CH_FROM") % tr("BLD_" + String(h[2]).to_upper()), 12, gold)
+	await get_tree().process_frame
+	if is_instance_valid(sc):
+		sc.scroll_vertical = keep
+
+# welches Gebäude stellt die Ware her?
+func _ch_producer(e: Node, item: String) -> String:
+	for t in e.data.io:
+		if item in e.outputs(t) and e.data.types.has(t):
+			return t
+	return ""
+
+# Pfeil mit den Waren, die weitergereicht werden
+func _ch_arrow(row: Control, items: Array) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -2)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(v)
+	var ib := HBoxContainer.new()
+	ib.alignment = BoxContainer.ALIGNMENT_CENTER
+	ib.add_theme_constant_override("separation", 0)
+	v.add_child(ib)
+	for k in items:
+		ib.add_child(UiIcons.icon_rect(String(k), 20))
+	var a := _ch_text(v, "➜", 13, Color(0.8, 0.72, 0.58))
+	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+# Ende einer Reihe: Pfeil, erzeugte Waren und ihr Bestand im Lager
+func _ch_out(row: Control, e: Node, t: String) -> void:
+	var outs: Array = e.outputs(t)
+	if outs.is_empty():
+		return
+	_ch_arrow(row, outs)
+	var n := 0
+	for k in outs:
+		n += int(e.stock.get(k, 0))
+	_ch_text(row, str(n), 16, Color(0.55, 0.94, 0.44) if n > 0 else Color(1, 0.48, 0.4))
+
+# ein Betrieb als Karte: Bild, Name, Zustand – Klick springt zum Gebäude
+func _ch_node(row: Control, t: String, live: Array, work: int, warn: bool) -> void:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(92, 84)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.165, 0.11, 0.067, 0.92)
+	sb.border_color = Color(1, 0.69, 0.29) if warn else Color(0.36, 0.26, 0.16)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	b.add_theme_stylebox_override("normal", sb)
+	var sh: StyleBoxFlat = sb.duplicate()
+	sh.bg_color = Color(0.3, 0.2, 0.1, 0.95)
+	sh.border_color = Color(0.91, 0.77, 0.42, 0.9)
+	b.add_theme_stylebox_override("hover", sh if not live.is_empty() else sb)
+	b.add_theme_stylebox_override("pressed", sh if not live.is_empty() else sb)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.modulate.a = 0.5 if live.is_empty() else 1.0
+	b.tooltip_text = main.economy.tip_of(t)
+	row.add_child(b)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var bi := TextureRect.new()
+	bi.texture = UiIcons.bld_tex(t)
+	bi.custom_minimum_size = Vector2(34, 34)
+	bi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(bi)
+	var nl := _ch_text(v, tr("BLD_" + t.to_upper()), 11)
+	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nl.clip_text = true
+	nl.custom_minimum_size.x = 88
+	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pw := CenterContainer.new()
+	pw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(pw)
+	if live.is_empty():
+		_ch_pill(pw, tr("CH_NOT_BUILT_SHORT"), Color(0.3, 0.27, 0.24, 0.85))
+	elif warn or work == 0:
+		_ch_pill(pw, tr("CH_WAIT") % live.size(), Color(0.6, 0.35, 0.1, 0.85) if warn else Color(0.3, 0.27, 0.24, 0.85))
+	else:
+		_ch_pill(pw, tr("CH_RUN") % live.size(), Color(0.25, 0.5, 0.2, 0.85))
+	if not live.is_empty():
+		b.pressed.connect(func():
+			# der Reihe nach durch alle Gebäude dieser Art springen
+			var i := int(b.get_meta("i", 0)) % live.size()
+			b.set_meta("i", i + 1)
+			var rig = main.get_node_or_null("Kamera")
+			if rig and is_instance_valid(live[i].node):
+				rig.target = live[i].pos)
 
 
 # ---------- Wirtschaftsbilanz: Erzeugung und Verbrauch je Minute ----------

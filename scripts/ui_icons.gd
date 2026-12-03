@@ -51,7 +51,7 @@ static func wood(margin := 10) -> StyleBox:
 	if _wood_helper == null:
 		_wood_helper = load("res://scripts/gameui.gd").new()
 	var sb: StyleBoxTexture = _wood_helper._wood_frame(12)
-	sb.set_content_margin_all(margin + 8)
+	sb.set_content_margin_all(margin + 2)
 	return sb
 
 
@@ -80,3 +80,44 @@ static func keep_on_screen(p: Control) -> void:
 	pos.y = clampf(pos.y, 0.0, maxf(0.0, vs.y - minf(p.size.y, 80.0)))
 	if not pos.is_equal_approx(p.position):
 		p.position = pos
+
+
+# Titelzeile für Spielfenster im neuen Stil: goldener Titel, rechts ein Schließen-Kreuz, darunter eine feine Linie
+static func title_bar(vb: Control, text: String, on_close: Callable) -> HBoxContainer:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.mouse_filter = Control.MOUSE_FILTER_PASS
+	vb.add_child(hb)
+	var l := Label.new()
+	l.text = text
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.add_theme_font_size_override("font_size", 21)
+	l.add_theme_color_override("font_color", Color(0.94, 0.77, 0.36))
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	hb.add_child(l)
+	hb.add_child(close_btn(on_close))
+	var line := ColorRect.new()
+	line.color = Color(0.72, 0.54, 0.23, 0.6)
+	line.custom_minimum_size = Vector2(0, 2)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(line)
+	return hb
+
+static func close_btn(on_close: Callable) -> Button:
+	var x := Button.new()
+	x.text = "✕"
+	x.focus_mode = Control.FOCUS_NONE
+	x.custom_minimum_size = Vector2(30, 30)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.35, 0.165, 0.11)
+	sb.set_corner_radius_all(6)
+	x.add_theme_stylebox_override("normal", sb)
+	var sh: StyleBoxFlat = sb.duplicate()
+	sh.bg_color = Color(0.62, 0.2, 0.14)
+	x.add_theme_stylebox_override("hover", sh)
+	x.add_theme_stylebox_override("pressed", sh)
+	x.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	x.add_theme_color_override("font_color", Color.WHITE)
+	x.pressed.connect(on_close)
+	return x

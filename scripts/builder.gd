@@ -50,7 +50,7 @@ func small_wood() -> StyleBox:
 	if _wood_helper == null:
 		_wood_helper = load("res://scripts/gameui.gd").new()
 	var sb: StyleBoxTexture = _wood_helper._wood_frame(12)
-	sb.set_content_margin_all(18)
+	sb.set_content_margin_all(12)
 	return sb
 
 func setup_ui(layer: CanvasLayer) -> void:
@@ -110,7 +110,7 @@ func setup_ui(layer: CanvasLayer) -> void:
 	goal_lbl.anchor_left = 0.5
 	goal_lbl.anchor_right = 0.5
 	goal_lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	goal_lbl.offset_top = 86
+	goal_lbl.offset_top = 98
 	goal_lbl.add_theme_font_size_override("font_size", 14)
 	goal_lbl.add_theme_color_override("font_color", Color(1, 0.92, 0.7))
 	var gsb := StyleBoxFlat.new()
@@ -785,6 +785,13 @@ func _strip_bow_parts(n: Node) -> void:
 		if String(mi.name) in KASERNE_BOW_PARTS or String(mi.name) in extra:
 			mi.visible = false
 
+# Setzlingsbeet links neben dem Förster-Haus (Kingman, 03.12.: soll raus)
+const FOERSTER_BED_PARTS := ["Mesh233", "Mesh234", "Mesh235", "Mesh236", "Mesh237", "Mesh238", "Mesh239", "Mesh240", "Mesh241", "Mesh242", "Mesh243", "Mesh244", "Mesh245", "Mesh246", "Mesh247", "Mesh248", "Mesh249"]   # + die zwei Hofbäume, die im Spiel ohnehin ausgeblendet sind
+func _strip_named(n: Node, parts: Array) -> void:
+	for mi in n.find_children("Mesh*", "MeshInstance3D", true, false):
+		if String(mi.name) in parts:
+			mi.visible = false
+
 func model(t: String, lvl := 0) -> Node3D:
 	if t == "bruecke":
 		return Node3D.new()
@@ -835,6 +842,8 @@ func model(t: String, lvl := 0) -> Node3D:
 	var n: Node3D = ps.instantiate()
 	if t == "kaserne":
 		_strip_bow_parts(n)
+	elif t == "foerster":
+		_strip_named(n, FOERSTER_BED_PARTS)
 	n.scale = Vector3.ONE * SCALE
 	if t == "saegewerk":
 		_sawmill_layout(n)
@@ -928,8 +937,8 @@ func start(t: String, move := false) -> void:
 	if moving != null:
 		placing = t
 		ghost = model(t, moving.get("lvl", 0))
-		_preview_extras(ghost, t)
 		add_child(ghost)
+		_preview_extras(ghost, t)
 		ghost.rotation.y = ghost_rot
 		_ghostify(ghost)
 		_add_arrow(t)
@@ -949,8 +958,8 @@ func start(t: String, move := false) -> void:
 	ghost = model(t)
 	if t in Farms.TYPES:
 		ghost.add_child(Farms.pen_preview(t))   # Gatter gehört zur Vorschau
-	_preview_extras(ghost, t)
 	add_child(ghost)
+	_preview_extras(ghost, t)
 	ghost.rotation.y = 0.0 if t == "bruecke" else ghost_rot
 	_ghostify(ghost)
 	_add_arrow(t)
@@ -965,7 +974,7 @@ func _preview_extras(g: Node3D, t: String) -> void:
 		var ws = Workshops.new()
 		ws.name = "VorschauWerkstatt"
 		g.add_child(ws)
-		ws._setup({"type": t, "node": g})
+		ws._setup({"type": t, "node": g, "preview": true})
 	if t == "bauernhof":
 		var fp := Node3D.new()
 		fp.name = "VorschauFelder"

@@ -78,8 +78,8 @@ func toggle(m := "stats") -> void:
 	# dunkler, fast deckender Hintergrund, damit Zahlen gut lesbar sind
 	var inner := PanelContainer.new()
 	var ib := StyleBoxFlat.new()
-	ib.bg_color = Color(0.11, 0.075, 0.045, 0.94)
-	ib.set_content_margin_all(10)
+	ib.bg_color = Color(0, 0, 0, 0)   # der neue Fensterrahmen ist selbst dunkel und deckend
+	ib.set_content_margin_all(2)
 	inner.add_theme_stylebox_override("panel", ib)
 	win.add_child(inner)
 	var vb := VBoxContainer.new()
@@ -93,8 +93,8 @@ func toggle(m := "stats") -> void:
 	if mode == "military":
 		tt = tr("UI_MILITARY")
 	title.text = {"stats": "📊 ", "balance": "📈 ", "military": "⚔️ "}[mode] + rx.sub(tt, "")
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", GOLD)
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.94, 0.77, 0.36))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var tabs := HBoxContainer.new()
@@ -113,14 +113,10 @@ func toggle(m := "stats") -> void:
 				tabs.get_child(k).button_pressed = k == i
 			_fill())
 		tabs.add_child(b)
-	var x := Button.new()
-	x.text = "✕"
-	x.custom_minimum_size = Vector2(34, 34)
-	x.pressed.connect(func(): toggle(mode))
-	head.add_child(x)
+	head.add_child(UiIcons.close_btn(func(): toggle(mode)))
 	var line := ColorRect.new()
-	line.color = Color(0.79, 0.64, 0.29, 0.4)
-	line.custom_minimum_size = Vector2(0, 1)
+	line.color = Color(0.72, 0.54, 0.23, 0.6)
+	line.custom_minimum_size = Vector2(0, 2)
 	vb.add_child(line)
 	var sc := ScrollContainer.new()
 	sc.name = "Scroll"
@@ -195,10 +191,8 @@ func _section(txt: String) -> void:
 func _tile(parent: Control, icon: String, value: String, name: String, delta := "") -> void:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0.28)
-	sb.border_color = Color(0.79, 0.64, 0.29, 0.35)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
+	sb.bg_color = Color(0, 0, 0, 0.24)
+	sb.set_corner_radius_all(9)
 	sb.set_content_margin_all(10)
 	p.add_theme_stylebox_override("panel", sb)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -659,9 +653,13 @@ func _bal_table() -> void:
 	if rows.is_empty():
 		_label(_body, tr("BAL_EMPTY"), 13, DIM)
 		return
+	_bal_need_box(rows)
+	var top := 0.1
+	for r in rows:
+		top = maxf(top, maxf(r.made, r.used))
 	var head := HBoxContainer.new()
 	_body.add_child(head)
-	for c in [[tr("STW_COL_ITEM"), 200, 0], [tr("BLW_COL_MADE"), 110, 2], [tr("BLW_COL_USED"), 110, 2], [tr("STW_COL_NET"), 110, 2], [tr("STW_COL_STOCK"), 70, 2], [tr("BLW_COL_LASTS"), 150, 2]]:
+	for c in [[tr("STW_COL_ITEM"), 170, 0], ["", 110, 0], [tr("BLW_COL_MADE"), 110, 2], [tr("BLW_COL_USED"), 100, 2], [tr("STW_COL_NET"), 100, 2], [tr("STW_COL_STOCK"), 60, 2], [tr("BLW_COL_LASTS"), 120, 2]]:
 		_label(head, c[0], 13, GOLD, c[1], HORIZONTAL_ALIGNMENT_LEFT if c[2] == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
 	rows.sort_custom(func(a, b): return a.net < b.net)
 	var odd := false
@@ -678,11 +676,12 @@ func _bal_table() -> void:
 		var hb := HBoxContainer.new()
 		bg.add_child(hb)
 		hb.add_child(UiIcons.icon_rect(r.k, 22))
-		_label(hb, tr("ITEM_" + String(r.k).to_upper()), 14, TEXT, 174)
+		_label(hb, tr("ITEM_" + String(r.k).to_upper()), 14, TEXT, 144)
+		hb.add_child(_two_bars(r.made / top, r.used / top))
 		_label(hb, "+%.1f" % r.made, 14, GREEN, 110, HORIZONTAL_ALIGNMENT_RIGHT)
-		_label(hb, "−%.1f" % r.used, 14, RED, 110, HORIZONTAL_ALIGNMENT_RIGHT)
-		_label(hb, ("%+.1f" % r.net) if absf(r.net) >= 0.05 else "±0", 15, GREEN if r.net > 0.05 else (RED if r.net < -0.05 else DIM), 110, HORIZONTAL_ALIGNMENT_RIGHT)
-		_label(hb, str(r.stock), 14, TEXT, 70, HORIZONTAL_ALIGNMENT_RIGHT)
+		_label(hb, "−%.1f" % r.used, 14, RED, 100, HORIZONTAL_ALIGNMENT_RIGHT)
+		_label(hb, ("%+.1f" % r.net) if absf(r.net) >= 0.05 else "±0", 16, GREEN if r.net > 0.05 else (RED if r.net < -0.05 else DIM), 100, HORIZONTAL_ALIGNMENT_RIGHT)
+		_label(hb, str(r.stock), 14, TEXT, 60, HORIZONTAL_ALIGNMENT_RIGHT)
 		var lasts := "–"
 		var lc := DIM
 		if r.net < -0.05:
@@ -692,7 +691,50 @@ func _bal_table() -> void:
 		elif r.net > 0.05:
 			lasts = tr("BLW_GROWS")
 			lc = GREEN
-		_label(hb, lasts, 14, lc, 150, HORIZONTAL_ALIGNMENT_RIGHT)
+		_label(hb, lasts, 14, lc, 120, HORIZONTAL_ALIGNMENT_RIGHT)
+
+# zwei kleine Balken übereinander: oben Erzeugung (grün), unten Verbrauch (rot), Anteil 0..1
+func _two_bars(a: float, b: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(110, 24)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		c.draw_rect(Rect2(4, 5, 100, 6), Color(1, 1, 1, 0.07))
+		c.draw_rect(Rect2(4, 14, 100, 6), Color(1, 1, 1, 0.07))
+		c.draw_rect(Rect2(4, 5, 100.0 * clampf(a, 0.0, 1.0), 6), Color(0.36, 0.75, 0.29))
+		c.draw_rect(Rect2(4, 14, 100.0 * clampf(b, 0.0, 1.0), 6), Color(0.88, 0.38, 0.3)))
+	return c
+
+# roter Kasten ganz oben: die drei Waren, die am schnellsten ausgehen – mit Tipp, was zu bauen ist
+func _bal_need_box(rows: Array) -> void:
+	var bad: Array = rows.filter(func(r): return r.net < -0.05)
+	if bad.is_empty():
+		return
+	bad.sort_custom(func(a, b): return a.stock / -a.net < b.stock / -b.net)
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.29, 0.11, 0.08, 0.9)
+	sb.border_color = Color(1, 0.48, 0.4, 0.9)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(9)
+	sb.set_content_margin_all(10)
+	p.add_theme_stylebox_override("panel", sb)
+	_body.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	p.add_child(v)
+	_label(v, tr("BLW_NEED_T"), 15, Color(1, 0.6, 0.53))
+	for r in bad.slice(0, 3):
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		v.add_child(hb)
+		hb.add_child(UiIcons.icon_rect(r.k, 22))
+		_label(hb, tr("ITEM_" + String(r.k).to_upper()), 14, TEXT, 130)
+		_label(hb, tr("BLW_NEED_RATE") % ("%.1f" % -r.net), 14, RED, 110)
+		_label(hb, tr("BLW_EMPTY_NOW") if r.stock <= 0 else tr("BLW_LASTS") % int(ceilf(r.stock / -r.net)), 13, TEXT, 190)
+		var who := _producer_of(r.k)
+		if who != "":
+			_label(hb, "→ " + tr("BLW_BUILD_MORE") % tr("BLD_" + who.to_upper()), 13, GOLD)
 
 func _bal_bottlenecks() -> void:
 	var e: Node = main.economy
@@ -833,6 +875,62 @@ func _mil_overview() -> void:
 	_tile(grid, "🚩", "%d %%" % int(m.land_share(0) * 100.0), tr("MIL_LAND"), "")
 	_tile(grid, "🍞", str(hungry), tr("MIL_HUNGRY"), "")
 	_tile(grid, "🛡️", str(int(main.economy.stock.get("kampfstock", 0))), tr("ITEM_KAMPFSTOCK"), "")
+	_section(tr("MIL_GARRISON"))
+	var posts: Array = towers.filter(func(b): return m.POSTS.has(b.type))
+	if posts.is_empty():
+		_label(_body, tr("MLW_NO_TOWERS"), 14, DIM)
+	for b in posts:
+		var cap := 0
+		for kind in m.POSTS[b.type]:
+			if kind == "schwert" or m.ARCHERS:
+				cap += int(m.POSTS[b.type][kind])
+		var have: int = m.soldiers.filter(func(x): return x.get("home") == b and x.state == "garrison").size()
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		_body.add_child(hb)
+		var ic := TextureRect.new()
+		ic.texture = UiIcons.bld_tex(b.type)
+		ic.custom_minimum_size = Vector2(28, 28)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hb.add_child(ic)
+		_label(hb, tr("BLD_" + String(b.type).to_upper()), 14, TEXT, 190)
+		_bar(hb, have, cap, Color(0.36, 0.75, 0.29) if have >= cap else Color(1, 0.69, 0.29), 200)
+		_label(hb, "%d / %d" % [have, cap], 15, TEXT if have >= cap else Color(1, 0.69, 0.29), 70, HORIZONTAL_ALIGNMENT_RIGHT)
+		var go := Button.new()
+		go.text = "📍"
+		go.tooltip_text = tr("MLW_JUMP")
+		go.pressed.connect(func():
+			var rig = main.get_node_or_null("Kamera")
+			if rig:
+				rig.target = b.pos)
+		hb.add_child(go)
+	_section(tr("MLW_BY_RANK"))
+	if own.is_empty():
+		_label(_body, tr("MLW_NO_FIGHTERS"), 14, DIM)
+	else:
+		var ranks := {}
+		for s in own:
+			var rk: String = tr(m.RANKS[s.kind][s.rank])
+			if not ranks.has(rk):
+				ranks[rk] = {"n": 0, "str": m.strength(s), "hungry": 0, "rank": int(s.rank)}
+			ranks[rk].n += 1
+			if s.get("hungry", false):
+				ranks[rk].hungry += 1
+		var rh := HBoxContainer.new()
+		_body.add_child(rh)
+		for c in [[tr("MLW_COL_RANK"), 230, 0], [tr("STW_COL_COUNT"), 90, 2], [tr("MLW_EACH"), 150, 2]]:
+			_label(rh, c[0], 13, GOLD, c[1], HORIZONTAL_ALIGNMENT_LEFT if c[2] == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+		var names: Array = ranks.keys()
+		names.sort_custom(func(a, b): return ranks[a].rank < ranks[b].rank)
+		for rk in names:
+			var hb := HBoxContainer.new()
+			_body.add_child(hb)
+			_label(hb, "⚔️ " + rk, 14, TEXT, 230)
+			_label(hb, str(ranks[rk].n), 15, TEXT, 90, HORIZONTAL_ALIGNMENT_RIGHT)
+			_label(hb, str(int(ranks[rk].str)), 14, TEXT, 150, HORIZONTAL_ALIGNMENT_RIGHT)
+			if ranks[rk].hungry > 0:
+				_label(hb, "   %d %s" % [ranks[rk].hungry, tr("MIL_HUNGRY")], 13, Color(1, 0.69, 0.29))
 	_section(tr("MLW_COMPARE"))
 	var rows: Array = [[tr("MLW_YOU"), _own_strength(), m.land_share(0) * 100.0, Color(0.4, 0.7, 1.0), true]]
 	for ai in m.ais:
@@ -854,7 +952,10 @@ func _mil_overview() -> void:
 func _mil_fighters() -> void:
 	var m: Node = main.military
 	var own: Array = m.soldiers.filter(func(s): return s.owner == 0)
-	_label(_body, tr("MIL_RANKS_HELP") % [" → ".join(m.RANKS.schwert.map(func(k): return tr(k))), " → ".join(m.RANKS.bogen.map(func(k): return tr(k)))], 12, DIM)
+	if m.ARCHERS:
+		_label(_body, tr("MIL_RANKS_HELP") % [" → ".join(m.RANKS.schwert.map(func(k): return tr(k))), " → ".join(m.RANKS.bogen.map(func(k): return tr(k)))], 12, DIM)
+	else:   # solange es nur Schwertkampf gibt, keine Bogenschützen-Zeile
+		_label(_body, tr("MIL_RANKS_HELP_S") % " → ".join(m.RANKS.schwert.map(func(k): return tr(k))), 12, DIM)
 	if own.is_empty():
 		_label(_body, tr("MLW_NO_FIGHTERS"), 14, DIM)
 		return

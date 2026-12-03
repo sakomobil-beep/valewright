@@ -70,7 +70,7 @@ func _build() -> void:
 	p.anchor_left = 0.5
 	p.anchor_right = 0.5
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	p.offset_top = 90
+	p.offset_top = 100
 	main.ui_layer.add_child(p)
 	_win = p
 	UiIcons.draggable(p)

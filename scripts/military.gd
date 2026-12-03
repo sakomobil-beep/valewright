@@ -1309,7 +1309,7 @@ func _attack_warning(ai: Dictionary, target: Dictionary, n: int) -> void:
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.anchor_left = 0.5; pc.anchor_right = 0.5
 	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	pc.offset_top = 92 + 52 * _warns.size()
+	pc.offset_top = 104 + 52 * _warns.size()
 	var l := Label.new()
 	l.add_theme_font_size_override("font_size", 20)
 	l.add_theme_color_override("font_color", Color.WHITE)
@@ -1334,7 +1334,7 @@ func _warn_step(dt: float) -> void:
 			w.label.text = tr("MSG_WARN_FIGHT") % [w.what, w.who]
 		pc.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)   # pulsiert
 	for i in _warns.size():
-		_warns[i].panel.offset_top = 92 + 52 * i
+		_warns[i].panel.offset_top = 104 + 52 * i
 
 # Angriffslogik je Schwierigkeit wie aiWar im Browser
 func peace() -> bool:

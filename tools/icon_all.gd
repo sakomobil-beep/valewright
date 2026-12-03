@@ -12,7 +12,7 @@ func _initialize():
 	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/game.json"))
 	for c in d.cats:
 		for t in c.types:
-			if not t in ["bruecke", "handwerkskammer", "lager"]:
+			if (OS.get_environment("ONLY") == "" or t == OS.get_environment("ONLY")) and not t in ["bruecke", "handwerkskammer", "lager"]:
 				T.append(t)
 	print("Icons: ", T)
 	vp = SubViewport.new()

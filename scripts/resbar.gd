@@ -18,6 +18,8 @@ const GREEN := Color(0.55, 0.95, 0.45)
 const RED := Color(1, 0.45, 0.38)
 const YELLOW := Color(1, 0.82, 0.3)
 const DIM := Color(0.8, 0.72, 0.58)
+const SLOT_BG := Color(0.165, 0.11, 0.067, 0.92)
+const SLOT_EDGE := Color(0.36, 0.26, 0.16)
 
 var economy
 var settlers
@@ -43,19 +45,20 @@ func _ready() -> void:
 	hb.add_theme_constant_override("separation", 3)
 	add_child(hb)
 	row = hb
-	_slot(hb, "muenzen", "muenzen", "", true)
-	_gap(hb)
+	var goods := _block(hb, "BAR_GOODS")
+	_slot(goods, "muenzen", "muenzen", tr("ITEM_MUENZEN"), true)
 	for k in PIN:
-		_slot(hb, k, k, "")
-	_gap(hb)
+		_slot(goods, k, k, tr("ITEM_" + k.to_upper()))
+	_gap(goods)
 	for i in GROUPS.size():
 		var g: Array = GROUPS[i]
-		var s := _slot(hb, "grp%d" % i, g[1][0], tr(g[0]))
+		var s := _slot(goods, "grp%d" % i, g[1][0], tr(g[0]))
 		s.btn.pressed.connect(func(): _toggle(i))
 		_groups.append(s.btn)
-	_gap(hb)
+	_sep(hb)
+	var folk := _block(hb, "BAR_PEOPLE")
 	for p in [["pop_free", "🏠", "POP_FREE"], ["pop_idle", "🧑", "POP_IDLE"], ["pop_work", "👥", "POP_WORKERS"], ["pop_car", "🧺", "POP_CARRIERS"], ["pop_bau", "👷", "POP_BUILDERS"], ["pop_sold", "⚔️", "POP_SOLDIERS"]]:
-		_slot(hb, p[0], "", tr(p[2]), false, p[1])
+		_slot(folk, p[0], "", tr(p[2]), false, p[1])
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(fill)
@@ -67,9 +70,39 @@ func _ready() -> void:
 	economy.changed.connect(_update)
 	_update()
 
+# Block mit kleiner Überschrift (Waren, Leute, Tempo, Fenster) – gibt die Reihe für den Inhalt zurück
+static func _block(hb: Node, title_key: String) -> HBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	hb.add_child(v)
+	var t := Label.new()
+	t.text = TranslationServer.translate(title_key).to_upper()
+	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	t.add_theme_font_size_override("font_size", 9)
+	t.add_theme_color_override("font_color", Color(0.94, 0.77, 0.36, 0.9))
+	t.add_theme_constant_override("line_spacing", 0)
+	v.add_child(t)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	v.add_child(row)
+	return row
+
+# feine goldene Trennlinie zwischen den Blöcken
+static func _sep(hb: Node) -> void:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 5)
+	m.add_theme_constant_override("margin_right", 5)
+	m.add_theme_constant_override("margin_top", 4)
+	m.add_theme_constant_override("margin_bottom", 2)
+	hb.add_child(m)
+	var c := ColorRect.new()
+	c.color = Color(0.72, 0.54, 0.23, 0.55)
+	c.custom_minimum_size = Vector2(2, 0)
+	m.add_child(c)
+
 func _gap(hb: Node) -> void:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(3, 0)
+	c.custom_minimum_size = Vector2(4, 0)
 	hb.add_child(c)
 
 # eingelassenes Holzfach: Symbol, Zahl, Trendpfeil, darunter kleiner Name
@@ -77,19 +110,16 @@ func _slot(parent: Node, key: String, icon_item: String, sub: String, big := fal
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.05, 0.03, 0.55)
-	st.border_color = Color(0, 0, 0, 0.55)
-	st.border_width_top = 2
-	st.border_width_left = 1
-	st.border_width_right = 1
-	st.border_width_bottom = 1
-	st.set_corner_radius_all(5)
+	st.bg_color = SLOT_BG
+	st.border_color = SLOT_EDGE
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(7)
 	st.content_margin_left = 6
 	st.content_margin_right = 6
 	b.add_theme_stylebox_override("normal", st)
 	var sh: StyleBoxFlat = st.duplicate()
-	sh.bg_color = Color(0.25, 0.17, 0.08, 0.7)
-	sh.border_color = Color(0.91, 0.77, 0.42, 0.6)
+	sh.bg_color = Color(0.3, 0.2, 0.1, 0.95)
+	sh.border_color = Color(0.91, 0.77, 0.42, 0.9)
 	b.add_theme_stylebox_override("hover", sh)
 	b.add_theme_stylebox_override("pressed", sh)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -131,9 +161,9 @@ func _slot(parent: Node, key: String, icon_item: String, sub: String, big := fal
 		sl.add_theme_color_override("font_color", DIM)
 		sl.clip_text = true
 		v.add_child(sl)
-	b.custom_minimum_size = Vector2(58 if big else (62 if sub != "" else 52), 44)
+	b.custom_minimum_size = Vector2(60, 44)
 	parent.add_child(b)
-	var s := {"btn": b, "num": num, "arrow": arrow, "sub": sl, "style": st}
+	var s := {"btn": b, "num": num, "arrow": arrow, "sub": sl, "style": st, "name": sub}
 	_slots[key] = s
 	return s
 
@@ -191,11 +221,27 @@ func _fill_drop() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 3)
 	_drop.add_child(vb)
+	var total := 0
+	var trate := 0.0
+	for k in g[1]:
+		total += int(economy.stock.get(k, 0))
+		trate += _rate(k)
 	var t := Label.new()
-	t.text = tr(g[0])
+	t.text = tr("RES_DROP_HEAD") % [tr(g[0]), total]
 	t.add_theme_font_size_override("font_size", 16)
-	t.add_theme_color_override("font_color", Color(0.91, 0.77, 0.42))
+	t.add_theme_color_override("font_color", Color(0.94, 0.77, 0.36))
 	vb.add_child(t)
+	var hd := HBoxContainer.new()
+	hd.add_theme_constant_override("separation", 6)
+	vb.add_child(hd)
+	for c in [[tr("STW_COL_ITEM"), 150, HORIZONTAL_ALIGNMENT_LEFT], [tr("STW_COL_STOCK"), 40, HORIZONTAL_ALIGNMENT_RIGHT], ["", 14, HORIZONTAL_ALIGNMENT_LEFT], [tr("RES_COL_RATE"), 80, HORIZONTAL_ALIGNMENT_LEFT]]:
+		var hl := Label.new()
+		hl.text = c[0]
+		hl.custom_minimum_size.x = c[1]
+		hl.horizontal_alignment = c[2]
+		hl.add_theme_font_size_override("font_size", 11)
+		hl.add_theme_color_override("font_color", DIM)
+		hd.add_child(hl)
 	for k in g[1]:
 		if not economy.data.items.has(k):
 			continue
@@ -232,6 +278,12 @@ func _fill_drop() -> void:
 		if st == 0 and w == 0:
 			row.modulate = Color(1, 1, 1, 0.5)
 		vb.add_child(row)
+	if trate < -0.1 and total > 0:
+		var ll := Label.new()
+		ll.text = tr("RES_LASTS") % int(ceilf(total / -trate))
+		ll.add_theme_font_size_override("font_size", 12)
+		ll.add_theme_color_override("font_color", YELLOW if total / -trate < 10.0 else DIM)
+		vb.add_child(ll)
 	_drop.visible = true
 	var b: Control = _groups[_open]
 	_drop.global_position = Vector2(b.global_position.x, global_position.y + size.y + 4)
@@ -249,26 +301,43 @@ func _process(dt: float) -> void:
 	var pulse := 0.65 + 0.35 * sin(_blink * 5.0)
 	for key in _slots:
 		var s: Dictionary = _slots[key]
-		if s.get("alarm", false):
-			s.style.bg_color = Color(0.5, 0.08, 0.05, 0.35 + 0.35 * pulse)
+		var wn := int(s.get("warn", 0))
+		if wn == 2:
+			s.style.bg_color = Color(0.5, 0.1, 0.06, 0.55 + 0.35 * pulse)
+			s.style.border_color = RED
+		elif wn == 1:
+			s.style.bg_color = Color(0.27, 0.19, 0.06, 0.92)
+			s.style.border_color = Color(1, 0.69, 0.29)
 		else:
-			s.style.bg_color = Color(0.08, 0.05, 0.03, 0.55)
+			s.style.bg_color = SLOT_BG
+			s.style.border_color = SLOT_EDGE
 
-func _put(key: String, value: String, d: int, warn: int, tip: String) -> void:
+func _put(key: String, value: String, d: int, warn: int, tip: String, rate := 0.0) -> void:
 	var s: Dictionary = _slots[key]
 	s.num.text = value
+	# Fach wächst mit, wenn die Zahl lang wird (z. B. 1234 oder 25/25) – nichts ragt ins Nachbarfach
+	var need_w: float = s.num.get_minimum_size().x + 24.0 + 16.0
+	if s.sub != null:
+		need_w = maxf(need_w, 60.0)
+	if absf(s.btn.custom_minimum_size.x - maxf(60.0, need_w)) > 0.5:
+		s.btn.custom_minimum_size.x = maxf(60.0, need_w)
 	s.num.add_theme_color_override("font_color", RED if warn == 2 else (YELLOW if warn == 1 else (GOLD if key == "muenzen" else TEXT)))
-	s.arrow.text = _arrow_txt(d)
-	s.arrow.add_theme_color_override("font_color", GREEN if d > 0 else RED)
+	s.arrow.text = ""
+	# unter der Zahl: Name und – wenn sich etwas tut – Zuwachs oder Schwund je Minute
+	if s.sub != null:
+		var r := int(round(rate))
+		s.sub.text = String(s.name) + ((" +%d" % r) if r > 0 else ((" −%d" % -r) if r < 0 else ""))
+		s.sub.add_theme_color_override("font_color", GREEN if r > 0 else (RED if r < 0 else DIM))
+	s.warn = warn
 	s.alarm = warn == 2
 	s.btn.tooltip_text = tip
 
 func _update() -> void:
 	var need := _needed()
 	var mrate := _rate("muenzen")
-	_put("muenzen", str(economy.stock.get("muenzen", 0)), _delta("muenzen"), 0, tr("ITEM_MUENZEN") + _rate_tip(mrate))
+	_put("muenzen", str(economy.stock.get("muenzen", 0)), _delta("muenzen"), 0, tr("ITEM_MUENZEN") + _rate_tip(mrate), mrate)
 	for k in PIN:
-		_put(k, str(economy.stock.get(k, 0)), _delta(k), _warn(k, need), tr("ITEM_" + k.to_upper()) + _rate_tip(_rate(k)))
+		_put(k, str(economy.stock.get(k, 0)), _delta(k), _warn(k, need), tr("ITEM_" + k.to_upper()) + _rate_tip(_rate(k)), _rate(k))
 	# Minen ohne Essen?
 	var mines: bool = economy.buildings.any(func(b): return b.type in economy.MINES and b.build >= 1.0 and not b.get("removed", false))
 	var food := 0
@@ -278,16 +347,18 @@ func _update() -> void:
 		var sum := 0
 		var d := 0
 		var w := 0
+		var gr := 0.0
 		for k in GROUPS[i][1]:
 			sum += int(economy.stock.get(k, 0))
 			d += _delta(k)
+			gr += _rate(k)
 			w = maxi(w, _warn(k, need))
 		if i == 1 and mines and food == 0:
 			w = 2
-		var tip: String = tr(GROUPS[i][0]) + ("\n" + tr("RES_WARN_RED") if w == 2 else ("\n" + tr("RES_WARN_YELLOW") if w == 1 else ""))
+		var tip: String = tr(GROUPS[i][0]) + "\n" + tr("RES_GROUP_TIP") + ("\n" + tr("RES_WARN_RED") if w == 2 else ("\n" + tr("RES_WARN_YELLOW") if w == 1 else ""))
 		if i == 1 and mines and food == 0:
 			tip = tr(GROUPS[i][0]) + "\n" + tr("NOTE_NO_FOOD")
-		_put("grp%d" % i, str(sum), d, w, tip)
+		_put("grp%d" % i, str(sum), d, w, tip, gr)
 	# Bevölkerung: Siedler / Träger / Soldaten
 	if settlers:
 		var car := 0
