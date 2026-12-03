@@ -27,6 +27,10 @@ func new_game(c: Dictionary) -> void:
 		c["mtn_v"] = 3   # neue Spiele: Gebirgszüge mit unterschiedlichem Grundriss, Höhe wie bisher (alte Spielstände behalten ihre Berge)
 	# Die vier Bergtypen (mtn_v 2, Alpha 0.0.0.4.88) sind wieder abgeschaltet – Kingman, 02.12.: „Die Berge passen nicht mehr.“
 	# Neue Spiele bekommen wieder die bisherigen Berge. Nur Spielstände, die in der .88 begonnen wurden, tragen mtn_v 2 noch in sich.
+	# neue freie Spiele: Vorkommen in Zonen (jede Bergkuppe eine Hauptsorte). Tutorial, Missionen, Testmodus und
+	# die klassische Karte behalten die bisherige Verteilung; alte Spielstände ebenso.
+	if not c.has("dep_v") and not String(c.get("mode", "")) in ["tutorial", "test"] and int(c.get("mission", 0)) == 0:
+		c["dep_v"] = 2
 	cfg = c
 	load_data = null
 	started = true

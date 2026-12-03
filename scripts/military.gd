@@ -96,6 +96,12 @@ func start_ais(count: int, diff: String, list: Array = []) -> void:
 	recompute()
 
 func _ai_spots(count: int) -> Array:
+	# neue freie Spiele: Plätze mit Berg in Reichweite, von terrain.gd geplant (dort entsteht notfalls eine Kuppe)
+	if int(terrain.get("dep_v")) >= 2 and terrain.enemy_starts.size() >= count:
+		var planned: Array = []
+		for k in count:
+			planned.append(Vector3(terrain.enemy_starts[k].x, 0, terrain.enemy_starts[k].y))
+		return planned
 	var out: Array = _ai_spots_at(count, 0.78)
 	if out.size() < count:
 		out = _ai_spots_at(count, 0.62)   # Ersatz, falls am Rand kein Platz ist

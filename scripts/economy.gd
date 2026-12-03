@@ -140,6 +140,61 @@ func in_max(t: String) -> int:
 		m = maxi(m, int(RECIPE_IN[t][k]) * in_mul(t))
 	return m
 
+# ---------- Begrenzte Vorkommen (Kingman, 03.12.) ----------
+# Eisen, Kohle und Gold haben je Vorkommen einen Vorrat. Ist er aufgebraucht, bleibt eine „Restader“:
+# die Mine fördert weiter, aber nur noch mit einem Viertel der Geschwindigkeit. Stein ist unbegrenzt.
+const DEP_START := {"gold": 120, "eisenerz": 300, "kohle": 300}
+const LEAN_REST := 3.0   # Ruhezeit nach einem Durchgang als Vielfaches seiner Dauer → ein Viertel Tempo
+
+func mine_dep(b: Dictionary):
+	if terrain == null or not data.types.has(b.type):
+		return null
+	var kind = data.types[b.type].get("mine")
+	if kind == null or not DEP_START.has(String(kind)):
+		return null
+	if b.get("dep") != null and int(b.get("owner", 0)) != 0:   # Gegner merken sich ihr Vorkommen selbst
+		return terrain.deposits[int(b.dep)] if int(b.dep) < terrain.deposits.size() else null
+	if not b.has("dep_i"):
+		var best := -1
+		var bd := 9.0
+		for i in terrain.deposits.size():
+			var d: Dictionary = terrain.deposits[i]
+			var dd := Vector2(d.pos.x - b.pos.x, d.pos.z - b.pos.z).length()
+			if d.kind == kind and dd < bd:
+				bd = dd
+				best = i
+		b.dep_i = best
+	return terrain.deposits[int(b.dep_i)] if int(b.dep_i) >= 0 and int(b.dep_i) < terrain.deposits.size() else null
+
+func dep_left(d: Dictionary) -> int:
+	if not d.has("left"):
+		d["left"] = int(DEP_START.get(d.kind, 0))
+	return int(d.left)
+
+# Rest des Vorkommens in Prozent (−1 = dieses Gebäude hat kein begrenztes Vorkommen)
+func dep_pct(b: Dictionary) -> int:
+	var d = mine_dep(b)
+	if d == null:
+		return -1
+	return int(ceil(100.0 * dep_left(d) / float(DEP_START[d.kind])))
+
+func dep_take(b: Dictionary, n: int) -> void:
+	var d = mine_dep(b)
+	if d == null:
+		return
+	var mx := int(DEP_START[d.kind])
+	var before := dep_left(d)
+	d.left = maxi(0, before - n)
+	if int(d.left) <= 0:
+		b.lean_until = gtime + LEAN_REST * maxf(8.0, gtime - float(b.get("start_gt", gtime)))
+	if int(b.get("owner", 0)) != 0:
+		return
+	var item: String = tr("ITEM_" + ("GOLDERZ" if d.kind == "gold" else String(d.kind).to_upper()))
+	if before > 0 and int(d.left) <= 0:
+		message.emit(tr("MSG_DEP_EMPTY") % item)
+	elif before * 5 > mx and int(d.left) * 5 <= mx:
+		message.emit(tr("MSG_DEP_LOW") % item)
+
 func bufs(b: Dictionary) -> void:
 	if not b.has("in"):
 		b["in"] = {}
@@ -408,22 +463,12 @@ func plan_rec(b: Dictionary):
 			var canP := has_in(b, {"bretter": 1, "eisenbarren": 1})
 			var bog: bool = (needB and canB and (not needP or not canP or _sv("bogen") * 5 <= _sv("pfeile"))) or not (needP and canP) and needB
 			r = [{"bretter": 2, "sehne": 1}, "bogen", 1, 7] if bog else [{"bretter": 1, "eisenbarren": 1}, "pfeile", 5, 6]
-		"goldmine":
-			var dp = null
-			var bd := 1e9
-			for d in terrain.deposits if terrain else []:
-				if d.kind == "gold" and d.found:
-					var dd := Vector2(d.pos.x - b.pos.x, d.pos.z - b.pos.z).length()
-					if dd < bd:
-						bd = dd
-						dp = d
-			if dp:
-				if not dp.has("left"):
-					dp["left"] = 100
-				if int(dp.left) <= 0:
-					b.status = "ST_GOLD_EMPTY"
-					return null
-				b.gold_dep = dp
+	if T in MINES:
+		# Vorkommen aufgebraucht → „Restader“: nach jedem Durchgang ruht die Mine, sie fördert nur noch ein Viertel
+		var dp = mine_dep(b)
+		if dp != null and dep_left(dp) <= 0 and gtime < float(b.get("lean_until", 0.0)):
+			b.status = "ST_LEAN"
+			return null
 	if T in MINES:
 		var food := ""
 		for f in MINEFOOD:
@@ -541,6 +586,7 @@ func finish_cycle(b: Dictionary) -> void:
 	var r: Array = b.cur
 	if no_ware:
 		return
+	dep_take(b, int(r[2]))
 	b.cyc = int(b.get("cyc", 0)) + 1
 	put_out(b, r[1], int(r[2]))
 	# kleine Meilensteine mit Namen („Anna Becker hat 100× Brot gemacht!“)
@@ -573,6 +619,7 @@ func _produce(b: Dictionary, dt: float) -> void:
 			r = [r[0], r[1], int(Workshops.HARVEST_ALL[b.type]), r[3]]   # ganze Ernte auf einmal
 		b.cur = r
 		b.running = true
+		b.start_gt = gtime
 		b.t = 0.0
 		b.dur = float(r[3]) * 2.5 * tf()
 		b.status = "ST_WORKING"
@@ -586,8 +633,7 @@ func _produce(b: Dictionary, dt: float) -> void:
 		b.running = false
 		b.t = 0.0
 		var r: Array = b.cur
-		if b.type == "goldmine" and b.get("gold_dep") != null:
-			b.gold_dep.left = maxi(0, int(b.gold_dep.left) - int(r[2]))
+		dep_take(b, int(r[2]))
 		_hive_rest(b)
 		if not _crop_end(b):
 			put_out(b, r[1], int(r[2]))

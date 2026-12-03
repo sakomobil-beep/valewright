@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.95: Vorkommen sind begrenzt (Eisen und Kohle 300, Gold 120) – danach „Restader“ mit einem Viertel der Förderung; das Minenfenster zeigt den Rest in Prozent, Meldung bei 20 % und bei 0; neue freie Spiele: jede Bergkuppe hat eine Hauptsorte (Kohle, Eisen oder Stein), Gold nur auf wenigen Kuppen; Gegner starten mit einem Berg in Reichweite und sicheren Vorkommen. Tutorial, Missionen, klassische Karte und alte Spielstände behalten ihre Vorkommen.
 • Alpha 0.0.0.4.94: Grafikstufe „Maximum“: Korrektur gegen die schwarzen Kästchen mit Lichthof an den Bäumen (Farbberechnung von Bäumen und Boden abgesichert).
 • Alpha 0.0.0.4.93: Neues Aussehen für alle Menüs und Fenster (dunkel mit Goldrand statt Holzrahmen); obere Leiste in beschrifteten Blöcken mit Zuwachs/Schwund je Minute und Warnrahmen; Produktionsketten als Fluss mit Klick zum Hinspringen; Wirtschaftsbilanz mit „Hier fehlt etwas“ und Balken; Militär mit Besatzung und Rängen; Waren überall gleich groß und kleiner (getragen, Abholplatz, Eingangslager), Eingangslager-Palette wächst mit; Förster ohne Setzlingsbeet; Kisten an der Mühle flimmern nicht mehr.
 • Alpha 0.0.0.4.92: Handwerkskammer heißt jetzt Zunfthaus und bildet Baumeister und Träger sofort aus (vorher 5 Minuten); neue Baumenü-Bilder passend zu den umgebauten Gebäuden; die Bau-Vorschau zeigt das Gebäude wie fertig (Geräte, Schilder, Beete), beim Bauernhof auch die Felder; Tutorial erklärt jetzt den Waffenschmied vor der Kaserne.

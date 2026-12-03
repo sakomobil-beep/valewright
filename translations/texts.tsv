@@ -971,3 +971,8 @@ MLW_JUMP	Hinspringen	Jump there
 MLW_BY_RANK	Kämpfer nach Rang	Fighters by rank
 MLW_EACH	Stärke je Mann	Strength each
 MIL_RANKS_HELP_S	Ränge\n⚔️ %s\nBis Rang 3 durch Übung (wenn eine Kaserne steht), darüber nur mit 🪙 Münzen. Jeder Kämpfer isst etwa alle 2 Minuten.	Ranks\n⚔️ %s\nUp to rank 3 through drill (with a barracks), above only with 🪙 coins. Each fighter eats about every 2 minutes.
+ST_LEAN	⛏ Restader – das Vorkommen ist aufgebraucht, die Mine fördert nur noch langsam	⛏ Residual vein – the deposit is used up, the mine now works slowly
+UI_DEP_LEFT	Vorkommen	Deposit
+UI_DEP_LEAN	Restader: nur noch ein Viertel der Förderung. Mit dem Rutengänger ein neues Vorkommen suchen.	Residual vein: only a quarter of the output. Use the dowser to find a new deposit.
+MSG_DEP_LOW	⚠️ Ein Vorkommen (%s) geht zur Neige – nur noch 20 % übrig.	⚠️ A deposit (%s) is running low – only 20 % left.
+MSG_DEP_EMPTY	⚠️ Ein Vorkommen (%s) ist aufgebraucht – die Mine fördert nur noch langsam. Suche ein neues!	⚠️ A deposit (%s) is used up – the mine now works slowly. Find a new one!

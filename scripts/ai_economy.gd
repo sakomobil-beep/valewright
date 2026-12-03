@@ -234,6 +234,10 @@ func _work(ai: Dictionary, b: Dictionary, dt: float) -> void:
 		b.running = true
 		b.t = 0.0
 		b.dur = dur + 2.0 * ai.pos.distance_to(b.pos) / WALK / maxf(1.0, float(ai.eco.carriers))   # Wege der Träger
+		if b.type in eco.MINES:
+			var dpo = eco.mine_dep(b)
+			if dpo != null and eco.dep_left(dpo) <= 0:
+				b.dur *= 1.0 + eco.LEAN_REST   # Restader: auch der Gegner fördert dann nur noch ein Viertel
 		b.out = out
 		b.n = n
 		return
@@ -248,6 +252,10 @@ func _work(ai: Dictionary, b: Dictionary, dt: float) -> void:
 				terrain.mine_rock(rk)
 		if b.out != "":
 			S(ai)[b.out] = int(S(ai).get(b.out, 0)) + int(b.n)
+			if b.type in eco.MINES:
+				var dpt = eco.mine_dep(b)
+				if dpt != null:
+					dpt.left = maxi(0, eco.dep_left(dpt) - int(b.n))
 
 func _water_near(p: Vector3, r: float) -> bool:
 	for a in 12:

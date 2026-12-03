@@ -39,6 +39,8 @@ func prepare(cfg: Dictionary) -> void:
 		gen[k] = String(cfg.get(k, gen[k]))
 	world_seed = int(cfg.get("seed", 4711))
 	mtn_v = int(cfg.get("mtn_v", 1))
+	dep_v = int(cfg.get("dep_v", 1))
+	ai_count = int(cfg.get("ais", 0))
 	range_style = []
 	noise.seed = world_seed
 	detail.seed = world_seed + 88
@@ -68,6 +70,7 @@ func prepare(cfg: Dictionary) -> void:
 		lakes = [{"p": Vector2(-52, 58), "r": 14.0}]
 		return
 	var classic: bool = world_seed == 4711 and gen.size == "mittel" and gen.terrain == "gemischt" and gen.water == "normal"
+	_classic = classic
 	# Gebirgszüge wie bei Siedler: mehrere Gipfel hintereinander, der vordere Ausläufer reicht nah ans Startgebiet
 	mountains = []
 	ranges = []
@@ -146,6 +149,8 @@ func prepare(cfg: Dictionary) -> void:
 				continue
 			lakes.append({"p": p, "r": rng.randf_range(10.0, 17.0) * rsc})
 			break
+	if dep_v >= 2 and not classic:
+		_plan_enemy_starts()
 
 func river_x(z: float) -> float:
 	return RIVER_X + sin(z * 0.018) * 22.0 + sin(z * 0.047) * 7.0
@@ -160,6 +165,10 @@ const MOUNT_MAX := 11.0
 #  Kuppen – runde, weiche Buckel ohne Stufen · Zackengebirge – hoch, viele schmale Stufen, schroff
 # Nur für neue Spiele (mtn_v 2) – ältere Spielstände behalten ihre Berge.
 var mtn_v := 1
+# Verteilung der Vorkommen: 1 = gemischt wie bisher, 2 = Zonen (jede Bergkuppe hat eine Hauptsorte) – nur neue freie Spiele
+var dep_v := 1
+var ai_count := 0
+var _classic := false
 var range_style: Array = []
 const MTN_TYPES := [
 	{"max": 8.5, "step": 3.0, "flat": 0.8, "ridge": 2.5, "rfreq": 1.6, "narrow": 1.0, "spike": 0.0},     # Tafelberg (bleibt grün und bewaldet)
@@ -1606,7 +1615,211 @@ func _add_range(chain: Array) -> void:
 	range_style.append(st)
 	ranges.append(idx)
 
+# ---------- Vorkommen in Zonen (Kingman, 03.12.) ----------
+# Jede Bergkuppe hat eine Hauptsorte (nur Kohle, nur Eisen oder nur Stein). Jeder Gebirgszug hat Kohle und Eisen.
+# Gold liegt nur auf wenigen Kuppen – dort, wo es von allen Spielern am weitesten weg ist. Der Startberg bleibt
+# gemischt (1 Stein, 2 Kohle, 2 Eisen, 1 Gold). „Rohstoffe knapp / normal / reich“ = 3 / 5 / 7 Vorkommen je Kuppe.
+var zones := {}   # Kuppen-Index → "start" | "kohle" | "eisenerz" | "stein" | "gold"
+
+# ---------- Startplätze der Gegner mit Berg in Reichweite (Kingman, 03.12.) ----------
+# Bisher wurden die Gegner gesetzt, ohne auf Berge zu achten – mancher saß 120 m vom nächsten Berg entfernt.
+# Jetzt: Plätze mit Bergfuß in höchstens ENEMY_REACH Metern werden bevorzugt; gibt es keinen, entsteht dort eine
+# kleine eigene Kuppe. military.gd übernimmt diese Plätze (nur neue freie Spiele, dep_v 2).
+const ENEMY_REACH := 50.0
+var enemy_starts: Array = []   # Vector2
+
+func _foot_dist(p: Vector2) -> float:
+	var d := 1e9
+	for m in mountains:
+		d = minf(d, (m.p as Vector2).distance_to(p) - float(m.r))
+	return d
+
+func _enemy_spot_ok(p: Vector2) -> bool:
+	var half := SIZE * 0.5
+	if absf(p.x) > half - 18 or absf(p.y) > half - 18:
+		return false
+	for a in 8:
+		var q := p + Vector2(cos(a * TAU / 8), sin(a * TAU / 8)) * 7.0
+		var h: float = height(q.x, q.y)
+		if h < WATER_Y + 0.5 or mountain(q.x, q.y) > 1.0 or absf(h - height(p.x, p.y)) > 1.5:
+			return false
+	return p.x <= river_x(p.y) - 14.0   # gleiche Flussseite wie der Spieler, damit man sich erreicht
+
+func _plan_enemy_starts() -> void:
+	enemy_starts = []
+	if ai_count <= 0:
+		return
+	var half := SIZE * 0.5
+	var near: Array = []
+	var far: Array = []
+	for base in [0.78, 0.62, 0.55]:
+		for k in 72:
+			var ang := k * TAU / 72.0 * 7.0
+			var r: float = half * (base + (k % 3) * 0.05)
+			var p := Vector2(cos(ang) * r, sin(ang) * r)
+			if not _enemy_spot_ok(p):
+				continue
+			if _foot_dist(p) <= ENEMY_REACH:
+				near.append(p)
+			elif base > 0.6:
+				far.append(p)
+	for list in [near, far]:
+		for p in list:
+			if enemy_starts.size() >= ai_count:
+				break
+			if enemy_starts.all(func(q): return q.distance_to(p) >= 110.0):
+				enemy_starts.append(p)
+	# kein Berg in Reichweite → kleine eigene Kuppe daneben (nicht im Fluss, See, Startgebiet oder auf einem Nachbarn)
+	for p in enemy_starts:
+		if _foot_dist(p) <= ENEMY_REACH:
+			continue
+		var out_dir: float = p.angle()
+		for i in 16:
+			var ang: float = out_dir + (i / 2 + (i % 2)) * (1.0 if i % 2 == 0 else -1.0) * 0.4
+			var c: Vector2 = p + Vector2(cos(ang), sin(ang)) * 42.0
+			var cr := 15.0
+			if absf(c.x) > SIZE * 0.46 or absf(c.y) > SIZE * 0.46:
+				continue
+			if absf(c.x - river_x(c.y)) < cr * 1.2 + 10.0 or c.length() - cr * 1.3 < 60.0:
+				continue
+			if lakes.any(func(l): return (l.p as Vector2).distance_to(c) < float(l.r) + cr + 8.0):
+				continue
+			if mountains.any(func(m): return (m.p as Vector2).distance_to(c) < float(m.r) + cr + 14.0):
+				continue
+			if enemy_starts.any(func(q): return q != p and q.distance_to(c) < 45.0):
+				continue
+			_add_range([{"p": c, "r": cr, "h": 12.0}])
+			break
+
+# sichere Vorkommen an der Seite einer Kuppe, die zu einem Startplatz zeigt
+func _side_deposits(rng: RandomNumberGenerator, m: Dictionary, toward: Vector2, kinds: Array) -> void:
+	var ta: float = (toward - (m.p as Vector2)).angle()
+	for kind in kinds:
+		for tries in 120:
+			var ang: float = ta + rng.randf_range(-1.0, 1.0) * (1.0 if tries < 80 else 2.4)
+			var r: float = rng.randf_range(0.25, 0.85) * float(m.r)
+			var x: float = m.p.x + cos(ang) * r
+			var z: float = m.p.y + sin(ang) * r
+			if mountain(x, z) < 1.2 or height(x, z) < WATER_Y + 1.0:
+				continue
+			if terraces and tries < 40 and not _flat_spot(x, z, "stein"):
+				continue
+			if deposits.any(func(d): return Vector2(d.pos.x - x, d.pos.z - z).length() < 6.0):
+				continue
+			deposits.append({"pos": Vector3(x, height(x, z), z), "kind": kind, "found": false, "node": null, "starter": true})
+			break
+
+func _make_deposits_zones() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed * 7 + 314
+	zones = {}
+	_starter_deposits(rng)
+	# Startberg: vorderste Kuppe des nächsten Gebirgszugs
+	var start_r := 0
+	var bd := 1e9
+	for i in ranges.size():
+		var d0: float = mountains[ranges[i][0]].p.length()
+		if d0 < bd:
+			bd = d0
+			start_r = i
+	for ri in ranges.size():
+		var rg: Array = ranges[ri]
+		var cyc: Array = ["kohle", "eisenerz", "stein", "kohle", "eisenerz"] if ri % 2 == 0 else ["eisenerz", "kohle", "stein", "kohle", "eisenerz"]
+		if ri == start_r:
+			cyc = ["start", "kohle", "eisenerz", "stein", "kohle"]
+		for k in rg.size():
+			zones[rg[k]] = cyc[k % cyc.size()]
+	var enemy_k := {}
+	# Gegner-Startberg: die Kuppe, die dem Gegner am nächsten liegt – dort sichere Vorkommen auf seiner Seite
+	for ep in enemy_starts:
+		var best := -1
+		var bdist := 1e9
+		for gi in mountains.size():
+			var dd: float = (mountains[gi].p as Vector2).distance_to(ep) - float(mountains[gi].r)
+			if dd < bdist and String(zones.get(gi, "")) != "start":
+				bdist = dd
+				best = gi
+		if best >= 0 and bdist <= ENEMY_REACH + 20.0 and not enemy_k.has(best):
+			enemy_k[best] = true   # die Kuppe behält ihre Hauptsorte, die sicheren Vorkommen kommen dazu
+			_side_deposits(rng, mountains[best], ep, ["stein", "kohle", "eisenerz", "eisenerz", "kohle"])
+	# Gold: hinterste Kuppe der Gebirgszüge, die von allen Spielern am weitesten entfernt sind
+	var players: Array = [Vector2.ZERO]
+	players.append_array(enemy_starts)
+	var cand: Array = []
+	# zuerst nur die hintersten Kuppen, die keinem Spieler als Startberg dienen; gibt es keine (ein einziger
+	# Gebirgszug), dann jede andere freie Kuppe, zuletzt auch eine Gegner-Kuppe
+	for step in 3:
+		if not cand.is_empty():
+			break
+		for ri in ranges.size():
+			for k in ranges[ri].size():
+				var gi: int = ranges[ri][k]
+				if zones[gi] == "start" or (step == 0 and k != ranges[ri].size() - 1) or (step < 2 and enemy_k.has(gi)):
+					continue
+				var md := 1e9
+				for pl in players:
+					md = minf(md, (mountains[gi].p as Vector2).distance_to(pl))
+				cand.append([md, gi])
+	cand.sort_custom(func(a, b): return a[0] > b[0])
+	var gold_n: int = clampi(int(round(ranges.size() * 0.4)), 1, maxi(1, cand.size()))
+	var small: bool = mountains.size() <= 4   # sehr kleine Karten: der Goldberg behält auch seine Grundsorte
+	var mixed_gold := {}
+	for k in mini(gold_n, cand.size()):
+		var gi: int = cand[k][1]
+		if small:
+			mixed_gold[gi] = zones[gi]
+		zones[gi] = "gold"
+	# jede Karte hat mindestens eine Kohle- und eine Eisen-Kuppe (sonst die Grundsorte am Goldberg mitführen)
+	for need in ["kohle", "eisenerz"]:
+		if not zones.values().has(need) and not mixed_gold.values().has(need):
+			for gi in zones:
+				if zones[gi] == "gold" and not mixed_gold.has(gi):
+					mixed_gold[gi] = need
+					break
+	var per: int = 3 if deposits_per_mountain <= 8 else (5 if deposits_per_mountain <= 14 else 7)
+	for gi in mountains.size():
+		var z := String(zones.get(gi, "kohle"))
+		if z == "start":
+			continue   # die sicheren Start-Vorkommen liegen schon dort
+		var kinds: Array = []
+		if z == "gold":
+			for k in maxi(2, per - 2):
+				kinds.append("gold")
+			if mixed_gold.has(gi):
+				for k in 2:
+					kinds.append(String(mixed_gold[gi]))
+		else:
+			for k in per:
+				kinds.append(z)
+		var m: Dictionary = mountains[gi]
+		for kind in kinds:
+			for tries in 60:
+				var ang := rng.randf() * TAU
+				var r: float = rng.randf_range(0.15, 0.85) * m.r
+				var x: float = m.p.x + cos(ang) * r
+				var zz: float = m.p.y + sin(ang) * r
+				if tries < 40:
+					# Stelle muss zu dieser Kuppe gehören, nicht zur Nachbarkuppe
+					var mine := true
+					for oj in mountains.size():
+						if oj != gi and Vector2(x, zz).distance_to(mountains[oj].p) / float(mountains[oj].r) < r / float(m.r):
+							mine = false
+							break
+					if not mine:
+						continue
+				if terraces and tries < 30 and not _flat_spot(x, zz, kind):
+					continue
+				if mountain(x, zz) < 1.2 or height(x, zz) < WATER_Y + 1.0:
+					continue
+				if deposits.any(func(d): return Vector2(d.pos.x - x, d.pos.z - zz).length() < (6.5 if tries < 40 else 5.0)):
+					continue
+				deposits.append({"pos": Vector3(x, height(x, zz), zz), "kind": kind, "found": false, "node": null})
+				break
+
 func _make_deposits() -> void:
+	if dep_v >= 2 and not _classic and ranges.size() > 0:
+		_make_deposits_zones()
+		return
 	# Über den ganzen Gebirgszug verteilt: vorne Stein, Kohle und Eisen, Gold nur weiter hinten (wie bei Siedler)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 314

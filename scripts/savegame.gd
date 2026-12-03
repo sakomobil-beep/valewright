@@ -44,6 +44,11 @@ func save(slot: String) -> void:
 		if t.deposits[i].found:
 			dep.append(i)
 	d.deposits = dep
+	var dl := {}   # Rest begrenzter Vorkommen (Eisen, Kohle, Gold)
+	for i in t.deposits.size():
+		if t.deposits[i].has("left"):
+			dl[str(i)] = int(t.deposits[i].left)
+	d.dep_left = dl
 	d.hq_wall = [m.wall, m.wall_t]
 	d.guild_xp = main.settlers.guild_xp()
 	d.soldiers = m.soldiers.filter(func(s): return s.owner == 0 and s.state != "garrison").map(func(s): return [s.kind, s.rank, s.state == "hq"])
@@ -106,6 +111,9 @@ func apply(d: Dictionary) -> void:
 	for i in d.deposits:
 		if int(i) < t.deposits.size():   # ältere Spielstände hatten andere Berge
 			t.reveal_deposit(t.deposits[int(i)])
+	for k in d.get("dep_left", {}):
+		if int(k) < t.deposits.size():
+			t.deposits[int(k)]["left"] = int(d.dep_left[k])
 	for br in d.bridges:
 		bld.place_bridge({"a": _p(br.a), "b": _p(br.b), "y": float(br.y), "len": float(br.len)}, false)
 	for b in d.buildings:

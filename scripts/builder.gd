@@ -1337,7 +1337,7 @@ func _set_chips(sections: Array, bld = null) -> void:
 	if bld != null and bld.build >= 1.0:
 		var st := String(bld.get("status", ""))
 		var good: bool = st in ["ST_WORKING", "ST_HARVEST", "ST_SOW", "ST_FEED", "ST_DRAW_WATER", "ST_PUB", "ST_SEARCHING", "ST_HK_TRAIN"]
-		var bad: bool = bld.get("paused", false) or st in ["ST_NO_PEOPLE", "ST_NO_TOOL", "ST_MISSING", "ST_OUT_FULL", "ST_NOTHING_FOUND", "ST_GOLD_EMPTY"]
+		var bad: bool = bld.get("paused", false) or st in ["ST_NO_PEOPLE", "ST_NO_TOOL", "ST_MISSING", "ST_OUT_FULL", "ST_NOTHING_FOUND", "ST_GOLD_EMPTY", "ST_LEAN"]
 		var cw := _hpcard(info_chips, Color(0.1, 0.25, 0.08, 0.35) if good else (Color(0.35, 0.08, 0.05, 0.35) if bad else Color(0, 0, 0, 0.25)))
 		var txt := tr("ST_PAUSED") if bld.get("paused", false) else tr(st)
 		if st == "ST_MISSING" and String(bld.get("missing", "")) != "":
@@ -1348,6 +1348,15 @@ func _set_chips(sections: Array, bld = null) -> void:
 			_lbl(hb, "⚙ " + tr("UI_PROGRESS"), 13, C_DIM, 110)
 			_bar(hb, prog, 100, C_GOLD, 170)
 			_lbl(hb, "%d %%" % prog, 13, C_DIM)
+		# Minen: wie viel vom Vorkommen noch da ist
+		var dpc: int = economy.dep_pct(bld)
+		if dpc >= 0:
+			var hd := HBoxContainer.new(); hd.add_theme_constant_override("separation", 8); cw.add_child(hd)
+			_lbl(hd, "⛏ " + tr("UI_DEP_LEFT"), 13, C_DIM, 110)
+			_bar(hd, dpc, 100, C_OK if dpc > 20 else (C_GOLD if dpc > 0 else C_BAD), 170)
+			_lbl(hd, "%d %%" % dpc, 13, C_OK if dpc > 20 else (C_GOLD if dpc > 0 else C_BAD))
+			if dpc <= 0:
+				_lbl(cw, tr("UI_DEP_LEAN"), 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		# was gerade in der Werkstatt passiert (Schritt des Arbeitsablaufs)
 		if Workshops.has(bld.type) and bld.has("ws_i") and (bld.get("running", false) or float(bld.get("ws_el", 0.0)) < float(bld.get("ws_d", 1.0)) + 1.5):
 			var stp: Array = Workshops.steps(bld.type)
