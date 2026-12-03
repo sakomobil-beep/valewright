@@ -173,6 +173,43 @@ func _make_animals(b: Dictionary) -> void:
 # ---------- Felder des Bauernhofs (wie makePlots/createPlot im Browser): bis zu 12 Felder ----------
 var _plot_mat: StandardMaterial3D
 const MAX_PLOTS := 5
+# Wo die Felder eines Bauernhofs an dieser Stelle liegen würden – dieselbe Rechnung wie make_plots,
+# damit die Bau-Vorschau genau die Felder zeigt, die später entstehen (Kingman, 03.12.)
+func plot_spots(pos: Vector3, exclude = null) -> Array:
+	var out: Array = []
+	var sc := 1.5
+	var by: float = terrain.height(pos.x, pos.z)
+	for ring in 3:
+		for a in 12:
+			if out.size() >= MAX_PLOTS:
+				return out
+			var ang := a / 12.0 * TAU + ring * 0.26
+			var o := Vector2(cos(ang), sin(ang)) * (5.0 + ring * 2.4) * sc
+			var p := Vector3(pos.x + o.x, 0, pos.z + o.y)
+			p.y = terrain.height(p.x, p.z)
+			if p.y < terrain.WATER_Y + 0.3 or absf(p.y - by) > 1.6 * sc:
+				continue
+			var wet := false
+			for k in 8:
+				var q := p + Vector3(cos(k * TAU / 8), 0, sin(k * TAU / 8)) * PLOT * 0.75
+				var hq: float = terrain.height(q.x, q.z)
+				if hq < terrain.WATER_Y + 0.35 or absf(hq - p.y) > 1.0:
+					wet = true
+			if wet or out.any(func(q): return Vector2(q.x - p.x, q.z - p.z).length() < 2.3 * sc):
+				continue
+			var blocked := false
+			for ob in economy.buildings:
+				if ob != exclude and not ob.get("removed", false) and Vector2(ob.pos.x - p.x, ob.pos.z - p.z).length() < float(economy.type_info(ob.type).r) * sc + 1.6 * sc:
+					blocked = true
+					break
+			if blocked:
+				continue
+			var get_main = get_parent()
+			if get_main.get("military") and get_main.military.owner_at(p) != 0:
+				continue
+			out.append(p)
+	return out
+
 func make_plots(b: Dictionary, saved: Array = []) -> void:
 	b.plots = []
 	if _plot_mat == null:

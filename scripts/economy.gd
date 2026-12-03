@@ -32,7 +32,7 @@ var pop_src = null   # Siedler-Verwaltung (zählt, wer schon eine Aufgabe hat)
 var builders_n := 2   # Baumeister zu Beginn (mehr nur über die Handwerkskammer)
 const HQ_CARRIERS := 10   # wohnen fest im Haupthaus, zählen nicht als Einwohner
 var carriers_n := 0   # zusätzliche Träger aus den Einwohnern (über die Handwerkskammer)
-const TRAIN_TIME := 300.0   # 5 Minuten Ausbildung
+const TRAIN_TIME := 0.0   # Zunfthaus bildet sofort aus (Kingman, 03.12.; vorher 5 Minuten)
 var unl := 0     # Freischalt-Stufe (steigt mit zufriedenen Wohnhäusern)
 
 var BUILD_TIME := 8.0

@@ -101,7 +101,7 @@ func tutorial_steps() -> Array:
 		["TUT_17", func(): return built.call("schaefer") >= 1 and built.call("weberei") >= 1 and built.call("schneider") >= 1, ["schaefer", "weberei", "schneider"]],
 		["TUT_18", func(): return built.call("lehmgrube") >= 1 and built.call("toepfer") >= 1, ["lehmgrube", "toepfer"]],
 		["TUT_19", func(): return built.call("wagner") >= 1 and (cyc.call("wagner") >= 1 or int(e.stock.get("karren", 0)) > 0), ["wagner"]],
-		["TUT_20", func(): return built.call("goldmine") >= 1 and built.call("muenzpraege") >= 1 and built.call("kaserne") >= 1 and (cyc.call("muenzpraege") >= 1 or int(e.stock.get("muenzen", 0)) > 0), ["goldmine", "muenzpraege", "kaserne"]],
+		["TUT_20", func(): return built.call("waffenschmied") >= 1 and built.call("kaserne") >= 1 and built.call("goldmine") >= 1 and built.call("muenzpraege") >= 1 and (cyc.call("muenzpraege") >= 1 or int(e.stock.get("muenzen", 0)) > 0), ["waffenschmied", "kaserne", "goldmine", "muenzpraege"]],
 		["TUT_21", func(): return e.unl >= 4, []],
 		# Kapitel 6: Das Herrenhaus
 		["TUT_22", func(): return built.call("winzer") >= 1 and built.call("kelterei") >= 1, ["winzer", "kelterei"]],
@@ -313,7 +313,7 @@ const TUT_CHAPTER_START := {4: 12, 5: 16, 6: 21}
 const TUT_PREP := {
 	4: {"unl": 2, "lvl": 1, "houses": 4, "b": ["holzfaeller", "holzfaeller", "foerster", "saegewerk", "steinmetz", "brunnen", "brunnen", "bauernhof", "bauernhof", "muehle", "baeckerei", "fischer", "handwerkskammer", "rutengaenger", "kohlemine", "waffenschnitzer"]},
 	5: {"unl": 3, "lvl": 2, "houses": 5, "b": ["hopfenbauer", "brauerei", "wirtshaus", "eisenmine", "schmelze", "schmied", "schweinezucht", "metzger"]},
-	6: {"unl": 4, "lvl": 3, "houses": 6, "b": ["schaefer", "weberei", "schneider", "lehmgrube", "toepfer", "wagner", "goldmine", "muenzpraege", "kaserne"]},
+	6: {"unl": 4, "lvl": 3, "houses": 6, "b": ["schaefer", "weberei", "schneider", "lehmgrube", "toepfer", "wagner", "waffenschmied", "goldmine", "muenzpraege", "kaserne"]},
 }
 
 func prepare_chapter(ch: int) -> void:

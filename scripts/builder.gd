@@ -928,6 +928,7 @@ func start(t: String, move := false) -> void:
 	if moving != null:
 		placing = t
 		ghost = model(t, moving.get("lvl", 0))
+		_preview_extras(ghost, t)
 		add_child(ghost)
 		ghost.rotation.y = ghost_rot
 		_ghostify(ghost)
@@ -948,6 +949,7 @@ func start(t: String, move := false) -> void:
 	ghost = model(t)
 	if t in Farms.TYPES:
 		ghost.add_child(Farms.pen_preview(t))   # Gatter gehört zur Vorschau
+	_preview_extras(ghost, t)
 	add_child(ghost)
 	ghost.rotation.y = 0.0 if t == "bruecke" else ghost_rot
 	_ghostify(ghost)
@@ -956,8 +958,65 @@ func start(t: String, move := false) -> void:
 	hint.text = tr("UI_BRIDGE_HINT") if t == "bruecke" else tr("UI_BUILD_HINT")
 	hint.visible = true
 
+# Bau-Vorschau wie das fertige Gebäude (Kingman, 03.12.): Werkstatt-Geräte, Schilder, Beete und Gatter gehören dazu;
+# beim Bauernhof zeigen braune Flächen, wo die Felder entstehen werden.
+func _preview_extras(g: Node3D, t: String) -> void:
+	if Workshops.has(t) or t in Workshops.DECO_ONLY:
+		var ws = Workshops.new()
+		ws.name = "VorschauWerkstatt"
+		g.add_child(ws)
+		ws._setup({"type": t, "node": g})
+	if t == "bauernhof":
+		var fp := Node3D.new()
+		fp.name = "VorschauFelder"
+		fp.top_level = true   # Felder liegen in Weltkoordinaten, nicht mitgedreht
+		g.add_child(fp)
+
+var _plot_prev_at := Vector3.INF
+func _update_plot_preview() -> void:
+	if ghost == null or placing != "bauernhof":
+		return
+	var fp: Node3D = ghost.get_node_or_null("VorschauFelder")
+	if fp == null or ghost.position.distance_to(_plot_prev_at) < 0.3:
+		return
+	_plot_prev_at = ghost.position
+	var lv = get_parent().get_node_or_null("Leben")
+	if lv == null:
+		return
+	var spots: Array = lv.plot_spots(ghost.position, moving)
+	for c in fp.get_children():
+		c.queue_free()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.36, 0.2, 0.6)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var edge := StandardMaterial3D.new()
+	edge.albedo_color = Color(0.95, 0.85, 0.45, 0.9)
+	edge.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var size: float = lv.PLOT
+	for p in spots:
+		var q := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(size, size)
+		q.mesh = pm
+		q.material_override = mat
+		q.position = p + Vector3(0, 0.12, 0)
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fp.add_child(q)
+		for s in 4:   # heller Rahmen, damit man die Felder auch im hohen Gras erkennt
+			var r := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(size, 0.06, 0.08) if s < 2 else Vector3(0.08, 0.06, size)
+			r.mesh = bm
+			r.material_override = edge
+			r.position = p + Vector3(0, 0.14, (s * 2 - 1) * size * 0.5) if s < 2 else p + Vector3((s * 2 - 5) * size * 0.5, 0.14, 0)
+			r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			fp.add_child(r)
+
 func cancel() -> void:
 	moving = null
+	_plot_prev_at = Vector3.INF
 	if ghost:
 		ghost.queue_free()
 	ghost = null
@@ -1589,7 +1648,7 @@ func _military_panel(b: Dictionary) -> void:
 # ---------- Handwerkskammer: Personal, laufende Ausbildung mit Balken, Warteschlange, Kosten ----------
 func _hk_panel(b: Dictionary) -> void:
 	var q: Array = b.get("tq", [])
-	var prog := int(100.0 * float(b.get("tq_t", 0.0)) / economy.TRAIN_TIME) if not q.is_empty() else -1
+	var prog := int(100.0 * float(b.get("tq_t", 0.0)) / maxf(0.001, economy.TRAIN_TIME)) if not q.is_empty() else -1
 	var sig := "HK%d|%d|%s|%d|%s|%d|%d" % [int(economy.builders_n), int(economy.carriers_n), str(q), prog, str(b.get("status", "")), int(economy.stock.get("werkzeug", 0)), economy.free_people()] + _rank_txt()
 	if sig == _chip_sig:
 		return
@@ -2124,6 +2183,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			p.y = terrain.height(p.x, p.z)
 			ghost.position = p
 			_tint(ghost, can_place(p))
+			_update_plot_preview()
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			_down_pos = e.position
