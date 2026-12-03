@@ -808,7 +808,7 @@ func model(t: String, lvl := 0) -> Node3D:
 		_shadows(wl)
 		return wl
 	elif t == "wachstube":
-		var gh: Node3D = Guardhouse.build()   # Militärposten mit Palisade, Wachturm und Fahne (scripts/guardhouse.gd)
+		var gh: Node3D = SmallTower.build()   # kleiner Wachturm mit Plattform (scripts/small_tower.gd) – ersetzt die alte Wachstube (Kingman, 03.12.)
 		gh.scale = Vector3.ONE * SCALE
 		_shadows(gh)
 		return gh
@@ -872,6 +872,9 @@ func model(t: String, lvl := 0) -> Node3D:
 				g.get_parent().remove_child(g)
 				g.free()
 	_shadows(n)
+	tame_glass(n)
+	if TOWER_FLAG.has(t):
+		_own_flag(n, TOWER_FLAG[t])
 	return n
 
 # Teile vor dem Haus (lokal z > zmin, bis 3 Ebenen tief) entfernen – dort liegt im Modell das große Feld
@@ -886,7 +889,9 @@ func _strip_garden(n: Node3D, zmin: float) -> void:
 			elif c is Node3D and e[1] < 3:
 				todo.append([c, e[1] + 1])
 
-const STRIP_NAMED := {"lehmgrube": ["Node", "Mesh25", "Node2", "Node3", "Node4", "Node5"], "toepfer": ["Node7", "Node8", "Node16"], "wirtshaus": ["Node9", "Node10"]}
+# Burg: Fachwerkhaus in der Mitte samt Dach und Fahnenmast raus – oben bleibt ein Burghof mit Zinnen,
+# wie bei den anderen Militärgebäuden; dort stehen die Wachen (Kingman, 03.12.)
+const STRIP_NAMED := {"burg": ["Node5", "Node6", "Node7", "Node8", "Node9", "Node10", "Node11", "Mesh370", "Mesh371"], "lehmgrube": ["Node", "Mesh25", "Node2", "Node3", "Node4", "Node5"], "toepfer": ["Node7", "Node8", "Node16"], "wirtshaus": ["Node9", "Node10"]}
 func _strip_side(n: Node3D, xmax: float) -> void:
 	var todo: Array = [[n, 0]]
 	while not todo.is_empty():
@@ -923,6 +928,39 @@ func step_text(t: String, sid: String) -> String:
 		if tr(k) != k:
 			return tr(k)
 	return tr("WS_WORKING")
+
+# Fensterglas aus den Modellen (Farbe 2a3440, sehr glatt + leicht metallisch) spiegelte bei den Grafikstufen mit
+# Bildschirm-Spiegelungen wirre Bildteile in die kleinen Scheiben (Kingman, 03.12.) → mattes Glas
+const GLASS_COL := Color("2a3440")
+static var _glass: StandardMaterial3D
+static func tame_glass(n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if m is BaseMaterial3D and m.albedo_texture == null and m.albedo_color.is_equal_approx(GLASS_COL) and (m.roughness < 0.5 or m.metallic > 0.0):
+				if _glass == null:
+					_glass = StandardMaterial3D.new()
+					_glass.albedo_color = GLASS_COL
+					_glass.roughness = 0.55
+					_glass.metallic = 0.0
+				if mi.material_override == m:
+					mi.material_override = _glass
+				else:
+					mi.set_surface_override_material(i, _glass)
+
+# Türme mit eigener Fahne auf dem Dach: diese wird zur Fahne in Spielerfarbe (Name „Fahne“), der zusätzliche
+# Fahnenmast neben dem Gebäude entfällt – eine Fahne auf dem Gebäude reicht (Kingman, 03.12.)
+const TOWER_FLAG := {"wachturm": "Mesh88", "wehrturm": "Mesh67"}
+func _own_flag(n: Node, mesh_name: String) -> void:
+	var fl: MeshInstance3D = n.find_child(mesh_name, true, false)
+	if fl == null:
+		return
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.2, 0.35, 0.8)
+	fl.material_override = m
+	fl.name = "Fahne"
 
 func _shadows(n: Node) -> void:
 	if n is GeometryInstance3D:

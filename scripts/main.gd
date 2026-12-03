@@ -232,6 +232,7 @@ func _build_lager() -> void:
 	g.name = "Haupthaus"
 	g.scale = Vector3.ONE * 1.5
 	g.position = Vector3(0, terrain.height(0, 0), 0)
+	Builder.tame_glass(g)   # mattes Fensterglas (keine wirren Spiegelungen)
 	add_child(g)
 
 func _mat(c: Color) -> StandardMaterial3D:

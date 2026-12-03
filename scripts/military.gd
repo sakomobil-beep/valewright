@@ -170,7 +170,18 @@ func _ai_building(ai: Dictionary, type: String, p: Vector3, garrison: int) -> Di
 	ai.buildings.append(b)
 	return b
 
+# Fahne des Gebäudes: direktes Kind „Fahne“ oder die eigene Dachfahne eines Turms (builder._own_flag)
+func flag_of(node: Node3D) -> MeshInstance3D:
+	var fl = node.get_node_or_null("Fahne")
+	if fl == null:
+		fl = node.find_child("Fahne", true, false)
+	return fl as MeshInstance3D
+
 func _flag(node: Node3D, col: Color, big := false) -> void:
+	var own := flag_of(node)
+	if own and own.material_override is StandardMaterial3D:
+		own.material_override.albedo_color = col   # Gebäude hat schon eine Fahne – nur einfärben, kein zweiter Mast
+		return
 	var pole := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.04
@@ -824,9 +835,11 @@ func _barracks(dt: float) -> void:
 				_man_tower(b)
 
 # Bogenschützen stehen sichtbar auf der Turmplattform (wie placeOnPost im Browser)
-const PLAT := {"wachturm": [2.66, [[-0.6, 0.6], [0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]]], "wehrturm": [3.36, [[-0.45, 0.45], [0.45, 0.45]]], "burg": [2.62, [[-1.55, 1.8], [1.55, 1.8], [-1.85, -1.3], [1.85, -1.3]]]}
+const PLAT := {"wachstube": [1.888, [[-0.32, 0.19], [0.32, -0.19]]], "wachturm": [2.66, [[-0.6, 0.6], [0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]]], "wehrturm": [3.36, [[-0.45, 0.45], [0.45, 0.45]]], "burg": [2.62, [[-1.4, 1.4], [-0.2, 1.5], [0.9, 1.5], [1.5, 0.2], [1.4, -1.4], [0.2, -1.5], [-1.4, -1.4], [-1.5, -0.1]]]}   # Burghof ohne Haus: 8 Plätze, Ecke +x/+z bleibt für den Fahnenmast frei
 func _place_on_post(s: Dictionary, b: Dictionary) -> void:
-	if s.get("kind", "") != "bogen" or not PLAT.has(b.type) or not is_instance_valid(b.get("node")):
+	# Alle Soldaten (auch Schwertkämpfer und Wächter) stehen oben auf der Plattform und halten Ausschau (Kingman, 03.12.);
+	# sind alle Plätze belegt, warten die übrigen im Turm
+	if not PLAT.has(b.type) or not is_instance_valid(b.get("node")):
 		return
 	var used: Array = soldiers.filter(func(x): return x != s and x.get("home") == b and x.get("spot", -1) >= 0).map(func(x): return x.spot)
 	var P: Array = PLAT[b.type]
@@ -1094,7 +1107,7 @@ func _capture(b: Dictionary, s: Dictionary) -> void:
 			economy.buildings.erase(b)
 			builder.buildings.erase(b)
 			ais[s.owner - 1].buildings.append(b)
-	var fl: MeshInstance3D = b.node.get_node_or_null("Fahne")
+	var fl: MeshInstance3D = flag_of(b.node)
 	if fl:
 		fl.material_override.albedo_color = OWNER_COL[s.owner]
 	for c in claims:

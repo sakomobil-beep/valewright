@@ -16,6 +16,8 @@ extends Node
 const OBS := 6.0          # Sekunden Beobachtung vor dem Verschmelzen
 const SMALL := 0.3        # Teile kleiner als das (größte Kante, in m) werfen keinen Schatten
 const MAX_TRIES := 5      # so oft darf ein Gebäude neu verschmolzen werden, danach bleibt es einzeln
+const SNAP := 4096.0      # Raster für Eckpunkte (≈ 0,25 mm)
+const INFLATE := 0.003    # Aufblähen je Teil (0,3 %)
 const KEEP_NAMES := ["Welle", "Seil", "Eimer", "Stapel", "Fahne", "Futter", "LagerVoll", "Werkstatt_dyn"]
 
 var economy
@@ -25,6 +27,7 @@ var _rr := 0                  # Reihum-Zeiger
 var _scan_t := 0.0
 static var _mats := {}
 var enabled := true
+var small_lim := SMALL   # für Tests änderbar
 
 func _process(dt: float) -> void:
 	if economy == null:
@@ -256,12 +259,17 @@ func _shared_mat(key: String) -> StandardMaterial3D:
 
 func _bake(s: Dictionary, cand: Array) -> void:
 	var root: Node3D = s.root
-	var inv: Transform3D = root.global_transform.affine_inverse()
 	var groups := {}   # Schlüssel → {mat, v, n, c, uv, i, shadow}
 	for mi in cand:
-		var xf: Transform3D = inv * mi.global_transform
+		var xf: Transform3D = _rel(mi, root)
+		# jedes Teil minimal um seine eigene Mitte aufblähen (INFLATE): bündig gebaute Flächen verschiedener Teile
+		# (Wandkrone + Balken auf gleicher Höhe) liegen sonst exakt aufeinander und flimmern im gemeinsamen Stück.
+		# Hohe Teile wachsen dabei weiter als flache → die Wand bleibt vorn wie vorher (Kingman, 03.12.)
+		var la: AABB = mi.get_aabb()
+		var lc: Vector3 = la.get_center()
+		xf = xf * Transform3D(Basis().scaled(Vector3.ONE * (1.0 + INFLATE)), lc - lc * (1.0 + INFLATE))
 		var wa: AABB = mi.global_transform * mi.get_aabb()
-		var small: bool = maxf(wa.size.x, maxf(wa.size.y, wa.size.z)) < SMALL
+		var small: bool = maxf(wa.size.x, maxf(wa.size.y, wa.size.z)) < small_lim
 		var shadow: bool = mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not small
 		var nb: Basis = xf.basis.inverse().transposed()
 		var flip: bool = xf.basis.determinant() < 0.0
@@ -289,7 +297,9 @@ func _bake(s: Dictionary, cand: Array) -> void:
 				vc_srgb = (mat as BaseMaterial3D).vertex_color_is_srgb
 			var col_lin := col.srgb_to_linear()
 			for k in vs.size():
-				g.v.append(xf * vs[k])
+				# auf 1/4096 m ausrichten: gleich hoch gebaute Flächen verschiedener Teile (Wandkrone + Balken) sind dann
+				# exakt gleich hoch → immer dasselbe Teil vorn, kein Flimmern beim Kameraschwenk (Kingman, 03.12.)
+				g.v.append(((xf * vs[k]) * SNAP).round() / SNAP)
 				if ns != null and ns.size() == vs.size():
 					g.n.append((nb * ns[k]).normalized())
 				else:
@@ -355,6 +365,20 @@ func _bake(s: Dictionary, cand: Array) -> void:
 		s.hid.append([mi, mi.layers, mi.cast_shadow])
 		mi.layers = 0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# Lage relativ zum Gebäude: Schritt für Schritt aus den lokalen Lagen (wie die Engine) statt über eine Umkehrmatrix –
+# sonst entstehen Rundungsfehler, und aufeinanderliegende Flächen (Dach auf Mauerkrone) flimmern
+func _rel(n: Node3D, root: Node3D) -> Transform3D:
+	var chain: Array = []
+	var p: Node = n
+	while p != null and p != root:
+		if p is Node3D:
+			chain.push_front(p.transform)
+		p = p.get_parent()
+	var x := Transform3D.IDENTITY
+	for t in chain:
+		x = x * t
+	return x
 
 func _unbake(s: Dictionary) -> void:
 	for e in s.get("hid", []):
