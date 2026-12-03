@@ -1015,7 +1015,7 @@ func _mil_towers() -> void:
 		_label(hb, tr("BLD_" + String(b.type).to_upper()), 14, TEXT, 150)
 		var P: Dictionary = m.POSTS[b.type]
 		var here: Array = m.soldiers.filter(func(x): return x.get("home") == b and x.state == "garrison")
-		for kind in ["schwert", "bogen"]:
+		for kind in (["schwert", "bogen"] if m.ARCHERS else ["schwert"]):
 			var cap := int(P.get(kind, 0))
 			var have := here.filter(func(x): return x.get("kind", "schwert") == kind and not x.get("militia", false)).size()
 			if kind == "schwert":

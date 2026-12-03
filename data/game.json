@@ -454,7 +454,7 @@
     "ziegel": 4
    },
    "r": 3,
-   "desc": "Bildet Schwertkämpfer und Bogenschützen aus, befördert mit Münzen",
+   "desc": "Bildet aus Schwert + Schild + Münze Schwertkämpfer aus und befördert mit Münzen",
    "mine": null
   },
   "burg": {
@@ -467,7 +467,7 @@
     "ziegel": 6
    },
    "r": 3.2,
-   "desc": "Großes Gebiet (Radius 40), Platz für 6 Kämpfer",
+   "desc": "Großes Gebiet (Radius 48), Platz für 10 Schwertkämpfer",
    "mine": null
   },
   "wagner": {
@@ -500,7 +500,7 @@
     "stein": 2
    },
    "r": 1.6,
-   "desc": "Kleiner Posten für 2 Schwertkämpfer (oder einen Wächter mit Kampfstock). Gebiet: Radius 16.",
+   "desc": "Kleiner Posten für 2 Schwertkämpfer (oder einen Wächter mit Kampfstock). Gebiet: Radius 30.",
    "mine": null
   },
   "wachturm": {
@@ -511,7 +511,7 @@
     "stein": 4
    },
    "r": 1.6,
-   "desc": "Aussichtsturm für 4 Bogenschützen auf der Plattform. Am Anfang hält ein Wächter mit Kampfstock die Stellung. Gebiet: Radius 22.",
+   "desc": "Aussichtsturm für 2 Schwertkämpfer – erweitert dein Gebiet weiter als die Wachstube. Am Anfang hält ein Wächter mit Kampfstock die Stellung. Gebiet: Radius 40.",
    "mine": null
   },
   "wehrturm": {
@@ -523,7 +523,7 @@
     "ziegel": 2
    },
    "r": 1.8,
-   "desc": "Runder Steinturm: 3 Schwertkämpfer unten, 2 Bogenschützen auf den Zinnen. Gebiet: Radius 30.",
+   "desc": "Runder Steinturm für 5 Schwertkämpfer – hält Angriffe gut ab. Gebiet: Radius 40.",
    "mine": null
   },
   "goldmine": {

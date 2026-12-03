@@ -2017,6 +2017,8 @@ func _order(t: String, k: String) -> void:
 func _orders_text(b: Dictionary) -> String:
 	match String(b.type):
 		"kaserne":
+			if not Military.ARCHERS:   # nur Schwertkampf – keine Bogenschützen-Zahl
+				return "\n" + tr("ORD_BARRACKS_S") % [int(b.get("trS", 0)), int(b.get("promo", 0))]
 			return "\n" + tr("ORD_BARRACKS") % [int(b.get("trS", 0)), int(b.get("trB", 0)), int(b.get("promo", 0))]
 		"waffenschmied":
 			return "\n" + tr("ORD_SMITH") % [int(b.get("wo", {}).get("schwert", 0)), int(b.get("wo", {}).get("schild", 0))]
@@ -2038,6 +2040,8 @@ func _orders_text(b: Dictionary) -> String:
 			if s.get("home") == b and s.state == "garrison":
 				t += "\n  %s %s" % ["🏹" if s.kind == "bogen" else ("🏏" if s.get("militia", false) else "⚔️"), tr(military.RANKS[s.kind][s.rank])]
 		var P: Dictionary = military.POSTS[b.type]
+		if not Military.ARCHERS:
+			return "\n" + tr("ORD_SLOTS_S") % int(P.get("schwert", 0)) + t
 		return "\n" + tr("ORD_SLOTS") % [int(P.get("schwert", 0)), int(P.get("bogen", 0))] + t
 	return ""
 
