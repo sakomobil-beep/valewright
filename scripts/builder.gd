@@ -212,6 +212,8 @@ func setup_ui(layer: CanvasLayer) -> void:
 		sl.value_changed.connect(func(v): vl.text = str(int(v)))
 		att_box.add_child(hb)
 		att_sl[kk] = sl
+		if kk == "B" and not Military.ARCHERS:
+			hb.visible = false
 	attack_btn.pressed.connect(func():
 		if enemy != null and military:
 			var k: int = military.attack_mix(enemy, int(att_sl.S.value), int(att_sl.B.value))
@@ -237,7 +239,7 @@ func setup_ui(layer: CanvasLayer) -> void:
 	order_box = HBoxContainer.new()
 	order_box.add_theme_constant_override("separation", 4)
 	ivb.add_child(order_box)
-	for o in [["kaserne", "trS", "⚔️ +1"], ["kaserne", "trB", "🏹 +1"], ["kaserne", "promo", "🪙 ⬆"], ["waffenschmied", "schwert", "🗡️ +1"], ["waffenschmied", "schild", "🛡️ +1"], ["wagner", "orders", "🛒 +1"], ["handwerkskammer", "bau", "👷 +1"], ["handwerkskammer", "tr", "🧺 +1"], ["*post", "post", "🛡️ ➜ 🏰"]]:
+	for o in [["kaserne", "trS", "⚔️ +1"], ["kaserne", "promo", "🪙 ⬆"], ["waffenschmied", "schwert", "🗡️ +1"], ["waffenschmied", "schild", "🛡️ +1"], ["wagner", "orders", "🛒 +1"], ["handwerkskammer", "bau", "👷 +1"], ["handwerkskammer", "tr", "🧺 +1"], ["*post", "post", "🛡️ ➜ 🏰"]]:
 		var ob := Button.new()
 		ob.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		ob.custom_minimum_size = Vector2(56, 34)
@@ -1547,7 +1549,7 @@ func _military_panel(b: Dictionary) -> void:
 		_lbl(c1, ("✔ " if not own.is_empty() else "✖ ") + tr(String(b.get("status", ""))) if String(b.get("status", "")) != "" else "", 13, C_OK if not own.is_empty() else C_BAD)
 		var c2 := _hpcard(info_chips)
 		_lbl(c2, tr("UI_SLOTS"), 14, C_GOLD)
-		for kind in ["schwert", "bogen"]:
+		for kind in (["schwert", "bogen"] if Military.ARCHERS else ["schwert"]):
 			var list: Array = own.filter(func(s): return s.kind == kind)
 			for i in int(P.get(kind, 0)):
 				_slot_row(c2, kind, list[i] if i < list.size() else null)
@@ -1555,7 +1557,7 @@ func _military_panel(b: Dictionary) -> void:
 	# Kaserne: Ausbildungsaufträge und Ausrüstung
 	var c3 := _hpcard(info_chips)
 	_lbl(c3, "🎓 " + tr("UI_TRAINING"), 14, C_GOLD)
-	for row in [["⚔️", tr("MLW_SWORD"), int(b.get("trS", 0))], ["🏹", tr("MLW_BOW"), int(b.get("trB", 0))], ["⭐", tr("UI_PROMOTIONS"), int(b.get("promo", 0))]]:
+	for row in [["⚔️", tr("MLW_SWORD"), int(b.get("trS", 0))], ["⭐", tr("UI_PROMOTIONS"), int(b.get("promo", 0))]]:
 		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 8); c3.add_child(hb)
 		_lbl(hb, row[0], 15, Color.WHITE, 26)
 		_lbl(hb, row[1], 14, Color(0.96, 0.9, 0.78), 160)
@@ -1564,7 +1566,7 @@ func _military_panel(b: Dictionary) -> void:
 	_lbl(c4, "🧰 " + tr("UI_EQUIPMENT"), 14, C_GOLD)
 	var gr := GridContainer.new(); gr.columns = 2; gr.add_theme_constant_override("h_separation", 14); c4.add_child(gr)
 	economy.bufs(b)
-	for k in ["schwert", "schild", "bogen", "pfeile", "muenzen"]:
+	for k in ["schwert", "schild", "muenzen"]:
 		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 6); gr.add_child(hb)
 		hb.add_child(UiIcons.icon_rect(k, 22))
 		var n := int(b["in"].get(k, 0)) + (int(economy.stock.get(k, 0)) if k == "muenzen" else 0)
@@ -1872,7 +1874,7 @@ const STOCK_GROUPS := [
 	["GRP_ERZE", ["eisenerz", "kohle", "golderz"]],
 	["GRP_METALL", ["eisenbarren", "werkzeug", "karren", "muenzen"]],
 	["GRP_HANDWERK", ["bier", "wein", "stoff", "kleidung", "schmuck", "sehne"]],
-	["GRP_WAFFEN", ["kampfstock", "schwert", "schild", "bogen", "pfeile"]],
+	["GRP_WAFFEN", ["kampfstock", "schwert", "schild"]],
 ]
 func _stock_text() -> String:
 	var out := "\n📦 " + tr("UI_STORED")

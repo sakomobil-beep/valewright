@@ -222,7 +222,7 @@ func wants_of(b: Dictionary) -> Array:
 		if int(b.get("trS", 0)) > 0:
 			need2.schwert = 1
 			need2.schild = 1
-		if int(b.get("trB", 0)) > 0:
+		if Military.ARCHERS and int(b.get("trB", 0)) > 0:
 			need2.bogen = 1
 			need2.pfeile = 5
 		if int(b.get("promo", 0)) > 0:

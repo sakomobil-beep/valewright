@@ -13,7 +13,7 @@ const CHAINS := [
 	["CHAIN_CLOTH", ["schaefer", "weberei", "schneider"]],
 	["CHAIN_POTTERY", ["lehmgrube", "toepfer", "koehler"]],
 	["CHAIN_LUXURY", ["winzer", "kelterei", "goldschmied"]],
-	["CHAIN_MILITARY", ["flachsbauer", "seilerei", "waffenschnitzer", "waffenschmied", "bogenbauer", "kaserne"]],
+	["CHAIN_MILITARY", ["waffenschnitzer", "waffenschmied", "kaserne"]],
 ]
 
 var main: Node3D

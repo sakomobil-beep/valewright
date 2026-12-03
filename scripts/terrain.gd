@@ -167,6 +167,14 @@ const MTN_TYPES := [
 	{"max": 10.5, "step": 0.0, "flat": 0.7, "ridge": 4.0, "rfreq": 1.2, "narrow": 1.0, "spike": 1.2},    # Kuppen
 	{"max": 15.5, "step": 2.2, "flat": 0.6, "ridge": 10.0, "rfreq": 3.4, "narrow": 1.12, "spike": 5.5},   # Zackengebirge
 ]
+# mtn_v 3 (Kingman, 02.12.: „nicht die Berge anders machen – nur die Formen“): Höhe, Stufen und Oberfläche genau
+# wie bei den bisherigen Bergen, nur der Grundriss wechselt je Gebirgszug.
+const MTN_FORMS := [
+	{"narrow": 1.0, "warp": 0.10, "wfreq": 1.0},    # rundlich, wie bisher
+	{"narrow": 1.55, "warp": 0.14, "wfreq": 1.3},   # lang und schmal
+	{"narrow": 1.1, "warp": 0.42, "wfreq": 0.9},    # gelappt: breite Buchten und Ausläufer
+	{"narrow": 1.25, "warp": 0.30, "wfreq": 2.3},   # zerklüfteter Rand mit vielen kleinen Spornen
+]
 func _mountain_v2(x: float, z: float) -> float:
 	var total := 0.0
 	for ri in ranges.size():
@@ -179,6 +187,8 @@ func _mountain_v2(x: float, z: float) -> float:
 			var along: float = ox * st.dir.x + oz * st.dir.y
 			var across: float = (-ox * st.dir.y + oz * st.dir.x) * st.narrow
 			var d := sqrt(along * along + across * across)
+			if st.get("warp", 0.0) > 0.0:   # Umriss verbiegen: Buchten und Ausläufer statt glattem Oval
+				d *= 1.0 + st.warp * noise.get_noise_2d(x * st.wfreq * 2.0 + 800.0 + ri * 61.0, z * st.wfreq * 2.0 - 500.0) * 2.0
 			var rr: float = m.r * 1.6
 			if d < rr:
 				var k := 1.0 - d / rr
@@ -194,7 +204,7 @@ func _mountain_v2(x: float, z: float) -> float:
 			var e := clampf((t - fl - st.flat) / (1.0 - st.flat), 0.0, 1.0)
 			e = e * e * (3.0 - 2.0 * e)
 			h = lerpf(h, (fl + e) * st.step, smoothstep(0.6, 2.4, h))
-		if st.spike > 0.0:   # Gipfel und Grate oben auf dem Zug – kein flacher Deckel
+		if st.get("spike", 0.0) > 0.0:   # Gipfel und Grate oben auf dem Zug – kein flacher Deckel
 			var pk := 1.0 - absf(noise.get_noise_2d(x * st.rfreq * 1.7 - 90.0 + ri * 53.0, z * st.rfreq * 1.7 + 30.0))
 			h += pk * pk * pk * st.spike * smoothstep(0.45, 0.9, h / st.max)
 		total += h
@@ -1581,9 +1591,16 @@ func _add_range(chain: Array) -> void:
 	var ri := ranges.size()
 	var rs := RandomNumberGenerator.new()
 	rs.seed = world_seed * 31 + ri * 977 + 5
-	var st: Dictionary = MTN_TYPES[(absi(world_seed) + ri) % MTN_TYPES.size()].duplicate()
-	st.max *= rs.randf_range(0.9, 1.12)
-	st.ridge *= rs.randf_range(0.8, 1.25)
+	var st: Dictionary
+	if mtn_v >= 3:
+		# nur der Grundriss wechselt – Höhe (11 m gedeckelt), Stufen (2,8 m, 70 % eben) und Grate wie bei den alten Bergen
+		st = MTN_FORMS[(absi(world_seed) + ri) % MTN_FORMS.size()].duplicate()
+		st.merge({"max": MOUNT_MAX, "step": TERRACE_STEP, "flat": 0.7, "ridge": 7.0, "rfreq": 2.2, "spike": 0.0})
+		st.narrow *= rs.randf_range(0.92, 1.1)
+	else:
+		st = MTN_TYPES[(absi(world_seed) + ri) % MTN_TYPES.size()].duplicate()
+		st.max *= rs.randf_range(0.9, 1.12)
+		st.ridge *= rs.randf_range(0.8, 1.25)
 	var dv: Vector2 = chain[-1].p - chain[0].p
 	st.dir = dv.normalized() if dv.length() > 1.0 else Vector2(1, 0)
 	range_style.append(st)

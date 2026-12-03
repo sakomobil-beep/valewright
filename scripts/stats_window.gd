@@ -827,7 +827,6 @@ func _mil_overview() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	_body.add_child(grid)
 	_tile(grid, "⚔️", str(own.filter(func(s): return s.kind != "bogen").size()), tr("MLW_SWORD"), "")
-	_tile(grid, "🏹", str(own.filter(func(s): return s.kind == "bogen").size()), tr("MLW_BOW"), "")
 	_tile(grid, "💪", str(int(_own_strength())), tr("MLW_POWER"), "")
 	_tile(grid, "🚶", str(m.count_available(0)), tr("MLW_FREE"), "")
 	_tile(grid, "🏰", str(towers.size()), tr("MLW_TOWER_N"), "")

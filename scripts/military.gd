@@ -1,13 +1,17 @@
 extends Node3D
+class_name Military
 ## Etappe 5: Gebiet, Wachtürme, Wächter, Kampf und KI-Gegner.
 ## Spieler = Besitzer 0, KI-Gegner = 1..3.
 
 const CELL := 4.0
 const START_RADIUS := 43.2   # Anfangsgebiet um das Haupthaus (2× +20 %)
-const CLAIM := {"lager": 43.2, "wachstube": 30.0, "wachturm": 34.0, "wehrturm": 40.0, "burg": 48.0}
+const CLAIM := {"lager": 43.2, "wachstube": 30.0, "wachturm": 40.0, "wehrturm": 40.0, "burg": 48.0}
 # Plätze je Turm wie POSTS im Browser (Schwert / Bogen getrennt)
-const POSTS := {"wachstube": {"schwert": 2}, "wachturm": {"bogen": 4}, "wehrturm": {"schwert": 3, "bogen": 2}, "burg": {"schwert": 6, "bogen": 4}}
-const GARRISON := {"wachstube": 2, "wachturm": 4, "wehrturm": 5, "burg": 10}
+# Nur Schwertkampf (Kingman, 03.12.): Bogenschützen kommen später als Add-on zurück – ARCHERS auf true und die
+# alten Besetzungen (Wachturm 4 Bogen, Wehrturm 3+2, Burg 6+4) wieder eintragen. Der Wachturm erweitert vor allem das Gebiet.
+const ARCHERS := false
+const POSTS := {"wachstube": {"schwert": 2}, "wachturm": {"schwert": 2}, "wehrturm": {"schwert": 5}, "burg": {"schwert": 10}}
+const GARRISON := {"wachstube": 2, "wachturm": 2, "wehrturm": 5, "burg": 10}
 const OWNER_COL := [Color(0.2, 0.45, 0.95), Color(0.85, 0.15, 0.12), Color(0.95, 0.8, 0.15), Color(0.6, 0.25, 0.75)]
 const AI_NAMES := ["AI_RABENECK", "AI_HOHENSTEIN", "AI_WALDBRUNN"]
 const DIFF := {
@@ -457,6 +461,8 @@ func _new_soldier(owner: int, at: Vector3, strength_or_rank: int, kind := "") ->
 	if kind == "":
 		kind = "bogen" if strength_or_rank == 3 else "schwert"
 		strength_or_rank = 0 if strength_or_rank <= 2 else 0
+	if kind == "bogen" and not ARCHERS:
+		kind = "schwert"   # Bogenschützen aus alten Spielständen werden Schwertkämpfer gleichen Rangs
 	var model := "waechter"
 	if kind == "bogen" and ResourceLoader.exists("res://models/w_bogenschuetze.glb"):
 		model = "bogenschuetze"
@@ -738,6 +744,8 @@ func _barracks(dt: float) -> void:
 			if b.train_t <= 0.0:
 				_train_done(b)
 			continue
+		if not ARCHERS and int(b.get("trB", 0)) > 0:
+			b.trB = 0   # alte Bogenschützen-Aufträge (Spielstände vor 0.0.0.4.90) verfallen
 		var people_ok: bool = economy.free_people() > 0 or ((int(b.get("trS", 0)) > 0 or int(b.get("trB", 0)) > 0) and economy.take_person())
 		if (int(b.get("trS", 0)) > 0 or int(b.get("trB", 0)) > 0) and not people_ok and int(b.get("promo", 0)) == 0:
 			b.running = false
@@ -750,7 +758,7 @@ func _barracks(dt: float) -> void:
 			b.train_t = 6.0 * 2.5 * tf
 			b.status = "ST_TRAIN_SWORD"
 			b.running = true
-		elif int(b.get("trB", 0)) > 0 and people_ok and economy.has_in(b, {"bogen": 1, "pfeile": 5}):
+		elif ARCHERS and int(b.get("trB", 0)) > 0 and people_ok and economy.has_in(b, {"bogen": 1, "pfeile": 5}):
 			economy.take_in(b, {"bogen": 1, "pfeile": 5})
 			b.trB -= 1
 			b.train = "bogen"

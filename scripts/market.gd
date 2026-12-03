@@ -5,7 +5,7 @@ extends Node
 
 const VAL := {"trauben": 2, "wein": 5, "schmuck": 8, "milch": 2, "raeucherfisch": 3, "wurst": 3, "kaese": 4, "kuchen": 4, "stamm": 1, "stein": 1, "getreide": 1, "wasser": 1, "lehm": 1, "flachs": 1, "hopfen": 1, "wolle": 1, "bretter": 2, "mehl": 2, "eisenerz": 2, "kohle": 2, "fisch": 2, "schwein": 2, "honig": 2, "sehne": 2, "golderz": 3, "brot": 3, "schinken": 3, "stoff": 3, "bier": 3, "kruege": 3, "ziegel": 3, "kerzen": 3, "eisenbarren": 4, "kleidung": 4, "met": 4, "kampfstock": 4, "werkzeug": 6, "pfeile": 5, "schild": 7, "bogen": 7, "schwert": 8, "karren": 10}
 # Waren, die es im Spiel gerade nicht gibt (Wurst, Krüge, Met, Kerzen, Käse, Räucherfisch) – nicht beim Händler anbieten
-const HIDDEN := ["wurst", "kruege", "met", "kerzen", "kaese", "raeucherfisch"]
+const HIDDEN := ["wurst", "kruege", "met", "kerzen", "kaese", "raeucherfisch", "bogen", "pfeile", "sehne", "flachs"]
 const COME := 240.0
 const STAY := 120.0
 
