@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.98: Ladebildschirm beim Start eines Spiels, beim Laden, im Tutorial und in der Kampagne – mit wechselnden Szenen aus einer echten Siedlung, Fortschrittsbalken mit den Aufbau-Schritten und einem Spieltipp; Einstellung Bildwirkung heißt jetzt nur noch „Aus“ statt „Aus (wie bisher)“.
 • Alpha 0.0.0.4.97: Grafikstufe „Maximum“: globale Beleuchtung (SDFGI) ausgeschaltet – sie ließ einen Balken senkrecht und waagerecht übers Bild laufen; indirektes Licht kommt weiter von SSIL, dazu etwas mehr FPS.
 • Alpha 0.0.0.4.96: Bogenschützen überall aus den Texten entfernt (Hilfe-Seiten, Gebäudebeschreibungen von Kaserne, Wachturm und Wehrturm, Kasernen- und Turmfenster, Militärfenster); Gebietsgrößen und Plätze in den Beschreibungen stimmen jetzt (Wachstube 30 m/2, Wachturm 40 m/2, Wehrturm 40 m/5, Burg 48 m/10).
 • Alpha 0.0.0.4.95: Vorkommen sind begrenzt (Eisen und Kohle 300, Gold 120) – danach „Restader“ mit einem Viertel der Förderung; das Minenfenster zeigt den Rest in Prozent, Meldung bei 20 % und bei 0; neue freie Spiele: jede Bergkuppe hat eine Hauptsorte (Kohle, Eisen oder Stein), Gold nur auf wenigen Kuppen; Gegner starten mit einem Berg in Reichweite und sicheren Vorkommen. Tutorial, Missionen, klassische Karte und alte Spielstände behalten ihre Vorkommen.

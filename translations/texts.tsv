@@ -661,7 +661,7 @@ SETP_ULTRA	Ultra (schön)	Ultra (pretty)
 SETP_MAXIMUM	Maximum (alles an)	Maximum (everything on)
 SETP_EIGENE	Eigene	Custom
 SET_LOOK	Bildwirkung	Image quality effects
-SETL_AUS	Aus (wie bisher)	Off (as before)
+SETL_AUS	Aus	Off
 SETL_MITTEL	Weich: indirektes Licht, Lichtschein, Tiefenunschärfe	Soft: indirect light, glow, depth of field
 SETL_VOLL	Maximum: zusätzlich Spiegelungen und Lichtstrahlen	Maximum: plus reflections and light shafts
 SET_AUTOFPS	Bildwirkung automatisch zurückschalten, wenn es ruckelt	Automatically reduce effects when the game stutters
@@ -978,3 +978,19 @@ UI_DEP_LEFT	Vorkommen	Deposit
 UI_DEP_LEAN	Restader: nur noch ein Viertel der Förderung. Mit dem Rutengänger ein neues Vorkommen suchen.	Residual vein: only a quarter of the output. Use the dowser to find a new deposit.
 MSG_DEP_LOW	⚠️ Ein Vorkommen (%s) geht zur Neige – nur noch 20 % übrig.	⚠️ A deposit (%s) is running low – only 20 % left.
 MSG_DEP_EMPTY	⚠️ Ein Vorkommen (%s) ist aufgebraucht – die Mine fördert nur noch langsam. Suche ein neues!	⚠️ A deposit (%s) is used up – the mine now works slowly. Find a new one!
+LS_TERRAIN	Das Tal wird geformt	Shaping the valley
+LS_WATER	Flüsse und Seen	Rivers and lakes
+LS_FOREST	Wald wächst	Growing the forest
+LS_MOUNTAINS	Berge und Vorkommen	Mountains and deposits
+LS_ENEMIES	Gegner ziehen ein	Rivals move in
+LS_BUILDINGS	Gebäude werden aufgebaut	Raising the buildings
+LS_SETTLERS	Siedler ziehen ein	Settlers move in
+LS_DONE	Fertig	Done
+LS_TIP	Tipp	Tip
+LS_AIS	%d Gegner	%d rivals
+LS_TIP_1	In neuen Spielen hat jede Bergkuppe eine Hauptsorte – Kohle, Eisen oder Stein. Gold liegt nur auf wenigen, weit entfernten Kuppen.	In new games every peak has a main resource – coal, iron or stone. Gold lies only on a few distant peaks.
+LS_TIP_2	Ein Vorkommen reicht für 300 Stück, Gold für 120. Danach fördert die Mine nur noch langsam – such rechtzeitig ein neues.	A deposit lasts for 300 loads, gold for 120. After that the mine works slowly – find a new one in time.
+LS_TIP_3	Über Flüsse kommst du mit einer Brücke – sie kostet 8 Bretter und 4 Stein.	You cross rivers with a bridge – it costs 8 planks and 4 stone.
+LS_TIP_4	Der Wachturm erweitert dein Gebiet weiter als die Wachstube.	The watchtower expands your territory further than the guardhouse.
+LS_TIP_5	In den Produktionsketten (Taste K) springt ein Klick auf einen Betrieb mit der Kamera dorthin.	In the production chains (key K) a click on a workshop jumps the camera there.
+LS_TIP_6	Rot umrandete Felder in der Leiste oben zeigen Waren, die gerade fehlen.	Fields with a red frame in the top bar show goods that are missing right now.

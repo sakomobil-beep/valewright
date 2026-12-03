@@ -34,7 +34,27 @@ func new_game(c: Dictionary) -> void:
 	cfg = c
 	load_data = null
 	started = true
+	_switch(false, _info_new(c))
+
+# Ladebildschirm zeigen, zwei Bilder warten (damit er wirklich zu sehen ist), dann die Spielszene aufbauen
+func _switch(loading: bool, info: String) -> void:
+	Laden.begin(loading, info)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().change_scene_to_file("res://main.tscn")
+
+func _info_new(c: Dictionary) -> String:
+	var mode := String(c.get("mode", "free"))
+	if mode == "tutorial":
+		return "🎓 %s · %s %d" % [tr("UI_TUTORIAL"), tr("UI_CHAPTER"), maxi(1, int(c.get("tut_chapter", 1)))]
+	if mode == "test":
+		return tr("MENU_TEST")
+	if int(c.get("mission", 0)) > 0:
+		var id := int(c.mission)
+		return "📜 %s %d: %s" % [tr("UI_CHAPTER"), id, tr("CH%d_NAME" % id)]
+	var size := String(c.get("size", "mittel"))
+	var terr := String(c.get("terrain", "gemischt"))
+	return "%s\n%s · %s · %s\n%s %d" % [tr("MENU_NEW"), tr("MGV_" + size.to_upper()), tr("MGV_" + terr.to_upper()), tr("LS_AIS") % int(c.get("ais", 0)), tr("MG_SEED"), int(c.get("seed", 0))]
 
 func to_menu() -> void:
 	started = false
@@ -58,5 +78,5 @@ func load_game(slot: String) -> bool:
 	cfg = d.cfg
 	load_data = d
 	started = true
-	get_tree().change_scene_to_file("res://main.tscn")
+	_switch(true, "%s\n%s" % [tr("MENU_LOAD"), slot])
 	return true

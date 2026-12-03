@@ -55,6 +55,7 @@ func _ready() -> void:
 	economy.terrain = terrain
 	add_child(economy)
 	_setup_stock()
+	Laden.sub(0.72)
 	settlers = Settlers.new()
 	settlers.name = "Siedler"
 	settlers.terrain = terrain
@@ -74,6 +75,7 @@ func _ready() -> void:
 	builder.camera = $Kamera/Camera3D
 	add_child(builder)
 	builder.setup_ui(ui_layer)
+	Laden.sub(0.85)
 	military = Military.new()
 	military.name = "Militaer"
 	military.terrain = terrain
@@ -131,11 +133,13 @@ func _ready() -> void:
 	gameui.apply_settings()
 	var test := String(Session.cfg.get("mode", "")) == "test"
 	if Session.load_data != null:
+		Laden.step("LS_BUILDINGS")
 		savegame.apply(Session.load_data)
 		Session.load_data = null
 		if test:
 			_test_mode(false)
 	else:
+		Laden.step("LS_ENEMIES")
 		military.start_ais(int(Session.cfg.get("ais", 1)), String(Session.cfg.get("diff", "leicht")), Session.cfg.get("ai_list", []))
 		military.start_hq_guards()   # 2 Wächter bewachen das Haupthaus ab Spielbeginn
 		if int(Session.cfg.get("tut_chapter", 0)) >= 4:
@@ -145,6 +149,8 @@ func _ready() -> void:
 			_test_mode(true)
 		elif missions.mission != 0:
 			_toast(tr("MSG_GOALS_RIGHT"))
+	Laden.step("LS_SETTLERS")
+	Laden.finish.call_deferred()   # nach dem ersten fertigen Bild ausblenden
 
 # 🧪 Testmodus: alles frei bauen und Abläufe anschauen – kein Nebel, keine Gebietsgrenze,
 # alle Erze gefunden, reichlich Baumaterial und Leute, keine Lagergrenzen, keine Gegner

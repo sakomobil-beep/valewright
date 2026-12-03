@@ -359,14 +359,21 @@ func height0(x: float, z: float) -> float:
 
 func _ready() -> void:
 	_build_ground()
+	Laden.step("LS_WATER")   # Ladebildschirm: nächster Schritt (zeichnet sofort)
 	_build_water()
+	Laden.step("LS_FOREST")
 	_build_trees()
 	_build_stumps()
 	_build_undergrowth()
+	Laden.step("LS_MOUNTAINS")
 	_build_rocks()
+	Laden.sub(0.2)
 	_build_shore()
+	Laden.sub(0.4)
 	_build_alpine()
+	Laden.sub(0.55)
 	_make_deposits()
+	Laden.sub(0.65)
 	_snap_decor()
 
 # große Wiesenflecken: -1 = satt/dunkel … +1 = hell/trocken (auch das Gras richtet seine Farbe danach)
