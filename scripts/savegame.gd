@@ -143,6 +143,10 @@ func apply(d: Dictionary) -> void:
 	main.missions.step = int(d.get("step", 0))
 	main.missions.done = bool(d.get("mission_done", false))
 	main.missions.won = bool(d.get("won", false))
+	# Baumenü an die geladene Freischaltstufe anpassen – sonst blieben Kategorien wie „Lebensmittel“ ausgegraut,
+	# obwohl ihre Gebäude frei sind (Kingman, 03.12.: Tutorial-Spielstand nach dem Laden nicht weiterspielbar)
+	main.builder._update_cat_marks()
+	main.builder._update_goal()
 	e.changed.emit()
 
 # drei automatische Spielstände im Wechsel: auto (neu) → auto2 → auto3 (alt)

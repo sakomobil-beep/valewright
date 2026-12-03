@@ -29,9 +29,11 @@ void fragment() {
 		METALLIC = metallic;
 		EMISSION = emission;
 	} else {
-		// Innenseite der hohlen Mauern: schlichtes, mattes Dunkelbraun ohne Textur und ohne Glanz
-		// (vorher wirkte die gespiegelte Außenseite wie ein Spiegel)
-		ALBEDO = vec3(0.16, 0.11, 0.07);
+		// Innenseite: als waagerechte Schnittfläche zeichnen (Normale nach oben, Farbe des Bauteils, matt).
+		// So sieht der Rohbau massiv aus und wächst Schicht für Schicht – vorher sah man in den hohlen Körper,
+		// dessen Innenwände je nach Blickwinkel anders beleuchtet und beschattet wurden (wirkte wie eine Spiegelung, Kingman 03.12.)
+		ALBEDO = c.rgb * 0.82;
+		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		ROUGHNESS = 1.0;
 		METALLIC = 0.0;
 		SPECULAR = 0.0;

@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.103: Geladene Spielstände: Baumenü-Kategorien (z. B. Lebensmittel, Bergbau) waren nach dem Laden ausgegraut, obwohl ihre Gebäude frei sind – behoben, Tutorial-Spielstände lassen sich wieder weiterspielen; Rohbau ohne „Spiegelung“: das Innere einer Baustelle ist jetzt eine ruhige Schnittfläche, das Haus wächst massiv Schicht für Schicht.
 • Alpha 0.0.0.4.102: Wandernder Balken übers Bild behoben – die Wolkenschatten wurden nach längerer Spielzeit ungenau und bildeten einen schrägen Streifen, jetzt bleiben sie dauerhaft weich; Soldaten essen nichts mehr (kein Hunger, keine halbe Stärke), Hunger-Anzeigen und Texte dazu entfernt.
 • Alpha 0.0.0.4.101: Kleiner Wachturm ersetzt die Wachstube (gleiche Werte), der bisherige Wachturm heißt jetzt Großer Wachturm; Soldaten stehen oben auf allen Türmen und halten Ausschau (nur so viele, wie drin sind); Burg ohne Fachwerkhaus in der Mitte – 8 Wachen auf dem Burghof; nur noch eine Fahne je Militärgebäude; Flimmern an Dachkanten (Haupthaus, Bäckerei) beim Kameraschwenk behoben; Fensterglas matt statt spiegelnd; Menüs, Texte und Baumenü-Bilder angepasst.
 • Alpha 0.0.0.4.100: Mehr FPS – fertige Gebäude werden zu wenigen Stücken verschmolzen (gleiches Aussehen, bewegliche Teile wie Werkzeuge, Mühlrad und Eimer bleiben einzeln); kleine Teile werfen keinen Schatten mehr. In einer Test-Siedlung sanken die Zeichenaufrufe je Bild von rund 20.500 auf 8.600.
