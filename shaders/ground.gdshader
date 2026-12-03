@@ -30,7 +30,7 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));   // max(…, 0): sonst ungültige Bildpunkte an Kanten (siehe tree.gdshader)
 	float n = vnoise(wpos.xz * 0.35) * 0.6 + vnoise(wpos.xz * 1.7) * 0.4;
 	c *= 0.88 + 0.24 * n;
 	// Felsschichten an steilen Stellen

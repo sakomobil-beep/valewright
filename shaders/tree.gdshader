@@ -33,7 +33,9 @@ void vertex() {
 }
 void fragment() {
 	if (fogv < 0.5) { discard; }
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * 1.2;
+	// max(…, 0): an Kanten kann die Farbe bei Kantenglättung knapp unter 0 geraten – pow() davon ergibt einen ungültigen
+	// Bildpunkt, den Tiefenschärfe und Leuchten (Stufe „Maximum“) zu schwarzen Kästchen mit Lichthof aufblasen
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2)) * 1.2;
 	c *= cloudv;
 	ALBEDO = c;
 	// Himmelslicht wie im Browser (HemisphereLight): Schattenseiten nicht schwarz
