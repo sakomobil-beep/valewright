@@ -630,7 +630,7 @@ UI_HK_STAFF	Personal der Siedlung	Settlement staff
 UI_MIN_LEFT	noch %d min	%d min left
 UI_QUEUE	Warteschlange	Queue
 UI_HK_IDLE	Gerade keine Ausbildung – unten 👷 +1 oder 🧺 +1 wählen.	No training right now – pick 👷 +1 or 🧺 +1 below.
-UI_HK_COST	Je Ausbildung 1 Werkzeug · 5 Minuten	Each training: 1 tool · 5 minutes
+UI_HK_COST	Je Ausbildung 1 Werkzeug · sofort fertig	Each training: 1 tool · ready at once
 UI_IN_STOCK_N	Lager: %d	in stock: %d
 UI_HQ_GUARD	Wache am Haupthaus	Town hall guard
 UI_HQ_CALL	Einberufen	Call up
@@ -994,3 +994,4 @@ LS_TIP_3	Über Flüsse kommst du mit einer Brücke – sie kostet 8 Bretter und 
 LS_TIP_4	Der Wachturm erweitert dein Gebiet weiter als die Wachstube.	The watchtower expands your territory further than the guardhouse.
 LS_TIP_5	In den Produktionsketten (Taste K) springt ein Klick auf einen Betrieb mit der Kamera dorthin.	In the production chains (key K) a click on a workshop jumps the camera there.
 LS_TIP_6	Rot umrandete Felder in der Leiste oben zeigen Waren, die gerade fehlen.	Fields with a red frame in the top bar show goods that are missing right now.
+UI_BUILD_STEEP	Zu steil – hier müsste zu viel Erde bewegt werden. Such eine ebenere Stelle oder dreh das Gebäude (R).	Too steep – too much earth would have to be moved. Find a flatter spot or rotate the building (R).

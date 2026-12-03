@@ -315,12 +315,6 @@ func _process(dt: float) -> void:
 func _put(key: String, value: String, d: int, warn: int, tip: String, rate := 0.0) -> void:
 	var s: Dictionary = _slots[key]
 	s.num.text = value
-	# Fach wächst mit, wenn die Zahl lang wird (z. B. 1234 oder 25/25) – nichts ragt ins Nachbarfach
-	var need_w: float = s.num.get_minimum_size().x + 24.0 + 16.0
-	if s.sub != null:
-		need_w = maxf(need_w, 60.0)
-	if absf(s.btn.custom_minimum_size.x - maxf(60.0, need_w)) > 0.5:
-		s.btn.custom_minimum_size.x = maxf(60.0, need_w)
 	s.num.add_theme_color_override("font_color", RED if warn == 2 else (YELLOW if warn == 1 else (GOLD if key == "muenzen" else TEXT)))
 	s.arrow.text = ""
 	# unter der Zahl: Name und – wenn sich etwas tut – Zuwachs oder Schwund je Minute
@@ -328,6 +322,18 @@ func _put(key: String, value: String, d: int, warn: int, tip: String, rate := 0.
 		var r := int(round(rate))
 		s.sub.text = String(s.name) + ((" +%d" % r) if r > 0 else ((" −%d" % -r) if r < 0 else ""))
 		s.sub.add_theme_color_override("font_color", GREEN if r > 0 else (RED if r < 0 else DIM))
+	# Fach wächst mit, wenn Zahl oder Unterzeile lang werden (z. B. 1234, 25/25 oder „Landwirt. +22“) –
+	# nichts wird abgeschnitten (Kingman, 03.12.); Platz bis zum Tempo-Block ist genug da
+	var need_w: float = s.num.get_minimum_size().x + 24.0 + 16.0
+	if s.sub != null:
+		var f: Font = s.sub.get_theme_font("font")
+		var fs: int = s.sub.get_theme_font_size("font_size")
+		# Platz für „Name −99“ fest reservieren, damit die Fächer nicht hin- und herspringen, wenn sich die Rate ändert
+		var probe: String = s.sub.text if s.sub.text.length() > String(s.name).length() + 4 else String(s.name) + " −99"
+		need_w = maxf(need_w, f.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 14.0)
+	need_w = ceilf(maxf(60.0, need_w))
+	if absf(s.btn.custom_minimum_size.x - need_w) > 0.5:
+		s.btn.custom_minimum_size.x = need_w
 	s.warn = warn
 	s.alarm = warn == 2
 	s.btn.tooltip_text = tip

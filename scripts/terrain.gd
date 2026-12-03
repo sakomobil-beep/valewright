@@ -253,6 +253,15 @@ func height(x: float, z: float) -> float:
 	for f in flats:
 		if f.k <= 0.0:
 			continue
+		if f.has("ux"):   # rechteckiger Bauplatz (ganze Grundfläche des Gebäudes, Kingman 03.12.)
+			var rx: float = x - f.x
+			var rz: float = z - f.z
+			var px: float = absf(rx * f.ux + rz * f.uz) - f.hx
+			var pz: float = absf(-rx * f.uz + rz * f.ux) - f.hz
+			var o := Vector2(maxf(px, 0.0), maxf(pz, 0.0)).length()
+			if o < f.fall:
+				h += (f.y - h) * (1.0 - smoothstep(0.0, f.fall, o)) * f.k
+			continue
 		var d := Vector2(x - f.x, z - f.z).length()
 		if d > f.r + f.fall:
 			continue
@@ -500,6 +509,40 @@ func add_flat(x: float, z: float, r: float, k: float) -> Dictionary:
 	if k > 0.0:
 		update_flat(f)
 	return f
+
+# Bauplatz als Rechteck: (cx, cz) Mitte, rot Drehung, hx/hz halbe Kantenlängen (Welt-Meter).
+# Eingeebnet wird auf die mittlere Höhe der Fläche – Höheres wird abgetragen, Tieferes aufgefüllt.
+func add_flat_rect(cx: float, cz: float, rot: float, hx: float, hz: float, k: float) -> Dictionary:
+	var ux := cos(rot)
+	var uz := -sin(rot)
+	var sum := 0.0
+	var n := 0
+	for i in 7:
+		for j in 7:
+			var lx := (i / 3.0 - 1.0) * hx
+			var lz := (j / 3.0 - 1.0) * hz
+			sum += height(cx + lx * ux - lz * uz, cz + lx * uz + lz * ux)
+			n += 1
+	var f := {"x": cx, "z": cz, "ux": ux, "uz": uz, "hx": hx, "hz": hz, "r": Vector2(hx, hz).length(), "fall": 3.0, "y": sum / n, "k": k}
+	flats.append(f)
+	if k > 0.0:
+		update_flat(f)
+	return f
+
+# Höhenspanne über einem Rechteck (für die Bauplatz-Prüfung): [niedrigste, höchste] Urgelände-Höhe
+func rect_span(cx: float, cz: float, rot: float, hx: float, hz: float) -> Vector2:
+	var ux := cos(rot)
+	var uz := -sin(rot)
+	var lo := 1e9
+	var hi := -1e9
+	for i in 5:
+		for j in 5:
+			var lx := (i / 2.0 - 1.0) * hx
+			var lz := (j / 2.0 - 1.0) * hz
+			var hh := height(cx + lx * ux - lz * uz, cz + lx * uz + lz * ux)
+			lo = minf(lo, hh)
+			hi = maxf(hi, hh)
+	return Vector2(lo, hi)
 
 func remove_flat(f: Dictionary) -> void:
 	flats.erase(f)

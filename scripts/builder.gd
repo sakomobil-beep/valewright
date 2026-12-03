@@ -1084,17 +1084,93 @@ func _add_arrow(t: String) -> void:
 	ar.scale = Vector3.ONE * 1.7 * SCALE / sc
 	ar.position = Vector3(0, 0.15, (float(economy.type_info(t).r) + 0.5) * SCALE / sc)
 
+# ---------- Bauplatz = ganze Grundfläche (Kingman, 03.12.) ----------
+# Bisher wurde nur ein Kreis um die Hausmitte eingeebnet; was darüber hinausragte (Schäferkarren, Gatter,
+# Geräte), stand auf dem alten Hang und steckte im Boden oder schwebte. Jetzt wird die Grundfläche des
+# fertigen Gebäudes einmal vermessen (Haus, Geräte, Bring-/Abholplatz, Gatter) und als Rechteck eingeebnet.
+const STEEP_MAX := 2.0   # größter Höhenunterschied auf der Grundfläche, sonst „zu steil“
+var _foot_cache := {}
+var _place_why := ""
+
+func footprint(t: String) -> Rect2:
+	if _foot_cache.has(t):
+		return _foot_cache[t]
+	var rr: float = float(economy.type_info(t).r) * SCALE
+	var rect := Rect2(-rr, -rr, rr * 2.0, rr * 2.0)
+	if t != "bruecke":
+		var n: Node3D = model(t)
+		n.scale = Vector3.ONE * SCALE
+		add_child(n)
+		if t in Farms.TYPES:
+			n.add_child(Farms.pen_preview(t))
+		if Workshops.has(t) or t in Workshops.DECO_ONLY:
+			var ws = Workshops.new()
+			n.add_child(ws)
+			ws._setup({"type": t, "node": n, "preview": true})
+		var inv := n.global_transform.affine_inverse()
+		var lo := Vector2(1e9, 1e9)
+		var hi := Vector2(-1e9, -1e9)
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var vis := true
+			var c: Node = mi
+			while c != n and c != null:
+				if c is Node3D and (not (c as Node3D).visible or (c as Node3D).top_level):
+					vis = false
+				c = c.get_parent()
+			if not vis or mi.mesh == null:
+				continue
+			var rel: Transform3D = inv * mi.global_transform
+			var a: AABB = mi.get_aabb()
+			if a.size.y < 0.01 and a.size.x * a.size.z < 0.01:
+				continue
+			for k in 8:
+				var q: Vector3 = rel * a.get_endpoint(k) * SCALE
+				lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.z))
+				hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.z))
+		n.queue_free()
+		if lo.x < hi.x:
+			lo = Vector2(minf(lo.x, -rr * 0.8), minf(lo.y, -rr * 0.8))
+			hi = Vector2(maxf(hi.x, rr * 0.8), maxf(hi.y, rr * 0.8))
+			rect = Rect2(lo - Vector2(0.5, 0.5), hi - lo + Vector2(1.0, 1.0))   # 0,5 m Rand rundum
+	_foot_cache[t] = rect
+	return rect
+
+# Bauplatz eines Gebäudes in Weltkoordinaten: [Mitte x, Mitte z, halbe Breite, halbe Tiefe]
+func pad_of(t: String, p: Vector3, rot: float) -> Array:
+	var r := footprint(t)
+	var c := Vector3(r.get_center().x, 0, r.get_center().y).rotated(Vector3.UP, rot)
+	return [p.x + c.x, p.z + c.z, r.size.x * 0.5, r.size.y * 0.5]
+
+# Bauplatz einebnen – Minen und Winzer behalten den runden Hausplatz (sie stehen bewusst am Hang)
+func add_pad(t: String, p: Vector3, rot: float, k: float, sc := SCALE) -> Dictionary:
+	if t == "winzer" or economy.type_info(t).get("mine") != null:
+		return terrain.add_flat(p.x, p.z, ((1.2 if t == "winzer" else float(economy.type_info(t).r)) + 0.4) * sc, k)
+	var pd := pad_of(t, p, rot)
+	return terrain.add_flat_rect(pd[0], pd[1], rot, pd[2], pd[3], k)
+
 func can_place(p: Vector3) -> bool:
+	_place_why = ""
 	var r: float = float(economy.data.types[placing].r) * SCALE
 	var info: Dictionary = economy.type_info(placing)
 	if info.get("mine") != null:
 		# Bergwerke nur an einem gefundenen Vorkommen (Rutengänger!)
 		return terrain.deposit_near(p, info.mine, 6.0) != null and _no_overlap(p, r) and (military == null or military.owner_at(p) == 0)
-	for a in [0.0, PI / 2, PI, PI * 1.5]:
-		var q := p + Vector3(cos(a), 0, sin(a)) * r
-		if terrain.height(q.x, q.z) < terrain.WATER_Y + 0.4:
+	if placing == "winzer":
+		for a in [0.0, PI / 2, PI, PI * 1.5]:
+			var q := p + Vector3(cos(a), 0, sin(a)) * r
+			if terrain.height(q.x, q.z) < terrain.WATER_Y + 0.4:
+				return false
+			if absf(terrain.height(q.x, q.z) - p.y) > 1.6:
+				return false
+	else:
+		# ganze Grundfläche prüfen: trocken und nicht zu steil
+		var rot: float = ghost.rotation.y if ghost else 0.0
+		var pd := pad_of(placing, p, rot)
+		var sp: Vector2 = terrain.rect_span(pd[0], pd[1], rot, pd[2], pd[3])
+		if sp.x < terrain.WATER_Y + 0.4:
 			return false
-		if absf(terrain.height(q.x, q.z) - p.y) > 1.6:
+		if sp.y - sp.x > STEEP_MAX:
+			_place_why = "UI_BUILD_STEEP"
 			return false
 	if terrain.mountain(p.x, p.z) > 6.0:
 		return false
@@ -1108,7 +1184,7 @@ func can_place(p: Vector3) -> bool:
 		# das Gatter hinter dem Stall braucht auch Platz: trocken, nicht zu steil, eigenes Gebiet, frei
 		for q in Farms.pen_points(p, ghost.rotation.y):
 			var hq: float = terrain.height(q.x, q.z)
-			if hq < terrain.WATER_Y + 0.4 or absf(hq - p.y) > 2.2 or terrain.mountain(q.x, q.z) > 3.0:
+			if hq < terrain.WATER_Y + 0.4 or terrain.mountain(q.x, q.z) > 3.0:
 				return false
 			if military and military.owner_at(q) != 0:
 				return false
@@ -2222,6 +2298,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				_tint(ghost, true)
 			elif economy.type_info(placing).get("mine") != null:
 				hint.text = tr("UI_NEED_DEPOSIT")
+			elif _place_why != "":
+				hint.text = tr(_place_why)
 			else:
 				hint.text = tr("UI_BUILD_BLOCKED")
 	elif e is InputEventKey and e.pressed:
@@ -2347,7 +2425,7 @@ func place_loaded(sv: Dictionary) -> void:
 		n.scale = Vector3.ONE * SCALE
 		# fertige Gebäude stehen auf eingeebnetem Platz
 		if t != "bruecke":
-			rec.flat = terrain.add_flat(p.x, p.z, ((1.2 if t == "winzer" else float(economy.type_info(t).r)) + 0.4) * SCALE, 1.0)
+			rec.flat = add_pad(t, p, n.rotation.y, 1.0)
 			n.position.y = rec.flat.y
 			if t == "winzer":
 				rec.vineyard = terrain.add_vineyard(p, n.rotation.y, SCALE, rec.flat.y)   # Weinberg: Hang glätten + freiräumen
@@ -2373,7 +2451,11 @@ func confirm() -> void:
 		b.pos = ghost.position
 		b.node.position = ghost.position
 		b.node.rotation.y = ghost_rot
-		economy.message.emit(tr("MSG_MOVED"))
+		if b.get("flat") is Dictionary and b.type != "bruecke":   # verschoben: alten Bauplatz zurückgeben, neuen einebnen
+			terrain.remove_flat(b.flat)
+			b.flat = add_pad(b.type, ghost.position, ghost_rot, 1.0)
+			b.node.position.y = b.flat.y
+			b.pos.y = b.flat.y
 		cancel()
 		return
 	if placing == "bruecke":

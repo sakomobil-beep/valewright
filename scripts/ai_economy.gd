@@ -3,7 +3,7 @@ class_name AiEconomy
 ## Wirtschaft der KI-Gegner – nach DENSELBEN Regeln wie der Spieler:
 ## gleicher Startvorrat, gleiche Baukosten, Bauplatz-Regeln (eigenes Gebiet, Hang, Wasser, Abstand,
 ## Bergwerke nur an selbst gefundenen Vorkommen), Bauzeit mit Trägern und Baumeistern
-## (anfangs 2 Träger, 1 Baumeister, mehr nur über die Handwerkskammer: 1 Werkzeug, 5 Minuten),
+## (anfangs 2 Träger, 1 Baumeister, mehr nur über die Handwerkskammer: 1 Werkzeug, sofort fertig wie beim Spieler – eco.TRAIN_TIME),
 ## Einwohner aus Haupthaus und Wohnhäusern, jeder Arbeiter braucht einen freien Einwohner
 ## (und Werkzeug, außer bei werkzeugfreien Berufen), gleiche Rezepte und Arbeitszeiten,
 ## Wohnhäuser brauchen Essen und Wasser, Freischaltung über Wohnhaus-Stufen,

@@ -34,9 +34,8 @@ func start(b: Dictionary, delivered := {}) -> void:
 	var r: float = float(economy.type_info(b.type).r)
 	# Bauplatz einebnen (Stufe 1) – wie im Browser über eine Höhenfläche
 	var lv0: float = 1.0   # kein Einebnen mehr: der Bauplatz ist sofort eben
-	if b.type == "winzer":
-		r = 1.2   # Winzer: nur der Hausplatz wird eben, der Weinberg bleibt Hang (add_vineyard)
-	b.flat = terrain.add_flat(b.pos.x, b.pos.z, (r + 0.4) * float(b.s), lv0)
+	# ganze Grundfläche einebnen (builder.add_pad); Winzer und Minen behalten den runden Hausplatz
+	b.flat = get_parent().builder.add_pad(b.type, b.pos, n.rotation.y, lv0, float(b.s))
 	n.position.y = b.flat.y
 	b.pos.y = b.flat.y
 	if b.type == "winzer" and not b.has("vineyard"):

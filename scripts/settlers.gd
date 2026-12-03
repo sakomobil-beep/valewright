@@ -716,6 +716,9 @@ func _on_built(b: Dictionary) -> void:
 		People.ensure(b)
 		w.q = [{"go": door_of(b)}, {"fn": func(): _next_job(w)}]
 
+const JOB_OUT := {"fischer": "fisch", "holzfaeller": "stamm", "steinmetz": "stein", "brunnen": "wasser",
+	"bauernhof": "getreide", "schweinezucht": "schwein", "kuhstall": "milch", "schaefer": "wolle"}
+
 func _next_job(w: Dictionary) -> void:
 	if w.home == null:
 		return
@@ -723,14 +726,18 @@ func _next_job(w: Dictionary) -> void:
 	if b.get("paused", false) or b.get("removed", false):
 		w.q = [{"wait": 3.0}, {"fn": func(): _next_job(w)}]
 		return
+	# Lagergrenze für alle Sammler und Hofbetriebe (Kingman, 03.12.): ist genug im Lager, pausiert der Betrieb – mit Schild über dem Dach
+	if JOB_OUT.has(w.job) and int(b.get("owner", 0)) == 0:
+		var full: bool = economy.stock_full(JOB_OUT[w.job])
+		economy._full_icon(b, full)
+		if full:
+			b.status = "ST_STOCK_FULL"
+			w.q = [{"wait": 4.0}, {"fn": func(): _next_job(w)}]
+			return
 	match w.job:
 		"fischer":
 			_fisher_job(w, b)
 		"holzfaeller":
-			if economy.stock_full("stamm"):
-				b.status = "ST_STOCK_FULL"
-				w.q = [{"wait": 4.0}, {"fn": func(): _next_job(w)}]
-				return
 			var tr_ = _free(terrain.nearest_tree(b.pos, 22.0), terrain.trees, true)
 			if tr_ == null:
 				b.status = "ST_NO_TREES"
@@ -802,10 +809,6 @@ func _next_job(w: Dictionary) -> void:
 			])
 		"brunnen":
 			# schöpft sichtbar Wasser am Brunnen und bringt es ins Haus (wie im Browser)
-			if economy.stock_full("wasser") and not b.get("paused", false):
-				b.status = "ST_STOCK_FULL"
-				w.q = [{"wait": 3.0}, {"fn": func(): _next_job(w)}]
-				return
 			if b.get("paused", false) or economy.out_total(b) >= 8:
 				b.status = "ST_PAUSED" if b.get("paused", false) else "ST_OUT_FULL"
 				w.q = [{"wait": 2.0}, {"fn": func(): _next_job(w)}]
