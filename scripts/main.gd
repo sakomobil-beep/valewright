@@ -67,6 +67,13 @@ func _ready() -> void:
 	decor.terrain = terrain
 	decor.economy = economy
 	add_child(decor)
+	var mg := Merge.new()   # fertige Gebäude zu wenigen Stücken verschmelzen (FPS, Kingman 03.12.)
+	mg.name = "Verschmelzen"
+	mg.economy = economy
+	var hq = get_node_or_null("Haupthaus")
+	if hq:
+		mg.extra_roots.append(hq)
+	add_child(mg)
 	builder = Builder.new()
 	builder.settlers = settlers
 	builder.economy = economy

@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.100: Mehr FPS – fertige Gebäude werden zu wenigen Stücken verschmolzen (gleiches Aussehen, bewegliche Teile wie Werkzeuge, Mühlrad und Eimer bleiben einzeln); kleine Teile werfen keinen Schatten mehr. In einer Test-Siedlung sanken die Zeichenaufrufe je Bild von rund 20.500 auf 8.600.
 • Alpha 0.0.0.4.99: Lagergrenze gilt jetzt für alle Betriebe – auch Steinmetz, Bauernhof, Holzfäller, Brunnen, Fischer, Kuhstall, Schäferei und Schweinezucht pausieren bei vollem Lager und zeigen das Schild „📦 ⏸“; Bauplatz wird über die ganze Grundfläche samt Gehege eingeebnet (nichts sinkt mehr in den Hang), zu steile Stellen werden mit Hinweis abgelehnt; Leiste oben: Unterzeile wie „Landwirt. +22“ wird nicht mehr abgeschnitten; Zunfthaus: Ausbildung ist sofort fertig (alter Hinweis „5 Minuten“ entfernt).
 • Alpha 0.0.0.4.98: Ladebildschirm beim Start eines Spiels, beim Laden, im Tutorial und in der Kampagne – mit wechselnden Szenen aus einer echten Siedlung, Fortschrittsbalken mit den Aufbau-Schritten und einem Spieltipp; Einstellung Bildwirkung heißt jetzt nur noch „Aus“ statt „Aus (wie bisher)“.
 • Alpha 0.0.0.4.97: Grafikstufe „Maximum“: globale Beleuchtung (SDFGI) ausgeschaltet – sie ließ einen Balken senkrecht und waagerecht übers Bild laufen; indirektes Licht kommt weiter von SSIL, dazu etwas mehr FPS.
