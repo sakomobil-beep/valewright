@@ -815,7 +815,9 @@ func _apply_look(env: Environment) -> void:
 	env.glow_hdr_threshold = 1.15   # nur wirklich Helles (Sonne auf Wasser, weiße Wände) – kein Flackern an Gras und Bäumen
 	env.glow_hdr_scale = 1.5
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	env.sdfgi_enabled = lv >= 2
+	# SDFGI aus (Kingman, 03.12.): sein Lichtgitter aktualisiert sich in Scheiben entlang der Kartenachsen –
+	# dabei lief ein Balken senkrecht und waagerecht übers ganze Bild. Indirektes Licht kommt bei „Maximum“ weiter von SSIL.
+	env.sdfgi_enabled = false
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.4
 	env.sdfgi_use_occlusion = true

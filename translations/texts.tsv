@@ -663,7 +663,7 @@ SETP_EIGENE	Eigene	Custom
 SET_LOOK	Bildwirkung	Image quality effects
 SETL_AUS	Aus (wie bisher)	Off (as before)
 SETL_MITTEL	Weich: indirektes Licht, Lichtschein, Tiefenunschärfe	Soft: indirect light, glow, depth of field
-SETL_VOLL	Maximum: zusätzlich globale Beleuchtung, Spiegelungen, Lichtstrahlen	Maximum: plus global illumination, reflections, light shafts
+SETL_VOLL	Maximum: zusätzlich Spiegelungen und Lichtstrahlen	Maximum: plus reflections and light shafts
 SET_AUTOFPS	Bildwirkung automatisch zurückschalten, wenn es ruckelt	Automatically reduce effects when the game stutters
 MSG_LOOK_DOWN	Bildwirkung eine Stufe zurückgeschaltet – es lief unter 40 Bildern pro Sekunde	Effects reduced by one level – the game ran below 40 FPS
 SET_SEC_SCREEN	Bildschirm & Leistung	Screen & performance
