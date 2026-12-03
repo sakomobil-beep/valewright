@@ -862,7 +862,6 @@ func _mil_overview() -> void:
 		_label(_body, tr("MSG_PEACE"), 15, GOLD)
 	var own: Array = m.soldiers.filter(func(s): return s.owner == 0)
 	var towers: Array = _own_buildings().filter(func(b): return m.is_military(b.type) and b.build >= 1.0)
-	var hungry := own.filter(func(s): return s.get("hungry", false)).size()
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
@@ -873,7 +872,6 @@ func _mil_overview() -> void:
 	_tile(grid, "🚶", str(m.count_available(0)), tr("MLW_FREE"), "")
 	_tile(grid, "🏰", str(towers.size()), tr("MLW_TOWER_N"), "")
 	_tile(grid, "🚩", "%d %%" % int(m.land_share(0) * 100.0), tr("MIL_LAND"), "")
-	_tile(grid, "🍞", str(hungry), tr("MIL_HUNGRY"), "")
 	_tile(grid, "🛡️", str(int(main.economy.stock.get("kampfstock", 0))), tr("ITEM_KAMPFSTOCK"), "")
 	_section(tr("MIL_GARRISON"))
 	var posts: Array = towers.filter(func(b): return m.POSTS.has(b.type))
@@ -913,10 +911,8 @@ func _mil_overview() -> void:
 		for s in own:
 			var rk: String = tr(m.RANKS[s.kind][s.rank])
 			if not ranks.has(rk):
-				ranks[rk] = {"n": 0, "str": m.strength(s), "hungry": 0, "rank": int(s.rank)}
+				ranks[rk] = {"n": 0, "str": m.strength(s), "rank": int(s.rank)}
 			ranks[rk].n += 1
-			if s.get("hungry", false):
-				ranks[rk].hungry += 1
 		var rh := HBoxContainer.new()
 		_body.add_child(rh)
 		for c in [[tr("MLW_COL_RANK"), 230, 0], [tr("STW_COL_COUNT"), 90, 2], [tr("MLW_EACH"), 150, 2]]:
@@ -929,8 +925,6 @@ func _mil_overview() -> void:
 			_label(hb, "⚔️ " + rk, 14, TEXT, 230)
 			_label(hb, str(ranks[rk].n), 15, TEXT, 90, HORIZONTAL_ALIGNMENT_RIGHT)
 			_label(hb, str(int(ranks[rk].str)), 14, TEXT, 150, HORIZONTAL_ALIGNMENT_RIGHT)
-			if ranks[rk].hungry > 0:
-				_label(hb, "   %d %s" % [ranks[rk].hungry, tr("MIL_HUNGRY")], 13, Color(1, 0.69, 0.29))
 	_section(tr("MLW_COMPARE"))
 	var rows: Array = [[tr("MLW_YOU"), _own_strength(), m.land_share(0) * 100.0, Color(0.4, 0.7, 1.0), true]]
 	for ai in m.ais:
@@ -961,7 +955,7 @@ func _mil_fighters() -> void:
 		return
 	var head := HBoxContainer.new()
 	_body.add_child(head)
-	for c in [[tr("MLW_COL_KIND"), 70], [tr("MLW_COL_RANK"), 190], [tr("MIL_STRENGTH"), 90], [tr("MLW_COL_XP"), 150], [tr("MLW_COL_WHERE"), 200], [tr("MLW_COL_STATE"), 100]]:
+	for c in [[tr("MLW_COL_KIND"), 70], [tr("MLW_COL_RANK"), 190], [tr("MIL_STRENGTH"), 90], [tr("MLW_COL_XP"), 150], [tr("MLW_COL_WHERE"), 200]]:
 		_label(head, c[0], 13, GOLD, c[1])
 	own.sort_custom(func(a, b): return m.strength(a) > m.strength(b))
 	var odd := false
@@ -994,7 +988,6 @@ func _mil_fighters() -> void:
 		elif s.state == "moving":
 			where = tr("MLW_ON_WAY")
 		_label(hb, where, 14, TEXT, 200)
-		_label(hb, tr("MIL_HUNGRY") if s.get("hungry", false) else tr("MLW_FED"), 13, RED if s.get("hungry", false) else GREEN, 100)
 
 func _mil_towers() -> void:
 	var m: Node = main.military

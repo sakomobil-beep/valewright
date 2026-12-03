@@ -683,7 +683,7 @@ func _fill_military(vb: Control, e: Node, gold: Color) -> void:
 		tot += m.strength(s)
 	_lbl(vb, tr("MIL_FIGHTERS") % [own.size(), int(tot)], 16, gold)
 	for s in own:
-		_lbl(vb, "  %s [b]%s[/b] · %s %d%s" % ["🏹" if s.kind == "bogen" else "⚔️", tr(m.RANKS[s.kind][s.rank]), tr("MIL_STRENGTH"), int(m.strength(s)), (" · [color=#ff8a6a]" + tr("MIL_HUNGRY") + "[/color]") if s.get("hungry", false) else ""], 13)
+		_lbl(vb, "  %s [b]%s[/b] · %s %d%s" % ["🏹" if s.kind == "bogen" else "⚔️", tr(m.RANKS[s.kind][s.rank]), tr("MIL_STRENGTH"), int(m.strength(s)), ""], 13)
 	_lbl(vb, tr("MIL_RANKS_HELP_S") % " → ".join(m.RANKS.schwert.map(func(k): return tr(k))), 12)
 	_lbl(vb, tr("MIL_ENEMIES"), 16, gold)
 	if m.ais.is_empty():

@@ -412,7 +412,15 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and stock_label:
 		_update_stock()
 
+# Wolkenschatten: Verschiebung hier in doppelter Genauigkeit rechnen und auf 256 begrenzen (Muster wiederholt sich
+# alle 256 Felder, daher ohne Sprung) – die Grafikkarte bekommt nur kleine Zahlen, keine Streifen nach langer Spielzeit
+func _cloud_drift() -> void:
+	var t: float = Time.get_ticks_msec() / 1000.0
+	RenderingServer.global_shader_parameter_set("cloud_off", Vector4(fmod(t * 0.012, 256.0), fmod(t * 0.005, 256.0),
+		fmod(t * 0.012 * 2.3 + 7.0, 256.0), fmod(t * 0.005 * 2.3 + 7.0, 256.0)))
+
 func _process(dt: float) -> void:
+	_cloud_drift()
 	if not Session.started:
 		var rig := $Kamera
 		rig.yaw += dt * 0.05

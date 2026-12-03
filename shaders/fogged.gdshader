@@ -16,14 +16,22 @@ float rnoise(vec3 p) {
 		mix(mix(rhash(i + vec3(0, 0, 1)), rhash(i + vec3(1, 0, 1)), u.x), mix(rhash(i + vec3(0, 1, 1)), rhash(i + vec3(1, 1, 1)), u.x), u.y), u.z);
 }
 // Wolkenschatten ziehen langsam über das Land (Kingman, 02.12.)
-float cl_hash(vec2 p) { return fract(sin(dot(p, vec2(91.3, 157.7))) * 43758.5453); }
+// Zufall ohne sin() und mit kleinen Zahlen (Muster wiederholt sich alle 256 Felder): sin() mit großen Werten
+// wird auf der Grafikkarte ungenau und erzeugte nach längerer Spielzeit schräge Streifen übers Bild (Kingman, 03.12.)
+global uniform vec4 cloud_off;   // Wolken-Verschiebung je Ebene, im Spiel genau gerechnet und auf 256 begrenzt (main.gd)
+float cl_hash(vec2 p) {
+	p = mod(p, 256.0);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
 float cl_noise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(cl_hash(i), cl_hash(i + vec2(1, 0)), u.x), mix(cl_hash(i + vec2(0, 1)), cl_hash(i + vec2(1, 1)), u.x), u.y);
 }
 float cloud_shade(vec2 p) {
-	vec2 q = p * 0.011 + TIME * vec2(0.012, 0.005);
-	float n = cl_noise(q) * 0.62 + cl_noise(q * 2.3 + 7.0) * 0.38;
+	vec2 q = p * 0.011;
+	float n = cl_noise(q + cloud_off.xy) * 0.62 + cl_noise(q * 2.3 + cloud_off.zw) * 0.38;
 	return 1.0 - 0.2 * smoothstep(0.50, 0.70, n);
 }
 void vertex() {

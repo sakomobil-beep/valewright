@@ -471,7 +471,7 @@ func promo_cost(s: Dictionary) -> int:
 
 # Stärke: Schwert 10, Bogen 8, je Rang +60 %, hungrig die Hälfte (für Zweikämpfe /10)
 func strength(s: Dictionary) -> float:
-	return roundf((8.0 if s.kind == "bogen" else 10.0) * (1.0 + s.rank * 0.6) * (0.5 if s.get("hungry", false) else 1.0))
+	return roundf((8.0 if s.kind == "bogen" else 10.0) * (1.0 + s.rank * 0.6))
 
 func _new_soldier(owner: int, at: Vector3, strength_or_rank: int, kind := "") -> Dictionary:
 	# alte Spielstände: 1 = Kampfstock-Wächter, 2 = Schwertkämpfer, 3 = Bogenschütze
@@ -488,7 +488,7 @@ func _new_soldier(owner: int, at: Vector3, strength_or_rank: int, kind := "") ->
 	var w: Dictionary = settlers.spawn(model, at)
 	w.role = "soldat"
 	_sash(w.node, OWNER_COL[owner])
-	var s := {"w": w, "owner": owner, "kind": kind, "rank": strength_or_rank, "xp": 0.0, "food": 1.0, "home": null, "state": "idle"}
+	var s := {"w": w, "owner": owner, "kind": kind, "rank": strength_or_rank, "xp": 0.0, "home": null, "state": "idle"}
 	s.str = strength(s) / 10.0
 	soldiers.append(s)
 	dress_rank(s)
@@ -795,28 +795,11 @@ func _barracks(dt: float) -> void:
 			else:
 				b.running = false
 				b.status = "ST_WAIT_GEAR" if (int(b.get("trS", 0)) + int(b.get("trB", 0)) + int(b.get("promo", 0))) > 0 else "ST_BARRACKS_READY"
-	# Sold, Übung, automatisch Posten besetzen
+	# Übung, automatisch Posten besetzen
 	for s in soldiers:
 		if s.owner != 0:
 			continue
-		s.food = float(s.get("food", 1.0)) - dt / (120.0 * tf)
-		if s.food <= 0.0:
-			var best := ""
-			for f in economy.FOODS:
-				if int(economy.stock.get(f, 0)) > 0 and (best == "" or int(economy.stock[f]) > int(economy.stock[best])):
-					best = f
-			if best != "":
-				economy.stock[best] -= 1
-				economy.note("use", best, 1)
-				s.food = 1.0
-				if s.get("hungry", false):
-					s.hungry = false
-					dress_rank(s)
-			else:
-				s.food = 0.0
-				if not s.get("hungry", false):
-					s.hungry = true
-					dress_rank(s)
+		# Soldaten essen nichts mehr (Kingman, 03.12.) – kein Hunger, keine halbe Stärke
 		var kz = _kaserne()
 		if s.state == "idle" and kz != null:
 			_drill(s, kz)
