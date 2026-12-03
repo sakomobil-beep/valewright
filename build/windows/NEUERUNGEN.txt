@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.91: Fehler beim Holzfäller-Werkzeug behoben; Kaserne ohne Zielscheibe und Bögen (kommen mit dem Bogenschützen-Add-on zurück).
 • Alpha 0.0.0.4.90: Nur noch Schwertkampf – Bogenschützen kommen später als Add-on (Bogenbauer, Seilerei und Flachsbauer vorerst aus dem Baumenü; Bogenschützen aus alten Spielständen werden Schwertkämpfer). Türme mit Schwertkämpfern besetzt: Wachturm 2 (erweitert das Gebiet jetzt 40 statt 34 m), Wehrturm 5, Burg 10. Gebirgszüge mit unterschiedlichen Formen bei gleicher Höhe (neue Spiele).
 • Alpha 0.0.0.4.89: Die neuen Bergtypen aus der 0.0.0.4.88 sind wieder zurückgenommen – neue Spiele bekommen wieder die bisherigen Berge.
 • Alpha 0.0.0.4.88: Gebirgszüge sehen nicht mehr alle gleich aus – vier Bergtypen (Tafelberg, Kammgebirge, Kuppen, Zackengebirge) wechseln sich je Karte ab, Gipfel bis rund 20 m hoch. Gilt für neue Spiele; ältere Spielstände behalten ihre Berge.

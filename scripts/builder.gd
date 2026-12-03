@@ -774,6 +774,17 @@ func _notification(what: int) -> void:
 var _span = null
 var type_scroll: ScrollContainer
 
+# Teile des Kasernen-Modells, die nur zum Bogenschießen gehören (Zielscheibe mit Ständer usw.) – solange es nur
+# Schwertkampf gibt, werden sie ausgeblendet (Kingman, 03.12.). Kommen mit dem Bogenschützen-Add-on zurück.
+const KASERNE_BOW_PARTS := ["Mesh324", "Mesh325", "Mesh326", "Mesh327", "Mesh328", "Mesh329", "Mesh338", "Mesh339", "Mesh345", "Mesh346"]   # Zielscheibe + zwei Bögen am Waffenständer
+func _strip_bow_parts(n: Node) -> void:
+	if Military.ARCHERS:
+		return
+	var extra: PackedStringArray = OS.get_environment("HIDEMESH").split(",", false)
+	for mi in n.find_children("Mesh*", "MeshInstance3D", true, false):
+		if String(mi.name) in KASERNE_BOW_PARTS or String(mi.name) in extra:
+			mi.visible = false
+
 func model(t: String, lvl := 0) -> Node3D:
 	if t == "bruecke":
 		return Node3D.new()
@@ -822,6 +833,8 @@ func model(t: String, lvl := 0) -> Node3D:
 	else:
 		ps = load("res://models/%s.glb" % file)
 	var n: Node3D = ps.instantiate()
+	if t == "kaserne":
+		_strip_bow_parts(n)
 	n.scale = Vector3.ONE * SCALE
 	if t == "saegewerk":
 		_sawmill_layout(n)

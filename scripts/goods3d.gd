@@ -35,8 +35,10 @@ class Kit:
 		var am := ArrayMesh.new()
 		for k in tools:
 			var st: SurfaceTool = tools[k][0]
+			var n0 := am.get_surface_count()
 			st.commit(am)
-			am.surface_set_material(am.get_surface_count() - 1, tools[k][1])
+			if am.get_surface_count() > n0:   # Material ohne Teile (z. B. Holzfäller-Werkzeug ohne Metall) erzeugt keine Fläche
+				am.surface_set_material(am.get_surface_count() - 1, tools[k][1])
 		return am
 
 static func box(x: float, y: float, z: float) -> BoxMesh:
