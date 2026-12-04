@@ -419,8 +419,28 @@ func _cloud_drift() -> void:
 	RenderingServer.global_shader_parameter_set("cloud_off", Vector4(fmod(t * 0.012, 256.0), fmod(t * 0.005, 256.0),
 		fmod(t * 0.012 * 2.3 + 7.0, 256.0), fmod(t * 0.005 * 2.3 + 7.0, 256.0)))
 
+# Tiere und Kleinzeug in der Ferne ausblenden (FPS, Kingman 04.12.): ab FAR_SMALL bzw. FAR_BIG Metern Abstand zur
+# Kamera werden sie nicht mehr gezeichnet – dort sind sie nur noch wenige Bildpunkte groß. Neue Tiere werden alle 2 s erfasst.
+const FAR_GROUPS := {"Federvieh": 75.0, "Katzen": 75.0, "Falter": 60.0, "Leben": 75.0, "Tiere": 120.0}
+var _far_t := 0.0
+func _far_hide(dt: float) -> void:
+	_far_t -= dt
+	if _far_t > 0.0:
+		return
+	_far_t = 2.0
+	for gname in FAR_GROUPS:
+		var g = get_node_or_null(gname)
+		if g == null:
+			continue
+		var d: float = FAR_GROUPS[gname]
+		for gi in g.find_children("*", "GeometryInstance3D", true, false):
+			if gi.visibility_range_end == 0.0:
+				gi.visibility_range_end = d
+				gi.visibility_range_end_margin = 6.0   # kleiner Puffer, damit nichts an der Grenze flackert
+
 func _process(dt: float) -> void:
 	_cloud_drift()
+	_far_hide(dt)
 	if not Session.started:
 		var rig := $Kamera
 		rig.yaw += dt * 0.05

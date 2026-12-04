@@ -1,6 +1,7 @@
 ﻿Valewright – Neuerungen
 ========================
 
+• Alpha 0.0.0.4.105: Mehr FPS – die Körperteile jedes Siedlers werden pro Gelenk zu einem Teil verschmolzen (deutlich weniger Zeichenaufrufe bei vielen Siedlern); Tiere (Hühner, Katzen, Falter, Herden) werden in großer Entfernung ausgeblendet.
 • Alpha 0.0.0.4.104: Umbau mit Baumeister – der kleine Wachturm lässt sich zum großen Wachturm ausbauen (Knopf im Infofenster, Träger bringen 2 Bretter + 2 Stein, dann baut ein Baumeister mit Gerüst um, die Wachen bleiben drin, danach Gebiet Radius 40); Wohnhäuser steigen jetzt ebenfalls per Umbau mit Baumeister auf, die neue Stufe gilt nach dem Umbau; Rutengänger darf auch auf dem Berg stehen und sucht im Umkreis von 60 m; Hinweis beim Bauen auf dem Berg; neue gerade Leiter am kleinen Wachturm.
 • Alpha 0.0.0.4.103: Geladene Spielstände: Baumenü-Kategorien (z. B. Lebensmittel, Bergbau) waren nach dem Laden ausgegraut, obwohl ihre Gebäude frei sind – behoben, Tutorial-Spielstände lassen sich wieder weiterspielen; Rohbau ohne „Spiegelung“: das Innere einer Baustelle ist jetzt eine ruhige Schnittfläche, das Haus wächst massiv Schicht für Schicht.
 • Alpha 0.0.0.4.102: Wandernder Balken übers Bild behoben – die Wolkenschatten wurden nach längerer Spielzeit ungenau und bildeten einen schrägen Streifen, jetzt bleiben sie dauerhaft weich; Soldaten essen nichts mehr (kein Hunger, keine halbe Stärke), Hunger-Anzeigen und Texte dazu entfernt.

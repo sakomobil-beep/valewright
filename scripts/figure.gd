@@ -160,12 +160,129 @@ static func dress(root: Node3D, look := -1) -> void:
 	old.get_parent().remove_child(old)
 	old.free()
 	w.name = "worker"
+	bake(root)
+
+# ---------- Teile je Gelenk verschmelzen (FPS, Kingman 04.12.) ----------
+# Eine Figur hat ~40 Einzelteile, jedes ein eigener Zeichenaufruf (+ Schatten). Bewegt werden nur die Gelenke
+# (Oberkörper, Kopf, Arme, Beine, Knie) – die Teile darauf sitzen fest. Je Gelenk werden die festen Teile zu einem
+# Stück verschmolzen (Farbe in die Eckpunkte, ein gemeinsames Material). Die Einzelteile bleiben unsichtbar erhalten;
+# Werkzeuge, Lasten, Rangabzeichen usw. sind eigene Knoten und bleiben einzeln. unbake() stellt alles wieder her.
+const MERGED := "_verschmolzen"
+static var _bmats := {}
+
+static func bake(root: Node3D) -> void:
+	var w: Node3D = root.find_child("worker", true, false)
+	if w == null:
+		return
+	unbake(root)
+	var groups: Array = [w]
+	for g in w.find_children("*", "Node3D", true, false):
+		if not g is MeshInstance3D and g.visible:
+			groups.append(g)
+	for g in groups:
+		var parts: Array = []
+		for c in g.get_children():
+			if c is MeshInstance3D and _bakeable(c):
+				parts.append(c)
+		if parts.size() < 2:
+			continue
+		var by := {}
+		for mi in parts:
+			var m: StandardMaterial3D = mi.get_active_material(0) if mi.get_active_material(0) is StandardMaterial3D else null
+			var key := "%.2f|%.2f|%d" % [m.roughness if m else 0.85, m.metallic if m else 0.0, m.cull_mode if m else 0]
+			if not by.has(key):
+				by[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
+			var gr: Dictionary = by[key]
+			var xf: Transform3D = mi.transform
+			var nb: Basis = xf.basis.inverse().transposed()
+			var flip: bool = xf.basis.determinant() < 0.0
+			var col: Color = m.albedo_color if m else Color.WHITE
+			for si in mi.mesh.get_surface_count():
+				var a: Array = mi.mesh.surface_get_arrays(si)
+				var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var ns = a[Mesh.ARRAY_NORMAL]
+				var idx = a[Mesh.ARRAY_INDEX]
+				var base: int = gr.v.size()
+				for k in vs.size():
+					gr.v.append(xf * vs[k])
+					gr.n.append((nb * ns[k]).normalized() if ns != null and ns.size() == vs.size() else Vector3.UP)
+					gr.c.append(col)
+				var cnt: int = idx.size() if idx != null and idx.size() > 0 else vs.size()
+				for k in range(0, cnt, 3):
+					var i0: int = idx[k] if idx != null and idx.size() > 0 else k
+					var i1: int = idx[k + 1] if idx != null and idx.size() > 0 else k + 1
+					var i2: int = idx[k + 2] if idx != null and idx.size() > 0 else k + 2
+					if flip:
+						gr.i.append_array([base + i0, base + i2, base + i1])
+					else:
+						gr.i.append_array([base + i0, base + i1, base + i2])
+		var am := ArrayMesh.new()
+		for key in by:
+			var gr: Dictionary = by[key]
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = gr.v
+			arr[Mesh.ARRAY_NORMAL] = gr.n
+			arr[Mesh.ARRAY_COLOR] = gr.c
+			arr[Mesh.ARRAY_INDEX] = gr.i
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			am.surface_set_material(am.get_surface_count() - 1, _bmat(key))
+		var out := MeshInstance3D.new()
+		out.name = MERGED
+		out.mesh = am
+		g.add_child(out)
+		for mi in parts:
+			mi.visible = false
+			mi.set_meta("verschmolzen", true)
+
+static func unbake(root: Node3D) -> void:
+	for m in root.find_children(MERGED, "MeshInstance3D", true, false):
+		m.get_parent().remove_child(m)
+		m.free()
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("verschmolzen"):
+			mi.visible = true
+			mi.remove_meta("verschmolzen")
+
+static func _bakeable(mi: MeshInstance3D) -> bool:
+	if mi.mesh == null or not mi.visible or mi.get_script() != null or mi.transparency > 0.0 or mi.material_overlay != null:
+		return false
+	if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
+		return false
+	for i in mi.mesh.get_surface_count():
+		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+			return false
+		var m = mi.get_active_material(i)
+		if m != null and not (m is StandardMaterial3D):
+			return false
+		if m is StandardMaterial3D and (m.albedo_texture != null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.emission_enabled or m.vertex_color_use_as_albedo or m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED):
+			return false
+	if mi.mesh.get_surface_count() > 1:
+		var m0 = mi.get_active_material(0)
+		for i in range(1, mi.mesh.get_surface_count()):
+			if mi.get_active_material(i) != m0:
+				return false   # mehrere Farben in einem Teil – einzeln lassen
+	return true
+
+static func _bmat(key: String) -> StandardMaterial3D:
+	if _bmats.has(key):
+		return _bmats[key]
+	var p := key.split("|")
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = float(p[0])
+	m.metallic = float(p[1])
+	m.cull_mode = int(p[2])
+	_bmats[key] = m
+	return m
 
 # Imker: heller Schutzanzug mit Handschuhen und Stiefeln, Hut mit breiter Krempe und Schleier
 static func beekeeper(root: Node3D, head: Node3D) -> void:
 	if root == null or root.has_meta("imker"):
 		return
 	root.set_meta("imker", true)
+	unbake(root)   # Einzelteile zurück, damit der Anzug alle Teile umfärben kann – am Ende wieder verschmelzen
 	var suit := _mat(Color(0.93, 0.9, 0.82), 0.95)
 	var boot := _mat(Color(0.85, 0.82, 0.74), 0.9)
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
@@ -200,3 +317,4 @@ static func beekeeper(root: Node3D, head: Node3D) -> void:
 	vm.cap_top = false
 	vm.cap_bottom = false
 	_part(hat, vm, Vector3(c.x, ((top - 0.04) + (bx.position.y - 0.05)) * 0.5, c.z), veil)         # Schleier
+	bake(root)
