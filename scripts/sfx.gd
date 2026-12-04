@@ -11,6 +11,11 @@ func _ready() -> void:
 	sounds.dig = _make(func(t): return _noise(t, 0.12) * 0.55 * (1.0 - t / 0.18), 0.18)
 	sounds.chop = _make(func(t): return _knock(t, 0.0) * 1.2, 0.2)
 	sounds.coin = _make(func(t): return _tone(t, 1320, 0.25) * 0.4 + _tone(t - 0.08, 1760, 0.25) * 0.4, 0.35)
+	sounds.anvil = _make(func(t):   # heller Amboss-Klang: Anschlag + nachklingende Obertöne
+		var v := _noise(t, 0.02) * 0.6
+		for f in [[880.0, 1.0], [1975.0, 0.6], [3120.0, 0.35], [4410.0, 0.2]]:
+			v += sin(TAU * f[0] * t) * exp(-t * (4.0 + f[0] / 900.0)) * f[1] * 0.35
+		return v, 1.2)
 	sounds.horn = _make(func(t): return _horn(t, 196, 0.9) + _horn(t, 294, 0.9) * 0.5, 0.9)
 	sounds.msg = _make(func(t): return _tone(t, 660, 0.18) * 0.35 + _tone(t - 0.1, 880, 0.2) * 0.35, 0.3)
 	sounds.win = _make(func(t):

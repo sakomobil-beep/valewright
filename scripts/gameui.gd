@@ -161,8 +161,8 @@ func _button(vb: Control, txt: String, cb: Callable, translate := true) -> Butto
 	return b
 
 # ---------- Intro beim Programmstart: Odenforge-Logo, dann der Spieltitel ----------
-# Schwarz → Logo blendet ein und wächst leicht, Glut-Funken stieben, Amboss-Schläge → „präsentiert“ →
-# Ausblenden → „Valewright“ in Gold → Hauptmenü. Jede Taste oder ein Klick überspringt.
+# 3D-Schmiede (Intro3D): drei Hammerschläge lassen ODENFORGE aufglühen, Kamera fährt aufs Wappen →
+# „präsentiert“ → Ausblenden → „Valewright“ in Gold → Hauptmenü. Jede Taste oder ein Klick überspringt.
 var _intro: Control
 var _intro_done: Callable
 
@@ -176,48 +176,28 @@ func play_intro(done: Callable) -> void:
 	bg.color = Color(0.03, 0.02, 0.015)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_intro.add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_intro.add_child(center)
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 18)
-	center.add_child(vb)
-	var logo := TextureRect.new()
-	logo.texture = load("res://icons/odenforge_logo.png")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var hgt := get_viewport().get_visible_rect().size.y * 0.58
-	logo.custom_minimum_size = Vector2(hgt * 800.0 / 940.0, hgt)
-	logo.pivot_offset = logo.custom_minimum_size * 0.5
-	logo.modulate.a = 0.0
-	logo.scale = Vector2.ONE * 0.92
-	vb.add_child(logo)
+	# 3D-Szene „Hammerschlag am Amboss“ (Kingman 04.12.): Odenforge-Wappen entsteht in der Schmiede
+	var svc := SubViewportContainer.new()
+	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	svc.stretch = true
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(svc)
+	var sv := SubViewport.new()
+	sv.own_world_3d = true
+	sv.msaa_3d = Viewport.MSAA_4X
+	svc.add_child(sv)
+	var scene := Intro3D.new()
+	sv.add_child(scene)
 	var pres := Label.new()
 	pres.text = tr("INTRO_PRESENTS")
+	pres.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pres.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pres.add_theme_font_size_override("font_size", 22)
+	pres.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	pres.position.y = -get_viewport().get_visible_rect().size.y * 0.06
+	pres.add_theme_font_size_override("font_size", 24)
 	pres.add_theme_color_override("font_color", Color(0.85, 0.72, 0.45))
 	pres.modulate.a = 0.0
-	vb.add_child(pres)
-	# Funken aus der Esse
-	var sparks := CPUParticles2D.new()
-	sparks.position = get_viewport().get_visible_rect().size * Vector2(0.5, 0.52)
-	sparks.amount = 60
-	sparks.lifetime = 1.6
-	sparks.emitting = false
-	sparks.direction = Vector2(0, -1)
-	sparks.spread = 55.0
-	sparks.initial_velocity_min = 120.0
-	sparks.initial_velocity_max = 320.0
-	sparks.gravity = Vector2(0, 260)
-	sparks.scale_amount_min = 2.0
-	sparks.scale_amount_max = 4.5
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.85, 0.4, 1.0))
-	g.set_color(1, Color(1.0, 0.35, 0.05, 0.0))
-	sparks.color_ramp = g
-	_intro.add_child(sparks)
+	_intro.add_child(pres)
 	# Titel des Spiels
 	var title := Label.new()
 	title.text = "Valewright"
@@ -241,20 +221,16 @@ func play_intro(done: Callable) -> void:
 	sub.modulate.a = 0.0
 	_intro.add_child(sub)
 	var sfx = main.get_node_or_null("Sfx") if main else null
-	var hit := func():
-		sparks.restart()
-		sparks.emitting = true
-		if sfx: sfx.play("chop", -4.0)
 	var tw := create_tween()
-	tw.tween_interval(0.4)
-	tw.tween_property(logo, "modulate:a", 1.0, 1.2)
-	tw.parallel().tween_property(logo, "scale", Vector2.ONE, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(hit)
-	tw.tween_interval(0.45)
-	tw.tween_callback(hit)
+	var last := 0.0
+	for s in Intro3D.STRIKES:   # Amboss-Klang genau zu den drei Schlägen
+		tw.tween_interval(float(s) - last)
+		tw.tween_callback(func(): if sfx: sfx.play("anvil", -3.0))
+		last = float(s)
+	tw.tween_interval(5.3 - last)
 	tw.tween_property(pres, "modulate:a", 1.0, 0.6)
-	tw.tween_interval(1.4)
-	tw.tween_property(logo, "modulate:a", 0.0, 0.7)
+	tw.tween_interval(Intro3D.LENGTH - 5.9)
+	tw.tween_property(svc, "modulate:a", 0.0, 0.7)
 	tw.parallel().tween_property(pres, "modulate:a", 0.0, 0.7)
 	tw.tween_callback(func(): if sfx: sfx.play("horn", -6.0))
 	tw.tween_property(title, "modulate:a", 1.0, 0.9)
@@ -307,8 +283,7 @@ func main_menu() -> void:
 	_button(vb, "MENU_ACH", func(): achievements_page(false))
 	_button(vb, "MENU_HELP", func(): help_page(false))
 	_button(vb, "MENU_ABOUT", func(): about_page(false))
-	_button(vb, "MENU_TEST", func(): Session.new_game({"mode": "test", "ais": 0, "diff": "leicht", "seed": 4711, "mission": 0,
-		"unlock": "alle", "start": "viel", "tempo": "schnell", "victory": "endless", "modus": "frieden"}))
+	# 🧪 Testmodus aus dem Hauptmenü entfernt (Kingman 04.12.) – Code bleibt für eigene Tests erhalten
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(hb)

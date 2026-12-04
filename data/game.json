@@ -500,7 +500,7 @@
     "stein": 2
    },
    "r": 1.6,
-   "desc": "Kleiner Holzturm für 2 Schwertkämpfer (oder einen Wächter mit Kampfstock) – die Wachen halten oben Ausschau. Gebiet: Radius 30.",
+   "desc": "Kleiner Holzturm für 2 Schwertkämpfer – die Wachen halten oben Ausschau. Gebiet: Radius 30.",
    "mine": null
   },
   "wachturm": {
@@ -511,7 +511,7 @@
     "stein": 4
    },
    "r": 1.6,
-   "desc": "Aussichtsturm für 2 Schwertkämpfer – erweitert dein Gebiet weiter als der kleine Wachturm. Am Anfang hält ein Wächter mit Kampfstock die Stellung. Gebiet: Radius 40.",
+   "desc": "Aussichtsturm für 2 Schwertkämpfer – erweitert dein Gebiet weiter als der kleine Wachturm. Gebiet: Radius 40.",
    "mine": null
   },
   "wehrturm": {
