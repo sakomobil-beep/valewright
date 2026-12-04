@@ -269,7 +269,7 @@
     "bretter": 2
    },
    "r": 1.8,
-   "desc": "Sucht mit der Wünschelrute in den Bergen nach Stein, Kohle, Eisen und Gold. Nur gefundene Vorkommen können abgebaut werden.",
+   "desc": "Sucht mit der Wünschelrute in den Bergen nach Stein, Kohle, Eisen und Gold – im Umkreis von etwa 60 m. Darf auch auf dem Berg stehen, wenn die Stelle nicht zu steil ist. Nur gefundene Vorkommen können abgebaut werden.",
    "mine": null
   },
   "hopfenbauer": {

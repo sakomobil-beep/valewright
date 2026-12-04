@@ -144,7 +144,7 @@ ST_DONE	Fertig	Finished
 ST_NO_TOOL	Wartet auf Werkzeug 🔨	Waiting for tools 🔨
 UI_NEED_DEPOSIT	Hier ist kein gefundenes Vorkommen – erst den Rutengänger suchen lassen	No discovered deposit here – let the dowser search first
 ST_SEARCHING	Sucht nach Bodenschätzen	Searching for deposits
-ST_NOTHING_FOUND	Nichts zu finden – der Rutengänger sucht nur im Gebirge bis 40 m um sein Haus	Nothing to find – the dowser only searches mountains within 40 m of his house
+ST_NOTHING_FOUND	Nichts zu finden – der Rutengänger sucht nur im Gebirge bis 60 m um sein Haus	Nothing to find – the dowser only searches mountains within 60 m of his house
 MSG_DEPOSIT	🪄 Vorkommen gefunden: %s	🪄 Deposit found: %s
 UI_STAGE5	Etappe 5: Gebiet, Wachtürme & Kampf	Stage 5: Territory, towers & combat
 AI_RABENECK	Graf von Rabeneck	Count of Rabeneck
@@ -998,3 +998,12 @@ UI_BUILD_STEEP	Zu steil – hier müsste zu viel Erde bewegt werden. Such eine e
 DESC_WACHSTUBE	Kleiner Holzturm für 2 Schwertkämpfer (oder einen Wächter mit Kampfstock) – die Wachen halten oben auf der Plattform Ausschau. Gebiet: Radius 30.	Small wooden tower for 2 swordsmen (or a guard with a fighting stick) – the guards keep watch on the platform. Territory: radius 30.
 DESC_WACHTURM	Großer Aussichtsturm für 2 Schwertkämpfer – erweitert dein Gebiet weiter als der kleine Wachturm. Am Anfang hält ein Wächter mit Kampfstock die Stellung. Gebiet: Radius 40.	Large lookout tower for 2 swordsmen – expands your land further than the small watchtower. At first a guard with a fighting stick holds the post. Territory: radius 40.
 DESC_BURG	Burg mit vier Ecktürmen und Burghof für 10 Schwertkämpfer – bis zu 8 stehen oben auf dem Hof Wache. Größtes Gebiet: Radius 48.	Castle with four corner towers and a courtyard for 10 swordsmen – up to 8 stand guard on top. Largest territory: radius 48.
+UI_BUILD_MOUNTAIN	Auf dem Berg kann man das nicht bauen – dort stehen nur Bergwerke, der Winzer am Hang und der Rutengänger.	You can’t build this on the mountain – only mines, the vintner on the slope and the dowser go there.
+DESC_RUTENGAENGER	Sucht mit der Wünschelrute in den Bergen nach Stein, Kohle, Eisen und Gold – im Umkreis von etwa 60 m. Darf auch auf dem Berg stehen, wenn die Stelle nicht zu steil ist. Nur gefundene Vorkommen können abgebaut werden.	Searches the mountains with a dowsing rod for stone, coal, iron and gold – within about 60 m. May also stand on the mountain if the spot isn’t too steep. Only deposits that have been found can be mined.
+ORD_UPGRADE_TOWER	Ausbauen zum großen Wachturm – Träger bringen %d Bretter + %d Stein aus dem Lager, dann baut ein Baumeister um. Die Wachen bleiben drin, danach wächst das Gebiet von Radius 30 auf 40.	Upgrade to large watchtower – carriers bring %d planks + %d stone from stock, then a master builder rebuilds it. The guards stay inside; afterwards the territory grows from radius 30 to 40.
+MSG_UPGRADE_TOWER	Ausbau geplant: Träger bringen das Material, dann baut ein Baumeister den großen Wachturm.	Upgrade planned: carriers bring the materials, then a master builder builds the large watchtower.
+MSG_HOUSE_RENO	Ein Haus wird zum %s umgebaut – ein Baumeister ist unterwegs.	A house is being rebuilt into a %s – a master builder is on the way.
+RENO_WAIT_MAT	Umbau: wartet auf Material	Rebuild: waiting for materials
+RENO_WAIT_BUILDER	Umbau: wartet auf einen freien Baumeister	Rebuild: waiting for a free master builder
+RENO_BUILDER_COMING	Umbau: Baumeister ist unterwegs	Rebuild: master builder on the way
+RENO_WORKING	Umbau läuft	Rebuild in progress

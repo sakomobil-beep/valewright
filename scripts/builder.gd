@@ -91,7 +91,7 @@ func setup_ui(layer: CanvasLayer) -> void:
 	economy.changed.connect(_refresh_buttons)
 	economy.changed.connect(_update_goal)
 	economy.unlocked.connect(_on_unlocked)
-	economy.house_level_changed.connect(_swap_house)
+	economy.house_level_changed.connect(_on_house_level)
 	hint = Label.new()
 	hint.anchor_left = 0.5
 	hint.anchor_right = 0.5
@@ -239,7 +239,7 @@ func setup_ui(layer: CanvasLayer) -> void:
 	order_box = HBoxContainer.new()
 	order_box.add_theme_constant_override("separation", 4)
 	ivb.add_child(order_box)
-	for o in [["kaserne", "trS", "⚔️ +1"], ["kaserne", "promo", "🪙 ⬆"], ["waffenschmied", "schwert", "🗡️ +1"], ["waffenschmied", "schild", "🛡️ +1"], ["wagner", "orders", "🛒 +1"], ["handwerkskammer", "bau", "👷 +1"], ["handwerkskammer", "tr", "🧺 +1"], ["*post", "post", "🛡️ ➜ 🏰"]]:
+	for o in [["kaserne", "trS", "⚔️ +1"], ["kaserne", "promo", "🪙 ⬆"], ["waffenschmied", "schwert", "🗡️ +1"], ["waffenschmied", "schild", "🛡️ +1"], ["wagner", "orders", "🛒 +1"], ["handwerkskammer", "bau", "👷 +1"], ["handwerkskammer", "tr", "🧺 +1"], ["*post", "post", "🛡️ ➜ 🏰"], ["wachstube", "upgrade", "⬆ 🗼"]]:
 		var ob := Button.new()
 		ob.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		ob.custom_minimum_size = Vector2(56, 34)
@@ -247,6 +247,8 @@ func setup_ui(layer: CanvasLayer) -> void:
 		ob.set_meta("for", o[0])
 		if o[1] == "post":
 			ob.tooltip_text = tr("ORD_POST")
+		elif o[1] == "upgrade":
+			ob.tooltip_text = tr("ORD_UPGRADE_TOWER") % [UPGRADE_COST.bretter, UPGRADE_COST.stein]
 		ob.pressed.connect(func(): _order(o[0], o[1]))
 		order_box.add_child(ob)
 	# eigenes Bau-Fenster: Hinweis oben, darunter Bauen / Drehen / Abbrechen
@@ -1210,7 +1212,9 @@ func can_place(p: Vector3) -> bool:
 		if sp.y - sp.x > STEEP_MAX:
 			_place_why = "UI_BUILD_STEEP"
 			return false
-	if terrain.mountain(p.x, p.z) > 6.0:
+	# auf dem Berg nur Bergwerke, Winzer (Hang) und der Rutengänger – er muss auch mitten in breite Gebirge (Kingman, 03.12.)
+	if terrain.mountain(p.x, p.z) > 6.0 and placing != "rutengaenger":
+		_place_why = "UI_BUILD_MOUNTAIN"
 		return false
 	if placing == "fischer" and not _water_near(p, 10.0):
 		return false
@@ -2100,6 +2104,10 @@ var att_sl := {}
 var _att_for = null
 
 func _order(t: String, k: String) -> void:
+	if k == "upgrade":
+		if selected != null and selected.type == "wachstube":
+			upgrade_tower(selected)
+		return
 	if k == "post":
 		if selected != null and military and not military.send_to_post(selected):
 			economy.message.emit(tr("MSG_NO_FIT"))
@@ -2459,6 +2467,8 @@ func place_loaded(sv: Dictionary) -> void:
 	rec.pigs_load = sv.get("pigs", [])
 	if settlers:
 		settlers.block_area(p, settlers.foot(t))
+	if sv.get("reno", {}) is Dictionary and not (sv.get("reno", {}) as Dictionary).is_empty() and rec.build >= 1.0:
+		rec.reno_save = (sv.reno as Dictionary).duplicate()   # Umbau lief beim Speichern – geht nach dem Laden weiter (Fortschritt von vorn)
 	if rec.build >= 1.0:
 		n.scale = Vector3.ONE * SCALE
 		# fertige Gebäude stehen auf eingeebnetem Platz
@@ -2524,9 +2534,27 @@ func confirm() -> void:
 # das alte Haus wird abgetragen, das neue wächst von unten nach oben, dann kommt das Gerüst weg
 const RENO_T := 9.0
 
-func _swap_house(b: Dictionary) -> void:
+# Ausbau kleiner → großer Wachturm (Kingman, 03.12.): plant einen Umbau – Träger bringen 2 Bretter + 2 Stein
+# aus dem Lager, dann baut ein Baumeister um (construction.gd, Umbau). Wachen bleiben, Gebiet wächst danach auf 40.
+const UPGRADE_COST := {"bretter": 2, "stein": 2}
+func upgrade_tower(b: Dictionary) -> void:
+	if b.type != "wachstube" or b.build < 1.0 or b.has("reno_save") or int(b.get("owner", 0)) != 0:
+		return
+	b.reno_save = {"kind": "tower", "paid": false}
+	get_parent().get_node("Baustellen").start_reno(b)
+	info_panel.visible = false
+	economy.message.emit(tr("MSG_UPGRADE_TOWER"))
+
+# Wohnhaus steigt auf: beim Spieler als Umbau mit Baumeister, sonst (Gegner, Tutorial-Vorbereitung) sofort mit Gerüst-Animation
+func _on_house_level(b: Dictionary) -> void:
+	if b.has("reno_save") and int(b.get("owner", 0)) == 0:
+		get_parent().get_node("Baustellen").start_reno(b)
+	else:
+		_swap_house(b)
+
+func _swap_house(b: Dictionary, nn: Node3D = null, done := Callable()) -> void:
 	var old: Node3D = b.node
-	var n := model("wohnhaus", b.lvl)
+	var n := nn if nn != null else model("wohnhaus", b.lvl)
 	n.position = old.position
 	n.rotation = old.rotation
 	n.scale = Vector3(old.scale.x, 0.02, old.scale.z)
@@ -2586,6 +2614,8 @@ func _swap_house(b: Dictionary) -> void:
 	tw.tween_callback(func():
 		sc.queue_free()
 		b.erase("renovating")
+		if done.is_valid():
+			done.call()
 		if settlers:
 			settlers.sfx("place")
 			for w in men:

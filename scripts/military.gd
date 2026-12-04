@@ -170,6 +170,28 @@ func _ai_building(ai: Dictionary, type: String, p: Vector3, garrison: int) -> Di
 	ai.buildings.append(b)
 	return b
 
+# Ausbau kleiner → großer Wachturm (builder.upgrade_tower): Wachen während des Umbaus unsichtbar im Turm,
+# danach auf die Plattform des großen Turms; Gebiet auf den neuen Radius
+func hide_post(b: Dictionary) -> void:
+	for s in soldiers:
+		if s.get("home") == b and s.state == "garrison":
+			s.spot = -1
+			s.w.on_post = false
+			s.w.node.visible = false
+
+func tower_upgraded(b: Dictionary) -> void:
+	_flag(b.node, OWNER_COL[int(b.get("owner", 0))], false)
+	for c in claims:
+		if c.b == b:
+			c.r = CLAIM[b.type]
+	recompute()
+	for s in soldiers:
+		if s.get("home") == b and s.state == "garrison":
+			_place_on_post(s, b)
+	if int(b.garrison) + int(b.get("incoming", 0)) < GARRISON[b.type]:
+		_man_tower(b)
+	economy.message.emit(tr("MSG_TERRITORY"))
+
 # Fahne des Gebäudes: direktes Kind „Fahne“ oder die eigene Dachfahne eines Turms (builder._own_flag)
 func flag_of(node: Node3D) -> MeshInstance3D:
 	var fl = node.get_node_or_null("Fahne")

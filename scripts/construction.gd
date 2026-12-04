@@ -367,7 +367,7 @@ func _call_builder(b: Dictionary) -> void:
 	if _got(b) == 0 and float(b.get("site_level", 0.0)) <= 0.0:
 		b.status = "SITE_WAIT_MAT"
 		return
-	if _busy_builders() >= int(economy.builders_n):
+	if _busy_builders() + _reno_busy() >= int(economy.builders_n):
 		b.status = "SITE_WAIT_BUILDER"
 		return
 	var w: Dictionary = settlers.spawn("bauarbeiter", settlers.nearest_lager(b.pos))
@@ -400,6 +400,7 @@ func delivered(b: Dictionary, k: String) -> void:
 	b.site_in[k] = int(b.site_in.get(k, 0)) + 1
 
 func _process(dt: float) -> void:
+	_reno_process(dt)
 	for b in _sites.duplicate():
 		if b.get("removed", false):
 			_end(b)
@@ -599,3 +600,221 @@ func _pop(b: Dictionary, dt: float) -> void:
 		if k >= 1.0:
 			e.mi.scale = e.sc
 			e.t = -1.0
+
+# ======================= Umbau (Kingman, 03.12.) =======================
+# Wohnhaus-Aufstieg und Ausbau kleiner → großer Wachturm: Träger bringen das Material aus dem Lager,
+# dann kommt ein Baumeister. Nur während er arbeitet geht es voran – genauso schnell wie ein Neubau
+# (höchstens 12 % je Arbeitsgang, ~9 Arbeitsgänge). Gerüst steht auf, das alte Gebäude wird abgetragen,
+# das neue wächst hoch, das Gerüst kommt weg. Zustand steckt in b.reno_save (wird mitgespeichert).
+const RENO_TOWER_NEED := {"bretter": 2, "stein": 2}
+var _renos: Array = []
+
+func start_reno(b: Dictionary) -> void:
+	if b in _renos or not b.has("reno_save"):
+		return
+	var rs: Dictionary = b.reno_save
+	if String(rs.get("kind", "")) == "tower" and not bool(rs.get("paid", false)):
+		b.reno_need = RENO_TOWER_NEED.duplicate()
+		b.status = "RENO_WAIT_MAT"
+	else:
+		b.status = "RENO_WAIT_BUILDER"
+	b.reno = {"phase": "mat" if b.has("reno_need") else "builder", "prog": 0.0, "gain": 0.0, "w": null, "at": false}
+	_renos.append(b)
+
+func reno_active(b: Dictionary) -> bool:
+	return b in _renos
+
+func _reno_busy() -> int:
+	var n := 0
+	for x in _renos:
+		var w = x.reno.get("w")
+		if w != null and not w.get("dead", false):
+			n += 1
+	return n
+
+func _reno_process(dt: float) -> void:
+	for b in _renos.duplicate():
+		if b.get("removed", false) or not is_instance_valid(b.get("node")):
+			_reno_cleanup(b)
+			continue
+		var R: Dictionary = b.reno
+		match R.phase:
+			"mat":
+				economy.bufs(b)
+				var ok := true
+				for k in b.reno_need:
+					if int(b["in"].get(k, 0)) < int(b.reno_need[k]):
+						ok = false
+				if ok:
+					for k in b.reno_need:
+						b["in"][k] = int(b["in"][k]) - int(b.reno_need[k])
+					b.erase("reno_need")
+					b.reno_save.paid = true
+					R.phase = "builder"
+				else:
+					b.status = "RENO_WAIT_MAT"
+			"builder":
+				if _busy_builders() + _reno_busy() >= int(economy.builders_n):
+					b.status = "RENO_WAIT_BUILDER"
+					continue
+				var w: Dictionary = settlers.spawn("bauarbeiter", settlers.nearest_lager(b.pos))
+				R.w = w
+				R.at = false
+				R.phase = "work"
+				b.status = "RENO_BUILDER_COMING"
+				w.q = [{"fn": func(): settlers._carry(w, "bretter")}, {"go": settlers.door_of(b)}, {"fn": func(): settlers._carry(w, null); R.at = true}]
+			"work":
+				var w = R.w
+				if w == null or w.get("dead", false):
+					R.w = null
+					R.phase = "builder"
+					continue
+				if not R.at:
+					continue
+				if not R.has("sc"):
+					_reno_setup(b)
+				if w.q.is_empty():
+					w.q = _reno_work_q(b)
+					R.gain = 0.0
+				b.status = "RENO_WORKING"
+				var working: bool = not w.q.is_empty() and w.q[0].has("wait") and w.q[0].get("work", false)
+				if working:
+					var r: float = float(economy.type_info(b.type).r)
+					var g: float = minf(dt * 4.5 / ((30.0 + r * 9.0) * _tf()), maxf(0.0, 0.12 - float(R.gain)))
+					R.gain = float(R.gain) + g
+					R.prog = minf(1.0, float(R.prog) + g)
+				_reno_visual(b)
+				if R.prog >= 1.0:
+					_reno_finish(b)
+
+# Gerüst, Staub und das neue Modell (zunächst unsichtbar) anlegen
+func _reno_setup(b: Dictionary) -> void:
+	var bd = get_parent().builder
+	var R: Dictionary = b.reno
+	var old: Node3D = b.node
+	var kind := String(b.reno_save.kind)
+	var n: Node3D = bd.model("wachturm") if kind == "tower" else bd.model("wohnhaus", int(b.reno_save.lvl))
+	n.position = old.position
+	n.rotation = old.rotation
+	n.scale = Vector3(old.scale.x, old.scale.y * 0.02, old.scale.z)
+	n.visible = false
+	bd.add_child(n)
+	var top := 2.5
+	var half := Vector2(1.6, 1.6)
+	for src in [old, n]:
+		for mi in src.find_children("*", "MeshInstance3D", true, false):
+			var lb: AABB = (src.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+			top = maxf(top, lb.end.y * src.scale.x)
+			half.x = maxf(half.x, maxf(absf(lb.position.x), absf(lb.end.x)) * src.scale.x)
+			half.y = maxf(half.y, maxf(absf(lb.position.z), absf(lb.end.z)) * src.scale.x)
+	terrain.clear_stumps(b.pos, half.length() + 0.4)
+	terrain.clear_rocks(b.pos, half.length() + 0.4)
+	half = Vector2(minf(half.x, 3.2), minf(half.y, 3.2)) + Vector2(0.45, 0.45)
+	top = minf(top, 7.5)
+	var sc: Node3D = bd._scaffold(half, top)
+	sc.position = old.position
+	sc.rotation = old.rotation
+	sc.scale = Vector3(1, 0.01, 1)
+	bd.add_child(sc)
+	var dust: CPUParticles3D = null
+	var fxn = get_parent().get_node_or_null("Effekte")
+	if fxn and _fx_on():
+		dust = fxn._dust(Color(0.85, 0.8, 0.7), 0.55)
+		dust.amount = 40
+		dust.emission_sphere_radius = maxf(half.x, half.y)
+		dust.position = old.position + Vector3(0, 1.0, 0)
+		bd.add_child(dust)
+	R.old = old
+	R.new = n
+	R.sc = sc
+	R.dust = dust
+	R.old_s = old.scale
+	R.half = half
+	if kind == "tower" and get_parent().military:
+		get_parent().military.hide_post(b)   # Wachen gehen während des Umbaus in den Turm
+
+# Arbeitsgang: rund ums Gerüst laufen und hämmern
+func _reno_work_q(b: Dictionary) -> Array:
+	var R: Dictionary = b.reno
+	var half: Vector2 = R.get("half", Vector2(2, 2))
+	var a := randf() * TAU
+	var lp := Vector3(cos(a) * (half.x + 0.5), 0, sin(a) * (half.y + 0.5))
+	var p: Vector3 = b.pos + lp.rotated(Vector3.UP, b.node.rotation.y if is_instance_valid(b.node) else 0.0)
+	p.y = terrain.walk_height(p.x, p.z)
+	return [{"walk": p}, {"face": b.pos}, {"anim": "build", "wait": 1.6, "work": true},
+		{"anim": "plant", "wait": 0.8, "work": true}, {"anim": "build", "wait": 1.4, "work": true}]
+
+# Bild folgt dem Fortschritt: Gerüst hoch (0–10 %), alt abtragen (10–45 %), neu hochbauen (45–90 %), Gerüst weg (90–100 %)
+func _reno_visual(b: Dictionary) -> void:
+	var R: Dictionary = b.reno
+	if not R.has("sc"):
+		return
+	var p: float = R.prog
+	var os: Vector3 = R.old_s
+	if is_instance_valid(R.sc):
+		var up := clampf(p / 0.1, 0.0, 1.0)
+		var down := clampf((p - 0.9) / 0.1, 0.0, 1.0)
+		R.sc.scale = Vector3(1, maxf(0.01, up * (1.0 - down)), 1)
+	var s2 := clampf((p - 0.1) / 0.35, 0.0, 1.0)
+	if is_instance_valid(R.old):
+		R.old.scale = Vector3(os.x, os.y * maxf(0.02, 1.0 - s2), os.z)
+		R.old.visible = s2 < 1.0
+	var s3 := clampf((p - 0.45) / 0.45, 0.0, 1.0)
+	if is_instance_valid(R.new):
+		R.new.visible = s3 > 0.0
+		R.new.scale = Vector3(os.x, os.y * maxf(0.02, s3), os.z)
+	if R.dust and is_instance_valid(R.dust):
+		R.dust.emitting = p > 0.1 and p < 0.9
+
+func _reno_finish(b: Dictionary) -> void:
+	var R: Dictionary = b.reno
+	var kind := String(b.reno_save.kind)
+	if is_instance_valid(R.old):
+		R.old.queue_free()
+	var n: Node3D = R.new
+	n.visible = true
+	n.scale = R.old_s
+	b.node = n
+	if is_instance_valid(R.sc):
+		R.sc.queue_free()
+	if R.dust and is_instance_valid(R.dust):
+		var d: CPUParticles3D = R.dust
+		d.emitting = false
+		get_tree().create_timer(2.5).timeout.connect(func(): if is_instance_valid(d): d.queue_free())
+	var w = R.w
+	if w and not w.get("dead", false):
+		var bw: Dictionary = w
+		bw.q = [{"go": settlers.nearest_lager(b.pos)}, {"fn": func(): settlers._remove(bw)}]
+	settlers.sfx("place")
+	if kind == "tower":
+		var bd = get_parent().builder
+		b.type = "wachturm"
+		if b.get("flat") is Dictionary:
+			terrain.remove_flat(b.flat)
+			b.flat = bd.add_pad("wachturm", b.pos, n.rotation.y, 1.0)
+			n.position.y = b.flat.y
+			b.pos.y = b.flat.y
+		if get_parent().military:
+			get_parent().military.tower_upgraded(b)
+		b.status = "ST_GUARDED" if int(b.get("garrison", 0)) > 0 else "ST_WAIT_GUARD"
+	else:
+		b.lvl = int(b.reno_save.lvl)
+		b.status = "ST_HOUSE_OK"
+		economy.message.emit(tr("MSG_HOUSE_UP") % tr("HOUSE_%d" % b.lvl))
+	b.erase("reno")
+	b.erase("reno_save")
+	_renos.erase(b)
+	economy.changed.emit()
+
+func _reno_cleanup(b: Dictionary) -> void:
+	var R: Dictionary = b.get("reno", {})
+	for k in ["new", "sc"]:
+		if R.has(k) and is_instance_valid(R[k]):
+			R[k].queue_free()
+	if R.get("dust") and is_instance_valid(R.dust):
+		R.dust.queue_free()
+	var w = R.get("w")
+	if w and not w.get("dead", false):
+		var bw: Dictionary = w
+		bw.q = [{"go": settlers.nearest_lager(b.pos)}, {"fn": func(): settlers._remove(bw)}]
+	_renos.erase(b)

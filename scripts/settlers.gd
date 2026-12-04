@@ -1071,7 +1071,7 @@ func _next_job(w: Dictionary) -> void:
 				{"fn": func(): _next_job(w)},
 			]
 		"rutengaenger":
-			# wie im Browser: sucht zufällig unerforschte Bergstellen ab (Umkreis 40)
+			# sucht zufällig unerforschte Bergstellen ab – Umkreis 60 m (vorher 46 m; Kingman, 03.12.: breite Gebirge)
 			if not b.has("searched"):
 				b.searched = []
 			var fog = get_parent().get_node_or_null("Nebel")
@@ -1079,7 +1079,7 @@ func _next_job(w: Dictionary) -> void:
 			var bd := 1e9
 			for k in 60:
 				var ang := randf() * TAU
-				var rr := 6.0 + randf() * 40.0
+				var rr := 6.0 + randf() * 54.0
 				var x: float = b.pos.x + cos(ang) * rr
 				var z: float = b.pos.z + sin(ang) * rr
 				if terrain.mountain(x, z) < 1.2 or (fog and not fog.is_explored(x, z)):   # gleiche Schwelle wie beim Verteilen der Vorkommen (vorher 2.5 → flache Startvorkommen nie gefunden)

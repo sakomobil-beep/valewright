@@ -74,13 +74,17 @@ static func build() -> Node3D:
 			Sawmill.box(r, Vector3(0.035, 0.035, e * 2), Vector3(sx * e, PLAT_Y + y, 0), M.call(WOOD))
 		for sx in [-1, 1]:
 			Sawmill.box(r, Vector3(0.3, 0.035, 0.035), Vector3(sx * (e - 0.15), PLAT_Y + y, e), M.call(WOOD))
-	# Leiter vorn
-	var lz := LEG + 0.16
+	# Leiter vorn: ein Stück, unten auf dem Boden, oben an der Plattformkante angelehnt (Kingman, 03.12.: sah schief aus)
+	var top_z := 0.57                    # Plattformkante vorn
+	var foot_z := top_z + 0.2            # Fuß steht etwas vor dem Turm
+	var lean := atan2(foot_z - top_z, PLAT_Y)
+	var lad_len := sqrt(PLAT_Y * PLAT_Y + (foot_z - top_z) * (foot_z - top_z)) + 0.16   # Holme stehen oben als Griffe über
+	var lad := Sawmill.node(r, "Leiter", Vector3(0, 0, foot_z), Vector3(-lean, 0, 0))
 	for sx in [-0.13, 0.13]:
-		Sawmill.box(r, Vector3(0.035, PLAT_Y + 0.1, 0.035), Vector3(sx, (PLAT_Y + 0.1) * 0.5, lz - (PLAT_Y + 0.1) * 0.5 * 0.12), M.call(WOOD), Vector3(0.12, 0, 0))
+		Sawmill.box(lad, Vector3(0.035, lad_len, 0.035), Vector3(sx, lad_len * 0.5, 0), M.call(WOOD))
 	for i in 7:
-		var y := 0.12 + i * 0.155
-		Sawmill.box(r, Vector3(0.26, 0.025, 0.03), Vector3(0, y, lz - y * 0.12), M.call(WOOD))
+		Sawmill.box(lad, Vector3(0.26, 0.025, 0.03), Vector3(0, 0.14 + i * 0.16, 0), M.call(WOOD))
+	var lz := foot_z
 	# Spitzdach auf den Eckpfosten
 	var ry := PLAT_Y + 1.0   # hoch genug, dass die Wachen aufrecht darunter stehen
 	Sawmill.box(r, Vector3(span + 0.12, 0.05, span + 0.12), Vector3(0, ry - 0.02, 0), M.call(DARKWOOD))
@@ -100,7 +104,7 @@ static func build() -> Node3D:
 	Sawmill.cyl(r, 0.012, 0.04, 0.16, Vector3(e + 0.03, PLAT_Y + 0.25, 0.2), M.call(Color(0.85, 0.78, 0.6)), Vector3(0, 0, PI / 2.4), 8)
 	var sh := Sawmill.cyl(r, 0.13, 0.13, 0.025, Vector3(-LEG - 0.06, 0.62, 0.0), M.call(Color(0.55, 0.36, 0.2)), Vector3(0, 0, PI / 2), 12)
 	Sawmill.cyl(sh, 0.04, 0.04, 0.04, Vector3(0, 0.02, 0), M.call(IRON, 0.4, 0.7), Vector3.ZERO, 8)
-	var sp := Sawmill.cyl(r, 0.01, 0.01, 0.95, Vector3(0.3, 0.48, lz + 0.04), M.call(WOOD), Vector3(-0.1, 0, 0.08), 5)
+	var sp := Sawmill.cyl(r, 0.01, 0.01, 0.95, Vector3(-LEG - 0.07, 0.48, 0.24), M.call(WOOD), Vector3(0, 0, -0.1), 5)   # Speer seitlich beim Schild, nicht neben der Leiter
 	Sawmill.cyl(sp, 0.0, 0.025, 0.08, Vector3(0, 0.51, 0), M.call(IRON, 0.4, 0.7), Vector3.ZERO, 5)
 	Sawmill.cyl(r, 0.11, 0.1, 0.26, Vector3(0.62, 0.13, -0.3), M.call(WOOD), Vector3.ZERO, 10)
 	return root

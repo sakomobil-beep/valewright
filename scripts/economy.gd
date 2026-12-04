@@ -250,6 +250,14 @@ func wants_of(b: Dictionary) -> Array:
 			if m > 0:
 				r.append([k, m])
 		return r
+	if b.has("reno_need"):   # Umbau geplant: Träger bringen das Material aus dem Lager
+		var rr: Array = []
+		for k in b.reno_need:
+			var mm: int = int(b.reno_need[k]) - _have(b, k)
+			if mm > 0:
+				rr.append([k, mm])
+		if not rr.is_empty():
+			return rr
 	if b.type == "wohnhaus":
 		return house_wants(b)
 	if not is_active(b):
@@ -820,7 +828,7 @@ func _house(b: Dictionary, dt: float) -> void:
 				for t in types_of_tier(unl):   # Tipp-Kärtchen: wofür ist das neue Gebäude da?
 					message.emit("💡 " + tr("BLD_" + t.to_upper()) + ": " + tip_of(t))
 		# Aufstieg
-		if b.lvl < 4 and b.sat >= 3:
+		if b.lvl < 4 and b.sat >= 3 and not b.has("reno_save"):
 			var nx: Dictionary = HOUSE_LV[b.lvl + 1]
 			var up: Dictionary = UPCOST.get(b.lvl + 1, {})
 			var ok: bool = nx.needs.all(func(k): return need_ok(b, k))
@@ -830,10 +838,16 @@ func _house(b: Dictionary, dt: float) -> void:
 			if ok:
 				for k in up:
 					b["in"][k] -= up[k]
-				b.lvl += 1
 				b.sat = 0
-				house_level_changed.emit(b)
-				message.emit(tr("MSG_HOUSE_UP") % tr("HOUSE_%d" % b.lvl))
+				if int(b.get("owner", 0)) == 0:
+					# Aufstieg als Umbau: ein Baumeister baut das Haus um, erst danach gilt die neue Stufe (Kingman, 03.12.)
+					b.reno_save = {"kind": "house", "lvl": b.lvl + 1, "paid": true}
+					message.emit(tr("MSG_HOUSE_RENO") % tr("HOUSE_%d" % (b.lvl + 1)))
+					house_level_changed.emit(b)
+				else:
+					b.lvl += 1
+					house_level_changed.emit(b)
+					message.emit(tr("MSG_HOUSE_UP") % tr("HOUSE_%d" % b.lvl))
 			else:
 				b.miss = nx.needs.filter(func(k): return not need_ok(b, k)).map(func(k): return need_item(k))
 				for k in up:
