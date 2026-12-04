@@ -162,7 +162,8 @@ func _button(vb: Control, txt: String, cb: Callable, translate := true) -> Butto
 
 # ---------- Intro beim Programmstart: Odenforge-Logo, dann der Spieltitel ----------
 # 3D-Schmiede (Intro3D): drei Hammerschläge lassen ODENFORGE aufglühen, Kamera fährt aufs Wappen →
-# „präsentiert“ → Ausblenden → „Valewright“ in Gold → Hauptmenü. Jede Taste oder ein Klick überspringt.
+# „präsentiert“ → Ausblenden → 3D-Tal (IntroVale): VALEWRIGHT wird aufgerichtet und golden → Hauptmenü.
+# Jede Taste oder ein Klick überspringt.
 var _intro: Control
 var _intro_done: Callable
 
@@ -198,28 +199,6 @@ func play_intro(done: Callable) -> void:
 	pres.add_theme_color_override("font_color", Color(0.85, 0.72, 0.45))
 	pres.modulate.a = 0.0
 	_intro.add_child(pres)
-	# Titel des Spiels
-	var title := Label.new()
-	title.text = "Valewright"
-	title.set_anchors_preset(Control.PRESET_FULL_RECT)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 96)
-	title.add_theme_color_override("font_color", Color(0.95, 0.8, 0.45))
-	title.add_theme_color_override("font_outline_color", Color(0.25, 0.14, 0.06))
-	title.add_theme_constant_override("outline_size", 10)
-	title.modulate.a = 0.0
-	_intro.add_child(title)
-	var sub := Label.new()
-	sub.text = tr("INTRO_SUBTITLE")
-	sub.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sub.position.y = 90
-	sub.add_theme_font_size_override("font_size", 22)
-	sub.add_theme_color_override("font_color", Color(0.85, 0.78, 0.65))
-	sub.modulate.a = 0.0
-	_intro.add_child(sub)
 	var sfx = main.get_node_or_null("Sfx") if main else null
 	var tw := create_tween()
 	var last := 0.0
@@ -232,14 +211,41 @@ func play_intro(done: Callable) -> void:
 	tw.tween_interval(Intro3D.LENGTH - 5.9)
 	tw.tween_property(svc, "modulate:a", 0.0, 0.7)
 	tw.parallel().tween_property(pres, "modulate:a", 0.0, 0.7)
+	tw.tween_callback(func(): svc.queue_free(); _intro_vale(sfx))   # Amboss-Szene weg, Tal-Szene an
+	_intro.set_meta("tween", tw)
+	_intro.gui_input.connect(func(e): if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed): _end_intro())
+
+# zweiter Teil (Kingman 04.12.): „Das Tal erwacht“ – Morgen im Odenwälder Tal, die Buchstaben VALEWRIGHT
+# werden wie Balken aufgerichtet und werden golden, dann ins Hauptmenü
+func _intro_vale(sfx) -> void:
+	if _intro == null or not is_instance_valid(_intro):
+		return
+	var svc := SubViewportContainer.new()
+	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	svc.stretch = true
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	svc.modulate.a = 0.0
+	_intro.add_child(svc)
+	var sv := SubViewport.new()
+	sv.own_world_3d = true
+	sv.msaa_3d = Viewport.MSAA_4X
+	svc.add_child(sv)
+	sv.add_child(IntroVale.new())
+	var tw := create_tween()
+	tw.tween_property(svc, "modulate:a", 1.0, 0.6)
+	var last := 0.0
+	for i in IntroVale.WORD.length():   # dumpfer Schlag, wenn ein Buchstabe steht
+		var at := IntroVale.RAISE + i * IntroVale.RAISE_STEP + 0.32
+		tw.tween_interval(at - last)
+		tw.tween_callback(func(): if sfx: sfx.play("chop", -12.0))
+		last = at
+	var gold := IntroVale.RAISE + 2.1
+	tw.tween_interval(gold - last)
 	tw.tween_callback(func(): if sfx: sfx.play("horn", -6.0))
-	tw.tween_property(title, "modulate:a", 1.0, 0.9)
-	tw.parallel().tween_property(sub, "modulate:a", 1.0, 1.3)
-	tw.tween_interval(1.4)
+	tw.tween_interval(IntroVale.LENGTH - gold)
 	tw.tween_property(_intro, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(_end_intro)
 	_intro.set_meta("tween", tw)
-	_intro.gui_input.connect(func(e): if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed): _end_intro())
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if _intro and is_instance_valid(_intro) and e.pressed:

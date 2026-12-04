@@ -117,11 +117,11 @@ ITEM_SCHMUCK	Goldringe	Gold rings
 ITEM_ZIEGEL	Dachziegel	Roof Tiles
 CAT_SIEDLUNG	Siedlung	Settlement
 CAT_BAUSTOFFE	Baustoffe	Materials
-CAT_LANDWIRTSCHAFT	Landwirtschaft	Farming
-CAT_LEBENSMITTEL	Lebensmittel	Food
+CAT_NAHRUNG	Nahrung	Food
+CAT_GENUSS	Genuss	Treats
 CAT_BERGBAU	Bergbau	Mining
 CAT_METALL	Metall	Metal
-CAT_HANDWERK	Handwerk	Crafts
+CAT_KLEIDUNG	Kleidung	Clothing
 CAT_MILITAER	Militär	Military
 UI_STAGE4	Etappe 4: alle Gebäude & Warenketten	Stage 4: all buildings & production chains
 ST_MISSING	Fehlt:	Missing:
@@ -648,7 +648,7 @@ G_RESIDENTS	%d Einwohner	%d residents
 TUT_CLOSE	Tutorial schließen und weiterspielen	Close tutorial and keep playing
 TUT_CLOSED	Viel Spaß beim freien Spiel!	Enjoy the free game!
 TUT_1	Willkommen im Odenwald! Kapitel 1: Erste Schritte.\nKamera: linke Maustaste ziehen oder WASD bewegen, rechte Maustaste oder Q/E drehen, Mausrad zoomen.\nOben die Leiste: links deine Waren, dann 🏠 Einwohner (alle / Platz), 🧑 Frei, 👥 Arbeiter, 🧺 Träger, 👷 Baumeister, ⚔️ Soldaten. Du startest mit 20 Einwohnern und 2 Baumeistern; dazu wohnen 10 Träger fest im Haupthaus, und 2 Wachen stehen links und rechts vor dem Eingang. Jeder Beruf braucht einen freien Einwohner.\nDrücke „Weiter“, wenn du dich umgesehen hast.	Welcome to the Odenwald! Chapter 1: First steps.\nCamera: drag with the left mouse button or WASD to move, right mouse button or Q/E to rotate, mouse wheel to zoom.\nThe bar at the top: your goods on the left, then 🏠 residents (all / space), 🧑 free, 👥 workers, 🧺 carriers, 👷 builders, ⚔️ soldiers. You start with 20 residents and 2 builders; 10 carriers live permanently in the headquarters, and 2 guards stand left and right of the entrance. Every job needs a free resident.\nPress “Next” once you have looked around.
-TUT_5	Kapitel 2: Die Siedlung wächst.\nDein Haupthaus bietet Platz für 20 Einwohner – mehr kommen nur über Wohnhäuser. Baue unter „Landwirtschaft“ einen Brunnen und unter „Siedlung“ ein Wohnhaus. Eine Hütte ist schon mit Wasser zufrieden 😊 – dann ziehen 3 neue Leute ein, und es werden neue Gebäude freigeschaltet (Mühle, Bäckerei, Metzger, erste Minen …). Für jede weitere Stufe braucht das Haus genau eine Ware mehr: Essen, dann Bier, dann Kleidung.	Chapter 2: The settlement grows.\nYour headquarters houses 20 residents – more only come with houses. Build a well under “Farming” and a house under “Settlement”. A hut is happy with water alone 😊 – then 3 new people move in and new buildings unlock (mill, bakery, butcher, first mines …). Each further level needs exactly one more good: food, then beer, then clothing.
+TUT_5	Kapitel 2: Die Siedlung wächst.\nDein Haupthaus bietet Platz für 20 Einwohner – mehr kommen nur über Wohnhäuser. Baue unter „Nahrung“ einen Brunnen und unter „Siedlung“ ein Wohnhaus. Eine Hütte ist schon mit Wasser zufrieden 😊 – dann ziehen 3 neue Leute ein, und es werden neue Gebäude freigeschaltet (Mühle, Bäckerei, Metzger, erste Minen …). Für jede weitere Stufe braucht das Haus genau eine Ware mehr: Essen, dann Bier, dann Kleidung.	Chapter 2: The settlement grows.\nYour headquarters houses 20 residents – more only come with houses. Build a well under “Food” and a house under “Settlement”. A hut is happy with water alone 😊 – then 3 new people move in and new buildings unlock (mill, bakery, butcher, first mines …). Each further level needs exactly one more good: food, then beer, then clothing.
 TUT_6	Klicke ein Gebäude an. Das Fenster rechts zeigt oben den Status (grün = arbeitet, rot = Problem) mit Fortschrittsbalken, darunter was es braucht und herstellt. Ein Wohnhaus zeigt seine Stufe, die Zufriedenheit und was zum Aufstieg fehlt. Mit ⏸ hältst du die Arbeit an. Ein rotes ❗ über einem Haus heißt: Es fehlen Einwohner oder Werkzeug.	Click a building. The window on the right shows the status at the top (green = working, red = problem) with a progress bar, below what it needs and makes. A house shows its level, its contentment and what is missing for the next level. ⏸ pauses its work. A red ❗ above a building means residents or tools are missing.
 TUT_9	Kapitel 3: In die Berge.\nDie Erze liegen im Berg vor deinem Gebiet. Baue unter „Militär“ einen kleinen Wachturm am Rand deines Gebiets in Richtung Berg. Einer deiner Schwertkämpfer besetzt ihn – dann wächst dein Gebiet. Zum Start hast du 6: 2 bewachen immer das Haupthaus, die übrigen ziehen in deine ersten Türme. Weitere bildet später die Kaserne aus. Greift ein Gegner an, warnt dich ein roter Balken oben.	Chapter 3: Into the mountains.\nThe ores lie in the mountain beyond your land. Build a small watchtower under “Military” at the edge of your land towards the mountain. One of your swordsmen mans it – then your land grows. You start with 6: 2 always guard the town hall, the others move into your first towers. Later the barracks trains more. If an enemy attacks, a red bar at the top warns you.
 SET_TAB_GENERAL	⚙️ Allgemein	⚙️ General
@@ -897,9 +897,9 @@ HELP_PEOPLE_T	👤 Deine Siedler	👤 Your settlers
 HELP_PEOPLE	Jeder Siedler hat einen Namen, eine Eigenheit und eigene Gedanken.\n• Fahre mit der Maus über einen Siedler: Über seinem Kopf erscheint, was er gerade denkt – z. B. „Mir fehlt Mehl“.\n• Klicke ihn an: Das Fenster zeigt Beruf, Arbeitsplatz, Eigenheit und was er schon geschafft hat. Mit „📍 Folgen“ fährt die Kamera mit.\n• In der Statistik unter „👥 Bewohner“ findest du alle Siedler. Mit ⭐ markierst du Lieblinge – sie stehen oben und tragen ein Sternchen über dem Kopf.\n• Besondere Leistungen werden gemeldet, z. B. „Anna Becker hat schon 100× Brot gemacht!“	Every settler has a name, a trait and their own thoughts.\n• Hover over a settler: their current thought appears above their head – e.g. "I'm out of flour".\n• Click them: the window shows job, workplace, trait and what they have achieved. "📍 Follow" moves the camera along.\n• Find all settlers in the statistics under "👥 Residents". ⭐ marks favourites – they are listed first and carry a star above their head.\n• Special achievements are announced, e.g. "Anna Becker has made bread 100 times!"
 UI_P_SOLDIER	Soldat	Soldier
 TUT_12	Gut gemacht – die Grundlagen sitzen! Ab jetzt wächst dein Dorf Stufe für Stufe. Neue Gebäude kommen immer dann dazu, wenn eine Hausstufe zum ersten Mal zufrieden ist – oben siehst du dein „🎯 Nächstes Ziel“.\nErstes Ziel: Ein Wohnhaus soll zum Bauernhaus aufsteigen und zufrieden sein. Dafür braucht es Wasser und Essen (Brot, Fisch oder Schinken). Tipp: Klicke das Wohnhaus an – unten steht, was zum Aufstieg fehlt.	Well done – you know the basics! From now on your village grows level by level. New buildings arrive whenever a house level is happy for the first time – your "🎯 Next goal" is shown at the top.\nFirst goal: a house should become a farmhouse and be happy. It needs water and food (bread, fish or ham). Tip: click the house – the bottom line shows what is missing for the next level.
-TUT_13	Kapitel 4: Bier und Eisen.\nDein Bauernhaus ist zufrieden – Brauerei, Eisen und Schmied sind frei! Für das Fachwerkhaus brauchen die Bewohner Bier. Baue unter „Landwirtschaft“ einen Hopfenbauer (zieht Hopfen an Stangen) und unter „Lebensmittel“ eine Brauerei (Getreide + Hopfen + Wasser → Bier). Träger bringen das Bier dann direkt in die Häuser.	Chapter 4: Beer and iron.\nYour farmhouse is happy – brewery, iron and smith are unlocked! For the timber house the residents need beer. Build a hop farm under "Farming" (grows hops on poles) and a brewery under "Food" (grain + hops + water → beer). Carriers then bring the beer straight to the houses.
+TUT_13	Kapitel 4: Bier und Eisen.\nDein Bauernhaus ist zufrieden – Brauerei, Eisen und Schmied sind frei! Für das Fachwerkhaus brauchen die Bewohner Bier. Baue unter „Genuss“ einen Hopfenbauer (zieht Hopfen an Stangen) und daneben eine Brauerei (Getreide + Hopfen + Wasser → Bier). Träger bringen das Bier dann direkt in die Häuser.	Chapter 4: Beer and iron.\nYour farmhouse is happy – brewery, iron and smith are unlocked! For the timber house the residents need beer. Build a hop farm under "Treats" (grows hops on poles) and next to it a brewery (grain + hops + water → beer). Carriers then bring the beer straight to the houses.
 TUT_14	Werkzeug wird knapp: Jeder neue Arbeiter braucht eines. Baue eine Eisenmine auf einem roten Fundschild des Rutengängers und eine Schmelze (Erz + Kohle → Eisen). Denk dran: Bergleute brauchen Essen.	Tools are getting scarce: every new worker needs one. Build an iron mine on a red marker from the dowser and a smelter (ore + coal → iron). Remember: miners need food.
-TUT_15	Jetzt der Werkzeugschmied (Handwerk): Er macht aus Eisenbarren Werkzeug. Schau ihm zu, wie er hämmert – das fertige Werkzeug legt er vor die Tür.	Now the toolsmith (Crafts): he turns iron bars into tools. Watch him hammer – he puts the finished tool in front of the door.
+TUT_15	Jetzt der Werkzeugschmied (Metall): Er macht aus Eisenbarren Werkzeug. Schau ihm zu, wie er hämmert – das fertige Werkzeug legt er vor die Tür.	Now the toolsmith (Metal): he turns iron bars into tools. Watch him hammer – he puts the finished tool in front of the door.
 TUT_16	Ziel des Kapitels: Ein Haus soll zum Fachwerkhaus aufsteigen und zufrieden sein (Wasser, Essen, Bier).\nTipp: Klicke einen Siedler an – im Fenster siehst du seinen Namen und was er gerade denkt.	Chapter goal: a house should become a timber house and be happy (water, food, beer).\nTip: click a settler – the window shows their name and what they are thinking.
 TUT_17	Kapitel 5: Handwerk und Soldaten.\nFür das Bürgerhaus brauchen die Leute Kleidung. Baue einen Schäfer (Wolle), eine Weberei (Stoff) und einen Schneider (Kleidung).	Chapter 5: Crafts and soldiers.\nFor the town house people need clothing. Build a shepherd (wool), a weaver (cloth) and a tailor (clothing).
 TUT_18	Bürgerhäuser haben Ziegeldächer: Zum Aufstieg brauchst du Dachziegel. Baue eine Lehmgrube und einen Ziegelmacher – der Ziegelmacher brennt die Ziegel im Ofen.	Town houses have tiled roofs: to upgrade you need roof tiles. Build a clay pit and a pottery – the potter fires the tiles in the kiln.
@@ -986,7 +986,19 @@ LS_MOUNTAINS	Berge und Vorkommen	Mountains and deposits
 LS_ENEMIES	Gegner ziehen ein	Rivals move in
 LS_BUILDINGS	Gebäude werden aufgebaut	Raising the buildings
 LS_SETTLERS	Siedler ziehen ein	Settlers move in
-LS_DONE	Fertig	Done
+LS_DONE	Fertig – viel Spaß im Tal!	Done – enjoy your valley!
+LS_GRAPHICS	Grafik wird vorbereitet	Preparing graphics
+LS_RECHENWERK	Rechenwerk	Calculations
+LS_TIME	Rechenzeit %d:%02d	Time %d:%02d
+LS_STEP	Schritt %d von %d	Step %d of %d
+LS_D_TERRAIN	Höhenkarte %d × %d = %s Punkte	Height map %d × %d = %s points
+LS_D_WATER	1 Fluss · %s Seen	1 river · %s lakes
+LS_D_FOREST	%s Bäume · %s Felsen	%s trees · %s rocks
+LS_D_MOUNTAINS	%d Bergkuppen · %s Vorkommen	%d peaks · %s deposits
+LS_D_ENEMIES	%d Gegner · %s Wachen	%d rivals · %s guards
+LS_D_BUILDINGS	%s Gebäude	%s buildings
+LS_D_SETTLERS	%s Siedler	%s settlers
+LS_D_GRAPHICS	%s Bilder vorgezeichnet	%s frames pre-rendered
 LS_TIP	Tipp	Tip
 LS_AIS	%d Gegner	%d rivals
 LS_TIP_1	In neuen Spielen hat jede Bergkuppe eine Hauptsorte – Kohle, Eisen oder Stein. Gold liegt nur auf wenigen, weit entfernten Kuppen.	In new games every peak has a main resource – coal, iron or stone. Gold lies only on a few distant peaks.
@@ -1061,3 +1073,21 @@ FB_DRILL	Übung %d %% → %s, ca. %d Min.	drill %d %% → %s, about %d min
 FB_WINS_V	%d  · %d besiegt	%d  · %d defeated
 GUILD_EMPTY_R	Keine Träger mit diesem Rang.	No carriers with this rank.
 INTRO_STUDIO	GAMES AUS DEM ODENWALD	GAMES FROM THE ODENWALD
+ROW_HOLZ	Holz	Wood
+ROW_STEIN	Stein	Stone
+ROW_ZIEGEL	Ziegel	Tiles
+ROW_WASSER	Wasser	Water
+ROW_BROT	Brot	Bread
+ROW_FISCH	Fisch	Fish
+ROW_SCHINKEN	Schinken	Ham
+ROW_BIER	Bier	Beer
+ROW_WEIN	Wein	Wine
+ROW_KUCHEN	Kuchen	Cake
+ROW_SUCHE	Suche	Prospecting
+ROW_MINEN	Minen	Mines
+ROW_KOHLE	Kohle	Coal
+ROW_EISEN	Eisen + Werkzeug	Iron + tools
+ROW_GOLD	Gold	Gold
+ROW_KLEIDUNG	Kleidung	Clothing
+ROW_TUERME	Türme	Towers
+ROW_AUSBILDUNG	Ausbildung	Training

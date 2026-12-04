@@ -1231,98 +1231,267 @@
   "ziegel": 0
  },
  "cats": [
-  {
-   "key": "CAT_SIEDLUNG",
-   "icon": "🏡",
-   "types": [
-    "wohnhaus",
-    "handwerkskammer",
-    "lager",
-    "bruecke",
-    "markt",
-    "denkmal"
-   ]
-  },
-  {
-   "key": "CAT_BAUSTOFFE",
-   "icon": "🪵",
-   "types": [
-    "holzfaeller",
-    "foerster",
-    "saegewerk",
-    "steinmetz",
-    "lehmgrube",
-    "toepfer"
-   ]
-  },
-  {
-   "key": "CAT_LANDWIRTSCHAFT",
-   "icon": "🌾",
-   "types": [
-    "brunnen",
-    "bauernhof",
-    "fischer",
-    "schweinezucht",
-    "kuhstall",
-    "hopfenbauer",
-    "schaefer",
-    "imker",
-    "winzer"
-   ]
-  },
-  {
-   "key": "CAT_LEBENSMITTEL",
-   "icon": "🍞",
-   "types": [
-    "muehle",
-    "baeckerei",
-    "metzger",
-    "brauerei",
-    "konditorei",
-    "kelterei"
-   ]
-  },
-  {
-   "key": "CAT_BERGBAU",
-   "icon": "⛏️",
-   "types": [
-    "rutengaenger",
-    "steinmine",
-    "kohlemine",
-    "eisenmine",
-    "koehler",
-    "goldmine"
-   ]
-  },
-  {
-   "key": "CAT_METALL",
-   "icon": "🔨",
-   "types": [
-    "schmelze",
-    "schmied",
-    "muenzpraege",
-    "goldschmied"
-   ]
-  },
-  {
-   "key": "CAT_HANDWERK",
-   "icon": "🧵",
-   "types": [
-    "weberei",
-    "schneider"
-   ]
-  },
-  {
-   "key": "CAT_MILITAER",
-   "icon": "⚔️",
-   "types": [
-    "wachstube",
-    "wachturm",
-    "waffenschmied",
-    "kaserne",
-    "wehrturm",
-    "burg"
-   ]
-  }
+   {
+     "key": "CAT_SIEDLUNG",
+     "icon": "🏡",
+     "types": [
+       "wohnhaus",
+       "handwerkskammer",
+       "lager",
+       "bruecke",
+       "markt",
+       "denkmal"
+     ],
+     "rows": [
+       {
+         "key": "",
+         "types": [
+           "wohnhaus",
+           "handwerkskammer",
+           "lager",
+           "bruecke",
+           "markt",
+           "denkmal"
+         ]
+       }
+     ]
+   },
+   {
+     "key": "CAT_BAUSTOFFE",
+     "icon": "🪵",
+     "types": [
+       "foerster",
+       "holzfaeller",
+       "saegewerk",
+       "steinmetz",
+       "lehmgrube",
+       "toepfer"
+     ],
+     "rows": [
+       {
+         "key": "ROW_HOLZ",
+         "types": [
+           "foerster",
+           "holzfaeller",
+           ">",
+           "saegewerk"
+         ]
+       },
+       {
+         "key": "ROW_STEIN",
+         "types": [
+           "steinmetz"
+         ]
+       },
+       {
+         "key": "ROW_ZIEGEL",
+         "types": [
+           "lehmgrube",
+           ">",
+           "toepfer"
+         ]
+       }
+     ]
+   },
+   {
+     "key": "CAT_NAHRUNG",
+     "icon": "🍞",
+     "types": [
+       "brunnen",
+       "bauernhof",
+       "muehle",
+       "baeckerei",
+       "fischer",
+       "schweinezucht",
+       "metzger"
+     ],
+     "rows": [
+       {
+         "key": "ROW_WASSER",
+         "types": [
+           "brunnen"
+         ]
+       },
+       {
+         "key": "ROW_BROT",
+         "types": [
+           "bauernhof",
+           ">",
+           "muehle",
+           ">",
+           "baeckerei"
+         ]
+       },
+       {
+         "key": "ROW_FISCH",
+         "types": [
+           "fischer"
+         ]
+       },
+       {
+         "key": "ROW_SCHINKEN",
+         "types": [
+           "schweinezucht",
+           ">",
+           "metzger"
+         ]
+       }
+     ]
+   },
+   {
+     "key": "CAT_GENUSS",
+     "icon": "🍺",
+     "types": [
+       "hopfenbauer",
+       "brauerei",
+       "winzer",
+       "kelterei",
+       "kuhstall",
+       "imker",
+       "konditorei"
+     ],
+     "rows": [
+       {
+         "key": "ROW_BIER",
+         "types": [
+           "hopfenbauer",
+           ">",
+           "brauerei"
+         ]
+       },
+       {
+         "key": "ROW_WEIN",
+         "types": [
+           "winzer",
+           ">",
+           "kelterei"
+         ]
+       },
+       {
+         "key": "ROW_KUCHEN",
+         "types": [
+           "kuhstall",
+           "imker",
+           ">",
+           "konditorei"
+         ]
+       }
+     ]
+   },
+   {
+     "key": "CAT_BERGBAU",
+     "icon": "⛏️",
+     "types": [
+       "rutengaenger",
+       "steinmine",
+       "kohlemine",
+       "eisenmine",
+       "goldmine",
+       "koehler"
+     ],
+     "rows": [
+       {
+         "key": "ROW_SUCHE",
+         "types": [
+           "rutengaenger"
+         ]
+       },
+       {
+         "key": "ROW_MINEN",
+         "types": [
+           "steinmine",
+           "kohlemine",
+           "eisenmine",
+           "goldmine"
+         ]
+       },
+       {
+         "key": "ROW_KOHLE",
+         "types": [
+           "koehler"
+         ]
+       }
+     ]
+   },
+   {
+     "key": "CAT_METALL",
+     "icon": "🔨",
+     "types": [
+       "schmelze",
+       "schmied",
+       "muenzpraege",
+       "goldschmied"
+     ],
+     "rows": [
+       {
+         "key": "ROW_EISEN",
+         "types": [
+           "schmelze",
+           ">",
+           "schmied"
+         ]
+       },
+       {
+         "key": "ROW_GOLD",
+         "types": [
+           "muenzpraege",
+           "goldschmied"
+         ]
+       }
+     ]
+   },
+   {
+     "key": "CAT_KLEIDUNG",
+     "icon": "👕",
+     "types": [
+       "schaefer",
+       "weberei",
+       "schneider"
+     ],
+     "rows": [
+       {
+         "key": "ROW_KLEIDUNG",
+         "types": [
+           "schaefer",
+           ">",
+           "weberei",
+           ">",
+           "schneider"
+         ]
+       }
+     ]
+   },
+   {
+     "key": "CAT_MILITAER",
+     "icon": "⚔️",
+     "types": [
+       "wachstube",
+       "wachturm",
+       "wehrturm",
+       "burg",
+       "waffenschmied",
+       "kaserne"
+     ],
+     "rows": [
+       {
+         "key": "ROW_TUERME",
+         "types": [
+           "wachstube",
+           ">",
+           "wachturm",
+           "wehrturm",
+           "burg"
+         ]
+       },
+       {
+         "key": "ROW_AUSBILDUNG",
+         "types": [
+           "waffenschmied",
+           ">",
+           "kaserne"
+         ]
+       }
+     ]
+   }
  ]
 }

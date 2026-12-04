@@ -18,7 +18,7 @@ var act_btns := {}
 var moving = null
 var enemy = null
 var _buttons := {}
-var type_row: HBoxContainer
+var type_row: VBoxContainer   # Zeilen = Warenketten (Kingman 04.12., Vorschlag 1)
 var _open := ""
 var camera: Camera3D
 var buildings: Array = []        # {type, pos, node}
@@ -68,10 +68,10 @@ func setup_ui(layer: CanvasLayer) -> void:
 	var vb := VBoxContainer.new()
 	bar.add_child(vb)
 	type_scroll = ScrollContainer.new()
-	type_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	type_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	type_scroll.visible = false
 	vb.add_child(type_scroll)
-	type_row = HBoxContainer.new()
+	type_row = VBoxContainer.new()
 	type_row.add_theme_constant_override("separation", 6)
 	type_scroll.add_child(type_row)
 	var cat_row := HBoxContainer.new()
@@ -81,9 +81,12 @@ func setup_ui(layer: CanvasLayer) -> void:
 	for c in economy.data.cats:
 		var cb := Button.new()
 		cb.text = c.icon + " " + tr(c.key)
-		cb.custom_minimum_size = Vector2(118, 40)
+		cb.custom_minimum_size = Vector2(132, 40)
 		cb.pressed.connect(func(): _open_cat(c))
 		cb.set_meta("types", c.types)
+		cb.set_meta("key", c.key)
+		cb.toggle_mode = true
+		cb.focus_mode = Control.FOCUS_NONE
 		cat_row.add_child(cb)
 		_cat_btns.append(cb)
 	_refresh_buttons()
@@ -317,10 +320,18 @@ func _key(t: String) -> String:
 
 func close_cat() -> void:
 	for ch in type_row.get_children():
+		type_row.remove_child(ch)
 		ch.queue_free()
 	_buttons.clear()
 	_open = ""
 	type_scroll.visible = false
+	_mark_open_cat()
+
+# offene Kategorie in der Leiste hervorheben
+func _mark_open_cat() -> void:
+	for cb in _cat_btns:
+		var on: bool = _open != "" and cb.get_meta("key", "") == _open
+		cb.button_pressed = on
 
 # Rechtsklick schließt eine offene Baumenü-Kategorie (auch über dem Menü selbst)
 func _input(e: InputEvent) -> void:
@@ -330,28 +341,87 @@ func _input(e: InputEvent) -> void:
 
 func _open_cat(c: Dictionary) -> void:
 	for ch in type_row.get_children():
+		type_row.remove_child(ch)   # sofort raus, sonst zählt die Höhe die alten Zeilen mit
 		ch.queue_free()
 	_buttons.clear()
 	if _open == c.key:
 		_open = ""
 		type_scroll.visible = false
+		_mark_open_cat()
 		return
 	_open = c.key
-	var n := 0
+	_mark_open_cat()
 	var locked: Array = []
-	for t in c.types:
-		if not economy.data.types.has(t):
+	var widest := 0
+	var nrows := 0
+	var rows: Array = c.get("rows", [{"key": "", "types": c.types}])
+	var labeled: bool = rows.any(func(r): return String(r.key) != "")
+	for r in rows:
+		# nur freigeschaltete Gebäude zeigen, Pfeile nur zwischen sichtbaren Gliedern der Kette
+		var seq: Array = []
+		var arrow := false
+		for t2 in r.types:
+			if t2 == ">":
+				arrow = true
+				continue
+			if not economy.data.types.has(t2):
+				continue
+			if not economy.is_unlocked(t2):
+				locked.append(t2)
+				continue
+			if arrow and not seq.is_empty():
+				seq.append(">")
+			arrow = false
+			seq.append(t2)
+		if seq.is_empty():
 			continue
-		if not economy.is_unlocked(t):
-			locked.append(t)   # gesperrte Gebäude ausblenden – das Menü bleibt am Anfang schlank
-			continue
-		n += 1
-		type_row.add_child(_card(t))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		type_row.add_child(row)
+		nrows += 1
+		var w := 0
+		if labeled:
+			var lb := Label.new()
+			lb.text = tr(String(r.key)) if String(r.key) != "" else ""
+			lb.custom_minimum_size = Vector2(110, 0)
+			lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lb.add_theme_font_size_override("font_size", 15)
+			lb.add_theme_color_override("font_color", Color(0.96, 0.88, 0.7))
+			row.add_child(lb)
+			w += 116
+		for t2 in seq:
+			if t2 == ">":
+				var ar := Label.new()
+				ar.text = "→"
+				ar.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				ar.add_theme_font_size_override("font_size", 28)
+				ar.add_theme_color_override("font_color", Color(0.84, 0.69, 0.36))
+				row.add_child(ar)
+				w += 34
+			else:
+				row.add_child(_card(t2))
+				w += 126
+		widest = maxi(widest, w)
 	if not locked.is_empty():
-		n += 1
-		type_row.add_child(_lock_card(locked))
-	# Karten wie im Browser: Bild, Name, Kosten, Rezept – scrollbar, falls zu viele
-	type_scroll.custom_minimum_size = Vector2(mini(n * 126, int(get_viewport().get_visible_rect().size.x - MINIMAP_RESERVE) - 60), 140)
+		var lr := HBoxContainer.new()
+		type_row.add_child(lr)
+		if labeled:
+			var sp := Control.new()
+			sp.custom_minimum_size = Vector2(110, 0)
+			lr.add_child(sp)
+		var lc := _lock_card(locked)
+		lc.custom_minimum_size = Vector2(260, 44)
+		lc.text = "🔒 " + tr("UI_LOCKED_MORE") % locked.size() + " · " + lc.get_meta("when")
+		lr.add_child(lc)
+		nrows += 1
+	# Karten wie gehabt: Bild, Name, Kosten, Rezept – bei vielen Zeilen scrollbar
+	var vh := get_viewport().get_visible_rect().size.y
+	var h := 0
+	for ch in type_row.get_children():
+		h += 136 if ch.get_child_count() > 0 and ch.get_child(ch.get_child_count() - 1) is Button and (ch.get_child(ch.get_child_count() - 1) as Button).custom_minimum_size.y > 100 else 50
+	type_scroll.custom_minimum_size = Vector2(mini(maxi(widest, 300), int(get_viewport().get_visible_rect().size.x - MINIMAP_RESERVE) - 60), mini(h, int(vh * 0.62)))
+	type_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if h > int(vh * 0.62) else ScrollContainer.SCROLL_MODE_DISABLED
 	type_scroll.visible = true
 	_refresh_buttons()
 
@@ -363,9 +433,10 @@ func _tut_pulse() -> void:
 	var on := Color(1.0, 0.85 + 0.15 * k, 0.35 + 0.4 * k) * Color(1.3, 1.3, 1.3)
 	for cb in _cat_btns:
 		cb.modulate = on if tut_hl != "" and tut_hl in cb.get_meta("types") else Color.WHITE
-	for ch in type_row.get_children():
-		if ch.has_meta("t"):
-			ch.modulate = on if ch.get_meta("t") == tut_hl else (Color.WHITE if economy.is_unlocked(ch.get_meta("t")) else ch.modulate)
+	for t2 in _buttons:
+		var ch: Button = _buttons[t2]
+		if is_instance_valid(ch):
+			ch.modulate = on if t2 == tut_hl else (Color.WHITE if economy.is_unlocked(t2) else ch.modulate)
 
 # Platzhalter am Ende einer Kategorie: „🔒 3 weitere“ + wann sie kommen
 func _lock_card(locked: Array) -> Button:
@@ -376,6 +447,7 @@ func _lock_card(locked: Array) -> Button:
 	for t in locked:
 		lo = mini(lo, int(economy.data.unlock.get(t, 0)))
 	b.text = "🔒\n" + tr("UI_LOCKED_MORE") % locked.size() + "\n\n" + tr("LOCK_%d" % (lo - 1))
+	b.set_meta("when", tr("LOCK_%d" % (lo - 1)))
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_size_override("font_size", 12)
 	b.modulate = Color(0.75, 0.72, 0.66)
@@ -977,7 +1049,7 @@ func _update_cat_marks() -> void:
 			continue
 		var has_new: bool = (cb.get_meta("types") as Array).any(func(t): return new_types.has(t))
 		var vis: int = (cb.get_meta("types") as Array).filter(func(t): return economy.is_unlocked(t)).size()
-		cb.text = c.icon + " " + tr(c.key) + (" ✨" if has_new else "")
+		cb.text = c.icon + " " + tr(c.key) + ("  %d" % vis if vis > 0 else "") + (" ✨" if has_new else "")
 		cb.disabled = vis == 0
 		cb.tooltip_text = tr("UI_LOCKED_TIP") if vis == 0 else ""
 
