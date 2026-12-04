@@ -406,6 +406,12 @@ func _build(info: String) -> void:
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(top)
 	var t := _label(top, "Valewright", 84, GOLD)
+	var lora: FontFile = load("res://fonts/Lora-Variable.ttf")   # gleiche Titelschrift wie im Hauptmenü
+	if lora:
+		var fv := FontVariation.new()
+		fv.base_font = lora
+		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+		t.add_theme_font_override("font", fv)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.add_theme_constant_override("outline_size", 10)
 	t.add_theme_color_override("font_outline_color", Color(0.25, 0.15, 0.05, 0.85))

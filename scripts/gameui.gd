@@ -50,32 +50,137 @@ func _wood_frame(B := 26) -> StyleBoxTexture:
 	sb.set_content_margin_all(22 if B > 12 else 14)
 	return sb
 
+# ---------- Schriften und Glas-Stil (Kingman 04.12.: moderneres Design für alle Menüs) ----------
+# Poppins für Menüs und Texte, Lora (fett) für Titel – beide frei (SIL Open Font License, fonts/LICENSE-Poppins-Lora.txt).
+# Emojis kommen weiter aus der Ersatzschrift des Spiels (i18n.gd hängt emoji.ttf an die Standardschrift).
+var _fonts := {}
+func _font(kind: String) -> Font:
+	if _fonts.has(kind):
+		return _fonts[kind]
+	var f: Font = null
+	if kind == "title":
+		var base: FontFile = load("res://fonts/Lora-Variable.ttf")
+		if base:
+			_fallback(base)
+			var fv := FontVariation.new()
+			fv.base_font = base
+			fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+			f = fv
+	else:
+		var ff: FontFile = load("res://fonts/Poppins-%s.ttf" % kind)   # Regular / Medium / Bold
+		if ff:
+			_fallback(ff)
+			f = ff
+	if f == null:
+		f = ThemeDB.fallback_font
+	_fonts[kind] = f
+	return f
+
+func _fallback(ff: FontFile) -> void:
+	if ThemeDB.fallback_font and ff.fallbacks.is_empty():
+		var fb: Array[Font] = [ThemeDB.fallback_font]
+		ff.fallbacks = fb
+
+# dunkle Glasfläche mit feinem Goldrand und weichem Schatten
+func _glass(alpha := 0.9, radius := 18) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.075, 0.055, 0.035, alpha)
+	sb.border_color = Color(0.91, 0.75, 0.38, 0.5)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.set_content_margin_all(28)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 22
+	return sb
+
+# Spielwelt hinter dem Menü weichzeichnen und abdunkeln (ganzer Bildschirm oder nur links)
+var _backdrop_sh: Shader
+func _backdrop(par: Control, dim: float, left_fade := 0.0) -> ColorRect:
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_STOP   # nichts dahinter anklickbar
+	if _backdrop_sh == null:
+		_backdrop_sh = load("res://shaders/menu_backdrop.gdshader")
+	var m := ShaderMaterial.new()
+	m.shader = _backdrop_sh
+	m.set_shader_parameter("left_fade", left_fade)
+	r.material = m
+	par.add_child(r)
+	# Abdunkeln als eigene Fläche darüber (im Shader allein wirkt es zu schwach)
+	var dk := TextureRect.new()
+	dk.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var g := Gradient.new()
+	var dc := Color(0.06, 0.042, 0.025)
+	if left_fade > 0.0:
+		g.offsets = PackedFloat32Array([0.0, left_fade, minf(1.0, left_fade + 0.3)])
+		g.colors = PackedColorArray([Color(dc, dim), Color(dc, dim * 0.9), Color(dc, 0.0)])
+	else:
+		g.offsets = PackedFloat32Array([0.0, 1.0])
+		g.colors = PackedColorArray([Color(dc, dim), Color(dc, dim)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 256
+	gt.height = 4
+	dk.texture = gt
+	par.add_child(dk)
+	return r
+
 func _modern_theme() -> Theme:
 	var th := Theme.new()
-	var mk := func(bg: Color, border: Color) -> StyleBoxFlat:
+	th.default_font = _font("Regular")
+	th.default_font_size = 16
+	var mk := func(bg: Color, border: Color, left := 1) -> StyleBoxFlat:
 		var b := StyleBoxFlat.new()
 		b.bg_color = bg
 		b.border_color = border
 		b.set_border_width_all(1)
-		b.set_corner_radius_all(8)
-		b.content_margin_left = 12
-		b.content_margin_right = 12
-		b.content_margin_top = 6
-		b.content_margin_bottom = 6
+		b.border_width_left = left
+		b.set_corner_radius_all(10)
+		b.content_margin_left = 16
+		b.content_margin_right = 16
+		b.content_margin_top = 7
+		b.content_margin_bottom = 7
 		return b
-	for t in ["OptionButton", "Button"]:
-		th.set_stylebox("normal", t, mk.call(Color(0.09, 0.065, 0.04, 0.85), Color(0.79, 0.64, 0.29, 0.35)))
-		th.set_stylebox("hover", t, mk.call(Color(0.2, 0.14, 0.07, 0.95), Color(0.91, 0.77, 0.42, 0.9)))
-		th.set_stylebox("pressed", t, mk.call(Color(0.28, 0.19, 0.08, 1.0), Color(0.91, 0.77, 0.42, 1.0)))
-		th.set_stylebox("focus", t, mk.call(Color(0, 0, 0, 0), Color(0.91, 0.77, 0.42, 0.6)))
+	for t in ["OptionButton", "Button", "CheckBox"]:
+		th.set_stylebox("normal", t, mk.call(Color(0.05, 0.035, 0.022, 0.55), Color(0.91, 0.75, 0.38, 0.22)))
+		th.set_stylebox("hover", t, mk.call(Color(0.91, 0.75, 0.38, 0.16), Color(0.91, 0.77, 0.42, 0.95), 4))
+		th.set_stylebox("pressed", t, mk.call(Color(0.91, 0.75, 0.38, 0.28), Color(0.95, 0.8, 0.45, 1.0), 4))
+		th.set_stylebox("hover_pressed", t, mk.call(Color(0.91, 0.75, 0.38, 0.3), Color(0.95, 0.8, 0.45, 1.0), 4))
+		th.set_stylebox("disabled", t, mk.call(Color(0.05, 0.035, 0.022, 0.3), Color(0.91, 0.75, 0.38, 0.1)))
+		th.set_stylebox("focus", t, mk.call(Color(0, 0, 0, 0), Color(0.91, 0.77, 0.42, 0.5)))
+		th.set_font("font", t, _font("Medium"))
 		th.set_color("font_color", t, TEXT)
-		th.set_color("font_hover_color", t, Color(1, 0.92, 0.7))
+		th.set_color("font_hover_color", t, GOLD)
+		th.set_color("font_pressed_color", t, GOLD)
+		th.set_color("font_hover_pressed_color", t, GOLD)
+		th.set_color("font_disabled_color", t, Color(TEXT, 0.4))
 		th.set_font_size("font_size", t, 16)
-	th.set_stylebox("panel", "PopupMenu", mk.call(Color(0.12, 0.085, 0.05, 0.98), Color(0.79, 0.64, 0.29, 0.7)))
-	th.set_stylebox("hover", "PopupMenu", mk.call(Color(0.35, 0.24, 0.1, 1.0), Color(0, 0, 0, 0)))
+	th.set_stylebox("panel", "PopupMenu", mk.call(Color(0.08, 0.06, 0.04, 0.98), Color(0.91, 0.75, 0.38, 0.6)))
+	th.set_stylebox("hover", "PopupMenu", mk.call(Color(0.91, 0.75, 0.38, 0.2), Color(0, 0, 0, 0)))
 	th.set_font_size("font_size", "PopupMenu", 16)
 	th.set_color("font_color", "Label", TEXT)
 	th.set_font_size("font_size", "Label", 16)
+	var track := StyleBoxFlat.new()   # Schieberegler: dunkle Spur, goldene Füllung, runder Knopf
+	track.bg_color = Color(0.05, 0.035, 0.022, 0.8)
+	track.set_corner_radius_all(4)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	var fill := track.duplicate()
+	fill.bg_color = Color(0.91, 0.75, 0.38, 0.85)
+	var fill_h := track.duplicate()
+	fill_h.bg_color = Color(0.98, 0.83, 0.48)
+	th.set_stylebox("slider", "HSlider", track)
+	th.set_stylebox("grabber_area", "HSlider", fill)
+	th.set_stylebox("grabber_area_highlight", "HSlider", fill_h)
+	th.set_icon("grabber", "HSlider", _knob(false))
+	th.set_icon("grabber_highlight", "HSlider", _knob(true))
+	var sep := StyleBoxLine.new()   # feine goldene Trennlinie
+	sep.color = Color(0.91, 0.75, 0.38, 0.3)
+	sep.thickness = 1
+	th.set_stylebox("separator", "HSeparator", sep)
+	th.set_constant("separation", "HSeparator", 14)
 	return th
 
 # goldener Abschnittstitel mit feiner Linie
@@ -97,18 +202,23 @@ func _section(vb: Control, txt: String) -> void:
 
 func _window(min_w := 520.0) -> VBoxContainer:
 	close()
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	_backdrop(root, 0.72)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	root.add_child(center)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _wood_frame())
+	p.add_theme_stylebox_override("panel", _glass())
 	p.theme = _modern_theme()
 	p.custom_minimum_size = Vector2(min_w, 0)
 	center.add_child(p)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	p.add_child(vb)
-	_win = center
+	_win = root
 	_fit_window.call_deferred(p)
 	return vb
 
@@ -143,6 +253,8 @@ func _label(vb: Control, txt: String, size := 16, col := TEXT, center := false) 
 	l.text = txt
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
+	if size >= 26 and col == GOLD:
+		l.add_theme_font_override("font", _font("title"))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if center:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -154,15 +266,16 @@ func _button(vb: Control, txt: String, cb: Callable, translate := true) -> Butto
 	b.text = txt
 	if not translate:
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 46)
 	b.add_theme_font_size_override("font_size", 18)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.pressed.connect(cb)
 	vb.add_child(b)
 	return b
 
 # ---------- Intro beim Programmstart: Odenforge-Logo, dann der Spieltitel ----------
 # 3D-Schmiede (Intro3D): drei Hammerschläge lassen ODENFORGE aufglühen, Kamera fährt aufs Wappen →
-# „präsentiert“ → Ausblenden → 3D-Tal (IntroVale): VALEWRIGHT wird aufgerichtet und golden → Hauptmenü.
+# „präsentiert“ → Ausblenden → „Ein Tal erwacht“ in der echten Spielwelt (_intro_world) → Hauptmenü.
 # Jede Taste oder ein Klick überspringt.
 var _intro: Control
 var _intro_done: Callable
@@ -211,41 +324,212 @@ func play_intro(done: Callable) -> void:
 	tw.tween_interval(Intro3D.LENGTH - 5.9)
 	tw.tween_property(svc, "modulate:a", 0.0, 0.7)
 	tw.parallel().tween_property(pres, "modulate:a", 0.0, 0.7)
-	tw.tween_callback(func(): svc.queue_free(); _intro_vale(sfx))   # Amboss-Szene weg, Tal-Szene an
+	tw.tween_callback(func(): svc.queue_free(); pres.queue_free(); _intro_world(sfx))   # Amboss-Szene weg, die echte Spielwelt erscheint
 	_intro.set_meta("tween", tw)
 	_intro.gui_input.connect(func(e): if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed): _end_intro())
 
-# zweiter Teil (Kingman 04.12.): „Das Tal erwacht“ – Morgen im Odenwälder Tal, die Buchstaben VALEWRIGHT
-# werden wie Balken aufgerichtet und werden golden, dann ins Hauptmenü
-func _intro_vale(sfx) -> void:
+# zweiter Teil (Kingman 05.12.: „brillant“): „Ein Tal erwacht“ – in der echten Spielwelt.
+# Morgenlicht, die Kamera gleitet tief vom Fluss heran und zieht einen Bogen ums Haupthaus; dabei wächst
+# Haus um Haus ein Dorf aus dem Boden. Der goldene Titel erscheint Buchstabe für Buchstabe, ein Lichtstreif
+# läuft darüber – dann gleitet er an seinen Platz im Hauptmenü, und das Menü blendet ein.
+const IW_LEN := 9.2
+const IW_RISE := 1.3      # erstes Haus
+const IW_RISE_STEP := 0.26
+const IW_TITLE := 5.5
+var village: MenuVillage
+var _iw := {}             # Zustand des Welt-Intros (leer = läuft nicht)
+
+func _menu_pose() -> Dictionary:
+	var yaw := 0.78
+	var hq := Vector3.ZERO
+	return {"yaw": yaw, "pitch": 0.5, "dist": 46.0, "target": hq - Vector3(cos(yaw), 0, -sin(yaw)) * 9.0}
+
+func _set_pose(p: Dictionary) -> void:
+	var rig = main.get_node_or_null("Kamera")
+	if rig:
+		rig.yaw = p.yaw
+		rig.pitch = p.pitch
+		rig.dist = p.dist
+		rig.target = Vector3(p.target.x, rig.target.y, p.target.z)
+
+func _intro_world(sfx) -> void:
 	if _intro == null or not is_instance_valid(_intro):
 		return
-	var svc := SubViewportContainer.new()
-	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	svc.stretch = true
-	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	svc.modulate.a = 0.0
-	_intro.add_child(svc)
-	var sv := SubViewport.new()
-	sv.own_world_3d = true
-	sv.msaa_3d = Viewport.MSAA_4X
-	svc.add_child(sv)
-	sv.add_child(IntroVale.new())
-	var tw := create_tween()
-	tw.tween_property(svc, "modulate:a", 1.0, 0.6)
-	var last := 0.0
-	for i in IntroVale.WORD.length():   # dumpfer Schlag, wenn ein Buchstabe steht
-		var at := IntroVale.RAISE + i * IntroVale.RAISE_STEP + 0.32
-		tw.tween_interval(at - last)
-		tw.tween_callback(func(): if sfx: sfx.play("chop", -12.0))
-		last = at
-	var gold := IntroVale.RAISE + 2.1
-	tw.tween_interval(gold - last)
-	tw.tween_callback(func(): if sfx: sfx.play("horn", -6.0))
-	tw.tween_interval(IntroVale.LENGTH - gold)
-	tw.tween_property(_intro, "modulate:a", 0.0, 0.8)
-	tw.tween_callback(_end_intro)
-	_intro.set_meta("tween", tw)
+	var old: Tween = _intro.get_meta("tween")
+	if old and old.is_valid():
+		old.kill()
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var k := clampf(minf(vs.y / 1080.0, vs.x / 1700.0), 0.62, 1.3)
+	var sun: DirectionalLight3D = null
+	var env: Environment = null
+	for c in main.get_children():
+		if c is DirectionalLight3D:
+			sun = c
+		elif c is WorldEnvironment:
+			env = c.environment
+	var sky: ProceduralSkyMaterial = env.sky.sky_material if env and env.sky else null
+	_iw = {"t": 0.0, "sfx": sfx, "sun": sun, "env": env, "sky": sky, "k": k, "horn": false, "menu": false}
+	if sun:
+		_iw.sun0 = [sun.rotation_degrees, sun.light_color, sun.light_energy]
+	if env:
+		_iw.env0 = [env.fog_density, env.fog_light_color, env.ambient_light_energy]
+	if sky:
+		_iw.sky0 = [sky.sky_top_color, sky.sky_horizon_color]
+	# schwarze Blende (blendet auf) – der dunkle Hintergrund vom Amboss-Teil wird dazu weiterbenutzt
+	_iw.black = _intro.get_child(0)
+	# weicher dunkler Schein hinter dem Titel
+	var halo := TextureRect.new()
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0.02, 0.012, 0.005, 0.92), Color(0.02, 0.012, 0.005, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	halo.texture = gt
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.modulate.a = 0.0
+	_intro.add_child(halo)
+	_iw.halo = halo
+	# Titel aus einzelnen Buchstaben (gleiche Schrift wie im Menü, nur größer)
+	var f := _font("title")
+	var fs := int(150 * k)
+	var word := "Valewright"
+	var tc := Control.new()
+	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.add_child(tc)
+	var sh := ShaderMaterial.new()
+	sh.shader = load("res://shaders/title_shine.gdshader")
+	var letters: Array = []
+	for i in word.length():
+		var l := Label.new()
+		l.text = word[i]
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		l.add_theme_font_override("font", f)
+		l.add_theme_font_size_override("font_size", fs)
+		l.add_theme_color_override("font_color", GOLD)
+		l.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.04, 0.9))
+		l.add_theme_constant_override("outline_size", int(8 * k))
+		l.material = sh
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.position = Vector2(f.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 0)
+		l.modulate.a = 0.0
+		tc.add_child(l)
+		letters.append(l)
+	var tw := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var th := f.get_height(fs)
+	_iw.tc = tc
+	_iw.letters = letters
+	_iw.shine = sh
+	_iw.pos0 = Vector2((vs.x - tw) * 0.5, vs.y * 0.34 - th * 0.5)
+	_iw.pos1 = Vector2(120.0 * k, 84.0 * k)       # Platz des Titels im Hauptmenü
+	_iw.sc1 = float(int(112 * k)) / float(fs)
+	tc.position = _iw.pos0
+	halo.size = Vector2(tw * 1.7, th * 2.6)
+	halo.position = Vector2((vs.x - halo.size.x) * 0.5, vs.y * 0.34 - halo.size.y * 0.5 + th * 0.2)
+	var sub := _plain(_intro, tr("GAME_SUBTITLE").to_upper().replace(". ", "  ·  ").trim_suffix("."), _font("Medium"), int(26 * k), TEXT)
+	sub.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	sub.add_theme_constant_override("outline_size", int(6 * k))
+	sub.size = Vector2(vs.x, 40 * k)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.position = Vector2(0, _iw.pos0.y + th * 1.02)
+	sub.modulate.a = 0.0
+	_iw.sub = sub
+	# Kino-Balken oben und unten
+	var bars: Array = []
+	for top in [true, false]:
+		var bar := ColorRect.new()
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.size = Vector2(vs.x, vs.y * 0.1)
+		_intro.add_child(bar)
+		bars.append(bar)
+	_iw.bars = bars
+	_iw.vs = vs
+	_intro.move_child(_iw.black, -1)   # Blende liegt über allem
+	if village:
+		village.set_all(0.0)
+	_intro_set(0.0)
+
+static func _ez(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+func _intro_set(t: float) -> void:
+	_iw.t = t
+	var vs: Vector2 = _iw.vs
+	(_iw.black as ColorRect).color.a = 1.0 - _ez(t / 1.1)
+	# Morgenlicht → Tag
+	var sk := _ez(t / 6.2)
+	var sun: DirectionalLight3D = _iw.sun
+	if sun:
+		var r0: Vector3 = _iw.sun0[0]
+		sun.rotation_degrees = Vector3(lerpf(-13.0, r0.x, sk), r0.y, r0.z)
+		sun.light_color = Color(1.0, 0.6, 0.34).lerp(_iw.sun0[1], sk)
+		sun.light_energy = lerpf(1.05, _iw.sun0[2], sk)
+	var env: Environment = _iw.env
+	if env:
+		env.fog_density = lerpf(0.0065, _iw.env0[0], _ez(t / 4.5))
+		env.fog_light_color = Color(1.0, 0.72, 0.5).lerp(_iw.env0[1], sk)
+		env.ambient_light_energy = lerpf(0.26, _iw.env0[2], sk)
+	var sky: ProceduralSkyMaterial = _iw.sky
+	if sky:
+		sky.sky_top_color = Color(0.3, 0.36, 0.6).lerp(_iw.sky0[0], sk)
+		sky.sky_horizon_color = Color(1.0, 0.66, 0.42).lerp(_iw.sky0[1], sk)
+	# Kamera: tief vom Fluss her → Bogen ums Dorf → Menü-Blick (eine weiche Kurve durch drei Punkte)
+	var c: Dictionary = _menu_pose()
+	var ter = main.terrain
+	var a := {"yaw": c.yaw + 1.75, "pitch": 0.17, "dist": 27.0, "target": Vector3(clampf(ter.river_x(6.0), -40.0, 40.0) * 0.72, 0, 6.0)}
+	var b := {"yaw": c.yaw + 0.85, "pitch": 0.3, "dist": 35.0, "target": Vector3(2.0, 0, 1.0)}
+	var u := _ez(t / 6.6)
+	var p := {}
+	for key in ["yaw", "pitch", "dist"]:
+		p[key] = lerpf(lerpf(a[key], b[key], u), lerpf(b[key], c[key], u), u)
+	p.target = (a.target as Vector3).lerp(b.target, u).lerp((b.target as Vector3).lerp(c.target, u), u)
+	_set_pose(p)
+	# Dorf wächst
+	if village:
+		for i in village.count():
+			var d := t - (IW_RISE + i * IW_RISE_STEP)
+			if village.rise(i, d / 0.6) and _iw.sfx:
+				_iw.sfx.play("chop", -15.0)
+	# Titel: Buchstaben fallen an ihren Platz
+	var letters: Array = _iw.letters
+	var kk: float = _iw.k
+	for i in letters.size():
+		var d := (t - IW_TITLE - i * 0.075) / 0.42
+		var l: Label = letters[i]
+		l.modulate.a = _ez(d * 1.6)
+		var e := clampf(d, 0.0, 1.0)
+		var back := 1.0 + 2.6 * pow(e - 1.0, 3) + 1.6 * pow(e - 1.0, 2)
+		l.position.y = -46.0 * kk * (1.0 - back)
+	(_iw.halo as Control).modulate.a = _ez((t - IW_TITLE) / 0.8) * (1.0 - _ez((t - 7.5) / 0.6))
+	(_iw.shine as ShaderMaterial).set_shader_parameter("pos", lerpf(-0.15, 1.2, clampf((t - 6.5) / 0.95, 0.0, 1.0)) if t > 6.5 else -1.0)
+	if t >= 6.4 and not _iw.horn:
+		_iw.horn = true
+		if _iw.sfx:
+			_iw.sfx.play("horn", -6.0)
+	(_iw.sub as Label).modulate.a = _ez((t - 6.6) / 0.6) * (1.0 - _ez((t - 7.4) / 0.4))
+	# Titel gleitet an seinen Platz im Menü, Balken fahren weg, Menü blendet ein
+	var gl := _ez((t - 7.6) / 0.95)
+	var tc: Control = _iw.tc
+	tc.position = (_iw.pos0 as Vector2).lerp(_iw.pos1, gl)
+	tc.scale = Vector2.ONE * lerpf(1.0, _iw.sc1, gl)
+	var bo := _ez((t - 7.3) / 0.9)
+	var bh: float = vs.y * 0.1
+	(_iw.bars[0] as Control).position = Vector2(0, -bh * bo)
+	(_iw.bars[1] as Control).position = Vector2(0, vs.y - bh + bh * bo)
+	if t >= 8.1 and not _iw.menu:
+		_iw.menu = true
+		main_menu()
+		_intro.get_parent().move_child(_intro, -1)   # Intro bleibt über dem Menü
+		_intro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _iw.menu and _win:
+		_win.modulate.a = _ez((t - 8.1) / 0.7)
+		tc.modulate.a = 1.0 - _ez((t - 8.75) / 0.4)
+	if t >= IW_LEN:
+		_end_intro()
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if _intro and is_instance_valid(_intro) and e.pressed:
@@ -257,9 +541,28 @@ func _end_intro() -> void:
 	var tw: Tween = _intro.get_meta("tween")
 	if tw and tw.is_valid():
 		tw.kill()
+	if not _iw.is_empty():   # Licht und Himmel wieder wie im Spiel
+		if _iw.sun:
+			_iw.sun.rotation_degrees = _iw.sun0[0]
+			_iw.sun.light_color = _iw.sun0[1]
+			_iw.sun.light_energy = _iw.sun0[2]
+		if _iw.env:
+			_iw.env.fog_density = _iw.env0[0]
+			_iw.env.fog_light_color = _iw.env0[1]
+			_iw.env.ambient_light_energy = _iw.env0[2]
+		if _iw.sky:
+			_iw.sky.sky_top_color = _iw.sky0[0]
+			_iw.sky.sky_horizon_color = _iw.sky0[1]
+	var had_menu: bool = _iw.get("menu", false)
+	_iw = {}
+	if village:
+		village.set_all(1.0)
 	_intro.queue_free()
 	_intro = null
-	if _intro_done.is_valid():
+	if had_menu and _win:
+		_win.modulate.a = 1.0
+		_set_pose(_menu_pose())
+	elif _intro_done.is_valid():
 		_intro_done.call()
 
 # ---------- Tutorial: von vorn oder ab einem späteren Kapitel ----------
@@ -274,53 +577,298 @@ func tutorial_menu() -> void:
 	_button(vb, "UI_BACK", main_menu)
 
 # ---------- Hauptmenü ----------
+# Neues Design (Kingman 04.12.): Menü links auf weichgezeichnetem, dunklem Verlauf, rechts bleibt die Spielwelt frei.
+# Großer Titel, „Weiterspielen“ mit dem letzten Spielstand, Menüpunkte als schlichte Schrift (goldener Balken unter
+# der Maus), unten links Version + Sprache, oben rechts Odenforge, unten rechts „Neu in …“.
 func main_menu() -> void:
-	var vb := _window(460)
-	_label(vb, "Valewright", 46, GOLD, true)
-	_label(vb, BuildInfo.VERSION + "  ·  Stand: " + BuildInfo.STAMP, 14, TEXT, true)   # TEST: vor dem Release entfernen
-	_label(vb, "GAME_SUBTITLE", 18, TEXT, true)
-	_label(vb, "AGE_BADGE", 14, GOLD, true)   # Alterskennzeichnung (JMStV, Selbsteinstufung)
-	vb.add_child(HSeparator.new())
-	_button(vb, "MENU_TUTORIAL", tutorial_menu)
-	_button(vb, "MENU_CAMPAIGN", campaign_menu)
-	_button(vb, "MENU_NEW", new_game_menu)
-	_button(vb, "MENU_LOAD", func(): load_menu(false))
-	_button(vb, "MENU_SETTINGS", func(): settings_menu(false))
-	_button(vb, "MENU_ACH", func(): achievements_page(false))
-	_button(vb, "MENU_HELP", func(): help_page(false))
-	_button(vb, "MENU_ABOUT", func(): about_page(false))
-	# 🧪 Testmodus aus dem Hauptmenü entfernt (Kingman 04.12.) – Code bleibt für eigene Tests erhalten
-	var hb := HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_child(hb)
-	for lang in ["de", "en"]:
-		var b := Button.new()
-		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		b.text = "Deutsch" if lang == "de" else "English"
-		b.pressed.connect(func(): I18n.set_language(lang); main_menu())
-		hb.add_child(b)
+	close()
+	if not Session.started and _iw.is_empty():
+		_set_pose(_menu_pose())
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var k := clampf(minf(vs.y / 1080.0, vs.x / 1700.0), 0.62, 1.3)   # alles mit der Bildschirmgröße mitwachsen lassen
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = _modern_theme()
+	add_child(root)
+	_win = root
+	var bd := _backdrop(root, 0.93, 0.27)   # Spiel mischt Farben linear – darum hohe Werte
+	bd.mouse_filter = Control.MOUSE_FILTER_IGNORE   # rechts bleibt die Welt sichtbar
+	var X := 120.0 * k
+	var col := VBoxContainer.new()
+	col.position = Vector2(X, 84.0 * k)
+	col.add_theme_constant_override("separation", 0)
+	root.add_child(col)
+	var title := _plain(col, "Valewright", _font("title"), int(112 * k), GOLD)
+	title.add_theme_constant_override("line_spacing", 0)
+	_plain(col, tr("GAME_SUBTITLE").to_upper().replace(". ", " · ").trim_suffix("."), _font("Medium"), int(19 * k), TEXT)
+	_gap(col, 14 * k)
+	var line := ColorRect.new()
+	line.color = GOLD
+	line.custom_minimum_size = Vector2(84 * k, maxf(2.0, 3.0 * k))
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(line)
+	_gap(col, 44 * k)
+	# Weiterspielen – nur, wenn es einen Spielstand gibt
+	var last := _last_save()
+	if last != "":
+		_continue_button(col, last, k)
+		_gap(col, 30 * k)
+	var items := [["MENU_NEW", new_game_menu], ["MENU_CAMPAIGN", campaign_menu], ["MENU_TUTORIAL", tutorial_menu],
+		["MENU_LOAD", func(): load_menu(false)], ["MENU_SETTINGS", func(): settings_menu(false)],
+		["MENU_ACH", func(): achievements_page(false)], ["MENU_HELP", func(): help_page(false)], ["MENU_ABOUT", func(): about_page(false)]]
+	for it in items:
+		_menu_item(col, _no_icon(tr(it[0])), it[1], k, 25, TEXT)
 	if OS.get_name() != "Web":
-		_button(vb, "MENU_QUIT", func(): get_tree().quit())
+		_gap(col, 12 * k)
+		var sep := ColorRect.new()
+		sep.color = Color(GOLD, 0.35)
+		sep.custom_minimum_size = Vector2(300 * k, 1)
+		sep.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		col.add_child(sep)
+		_gap(col, 10 * k)
+		_menu_item(col, _no_icon(tr("MENU_QUIT")), func(): get_tree().quit(), k, 22, Color(0.77, 0.72, 0.63))
+	# unten links: Version, Altersfreigabe, Sprache
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", int(22 * k))
+	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	foot.offset_left = X
+	foot.offset_top = -60.0 * k
+	foot.offset_bottom = -30.0 * k
+	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(foot)
+	var dim := Color(0.77, 0.72, 0.63)
+	_plain(foot, BuildInfo.VERSION + "  ·  " + BuildInfo.STAMP, _font("Regular"), int(15 * k), dim)
+	_plain(foot, tr("AGE_BADGE"), _font("Regular"), int(15 * k), Color(GOLD, 0.85))   # Alterskennzeichnung (JMStV)
+	var lang := HBoxContainer.new()
+	lang.add_theme_constant_override("separation", 2)
+	foot.add_child(lang)
+	for code in ["de", "en"]:
+		var on := TranslationServer.get_locale().begins_with(code)
+		var b := _flat_btn(lang, code.to_upper(), _font("Bold" if on else "Regular"), int(15 * k), GOLD if on else dim)
+		b.pressed.connect(func(): I18n.set_language(code); main_menu())
+		if code == "de":
+			_plain(lang, "|", _font("Regular"), int(15 * k), dim)
+	# oben rechts: ein Spiel von Odenforge
 	var by := HBoxContainer.new()
-	by.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_child(by)
+	by.add_theme_constant_override("separation", int(12 * k))
+	by.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	by.offset_right = -60.0 * k
+	by.offset_top = 40.0 * k
+	by.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	root.add_child(by)
+	var byv := VBoxContainer.new()
+	byv.add_theme_constant_override("separation", -4)
+	by.add_child(byv)
+	var l1 := _plain(byv, tr("MENU_BY"), _font("Regular"), int(14 * k), TEXT)
+	l1.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var l2 := _plain(byv, "ODENFORGE", _font("title"), int(26 * k), GOLD)
+	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var logo := TextureRect.new()
 	logo.texture = load("res://icon.svg")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(54, 54)
+	logo.custom_minimum_size = Vector2(54, 54) * k
 	by.add_child(logo)
+	# unten rechts: Neuerungen dieser Version
+	var news := tr("NEWS_LINES")
+	if news != "NEWS_LINES" and vs.x >= 1100.0:
+		var card := PanelContainer.new()
+		var cs := _glass(0.72, 18)
+		cs.shadow_size = 0
+		cs.set_content_margin_all(26 * k)
+		card.add_theme_stylebox_override("panel", cs)
+		card.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		card.offset_right = -60.0 * k
+		card.offset_bottom = -70.0 * k
+		card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		root.add_child(card)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", int(8 * k))
+		card.add_child(cv)
+		_plain(cv, (tr("NEWS_T") % BuildInfo.VERSION).to_upper(), _font("Bold"), int(14 * k), GOLD)
+		_gap(cv, 4 * k)
+		for ln in news.split("\n"):
+			if ln.strip_edges() != "":
+				_plain(cv, "•  " + ln.strip_edges(), _font("Regular"), int(19 * k), TEXT)
+
+# Emoji vorn weglassen („🆕 Neues Spiel“ → „Neues Spiel“) – das Hauptmenü kommt ohne Bildzeichen aus
+func _no_icon(t: String) -> String:
+	t = t.strip_edges()
+	while t.length() > 0 and t.unicode_at(0) > 0x2000:
+		var sp := t.find(" ")
+		t = t.substr(sp + 1).strip_edges() if sp >= 0 else ""
+	return t
+
+# Text ohne Übersetzung (schon übersetzt) in fester Schrift
+func _plain(par: Control, txt: String, f: Font, size: int, col: Color) -> Label:
 	var l := Label.new()
-	l.text = tr("MENU_BY") + "\nOdenforge"
+	l.text = txt
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	l.add_theme_color_override("font_color", GOLD)
-	by.add_child(l)
+	l.add_theme_font_override("font", f)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	par.add_child(l)
+	return l
+
+func _gap(par: Control, h: float) -> void:
+	var g := Control.new()
+	g.custom_minimum_size = Vector2(0, h)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	par.add_child(g)
+
+func _flat_btn(par: Control, txt: String, f: Font, size: int, col: Color) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.flat = true
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.add_theme_font_override("font", f)
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_color_override("font_color", col)
+	b.add_theme_color_override("font_hover_color", GOLD)
+	var e := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, e)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	par.add_child(b)
+	return b
+
+# Menüpunkt: schlichte Schrift; unter der Maus goldener Balken links, leichter Schimmer und Pfeil
+func _menu_item(par: Control, txt: String, cb: Callable, k: float, size: int, col: Color) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(440 * k, 56 * k)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.add_theme_font_override("font", _font("Regular"))
+	b.add_theme_font_size_override("font_size", int(size * k))
+	b.add_theme_color_override("font_color", col)
+	b.add_theme_color_override("font_hover_color", GOLD)
+	b.add_theme_color_override("font_pressed_color", GOLD)
+	b.add_theme_color_override("font_focus_color", col)
+	var n := StyleBoxEmpty.new()
+	n.content_margin_left = 26 * k
+	var h := StyleBoxTexture.new()   # Schimmer von links nach rechts auslaufend + goldener Balken
+	h.texture = _hover_tex()
+	h.content_margin_left = 26 * k
+	for st in ["normal", "focus", "disabled"]:
+		b.add_theme_stylebox_override(st, n)
+	for st in ["hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, h)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.mouse_entered.connect(func(): b.text = txt + "   ›")
+	b.mouse_exited.connect(func(): b.text = txt)
+	b.pressed.connect(cb)
+	par.add_child(b)
+	return b
+
+var _knobs := {}
+func _knob(hi: bool) -> ImageTexture:
+	if _knobs.has(hi):
+		return _knobs[hi]
+	var n := 20
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5).length()
+			var c := Color(1.0, 0.9, 0.6) if hi else Color(0.96, 0.86, 0.62)
+			if d > n * 0.5 - 2.5:
+				c = Color(0.55, 0.4, 0.15)
+			c.a = clampf(n * 0.5 - d, 0.0, 1.0)
+			img.set_pixel(x, y, c)
+	_knobs[hi] = ImageTexture.create_from_image(img)
+	return _knobs[hi]
+
+var _hover_t: ImageTexture
+func _hover_tex() -> ImageTexture:
+	if _hover_t:
+		return _hover_t
+	var w := 256
+	var img := Image.create(w, 4, false, Image.FORMAT_RGBA8)
+	for x in w:
+		var c := Color(0.92, 0.75, 0.38, 0.22 * (1.0 - float(x) / w))
+		if x < 5:
+			c = Color(0.93, 0.75, 0.38, 1.0)
+		for y in 4:
+			img.set_pixel(x, y, c)
+	_hover_t = ImageTexture.create_from_image(img)
+	return _hover_t
+
+# neuester Spielstand (Autosave oder eigener Platz)
+func _last_save() -> String:
+	var best := ""
+	var best_d := ""
+	for slot in ["auto", "auto2", "auto3", "1", "2", "3"]:
+		var info = Session.slot_info(slot)
+		if info == null or not (info is Dictionary):
+			continue
+		var d := String(info.get("date", ""))
+		if d > best_d:
+			best_d = d
+			best = slot
+	return best
+
+func _slot_name(slot: String) -> String:
+	if slot == "auto":
+		return tr("SLOT_AUTO")
+	if slot.begins_with("auto"):
+		return tr("SLOT_AUTO_OLD") % (2 if slot == "auto2" else 3)
+	return tr("SLOT_N") % int(slot)
+
+func _continue_button(par: Control, slot: String, k: float) -> void:
+	var info: Dictionary = Session.slot_info(slot)
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(430 * k, 78 * k)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var mk := func(c: Color) -> StyleBoxFlat:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = c
+		sb.set_corner_radius_all(int(39 * k))
+		sb.shadow_color = Color(0, 0, 0, 0.35)
+		sb.shadow_size = 10
+		return sb
+	b.add_theme_stylebox_override("normal", mk.call(Color(0.925, 0.75, 0.38)))
+	b.add_theme_stylebox_override("hover", mk.call(Color(0.98, 0.83, 0.48)))
+	b.add_theme_stylebox_override("pressed", mk.call(Color(0.85, 0.68, 0.32)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.pressed.connect(func(): Session.load_game(slot))
+	par.add_child(b)
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 34 * k
+	hb.add_theme_constant_override("separation", int(18 * k))
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(hb)
+	var dark := Color(0.16, 0.1, 0.05)
+	var play := _plain(hb, "▶", _font("Regular"), int(24 * k), dark)
+	play.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	play.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", int(-4 * k))
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+	var t1 := _plain(vb, tr("MENU_CONTINUE_GAME"), _font("Bold"), int(26 * k), dark)
+	t1.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	var date := String(info.get("date", ""))   # „2026-12-04 23:10:05“ → „04.12. · 23:10“
+	if date.length() >= 16:
+		date = "%s.%s. · %s" % [date.substr(8, 2), date.substr(5, 2), date.substr(11, 5)]
+	var mins := int(float(info.get("time", 0.0)) / 60.0)
+	var play_t := ("%d h %02d min" % [mins / 60, mins % 60]) if mins >= 60 else ("%d min" % mins)
+	var t2 := _plain(vb, tr("CONT_INFO") % [_slot_name(slot), date, play_t], _font("Medium"), int(15 * k), Color(0.36, 0.24, 0.1))
+	t2.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 
 # ---------- Neues Spiel ----------
 func new_game_menu() -> void:
 	var outer := _window(0)
 	var pc: PanelContainer = outer.get_parent()
-	pc.add_theme_stylebox_override("panel", _wood_frame())
+	pc.add_theme_stylebox_override("panel", _glass())
 	pc.theme = _modern_theme()
 	_label(outer, "MENU_NEW", 32, GOLD, true)
 	var cols := HBoxContainer.new()
@@ -386,10 +934,11 @@ func new_game_menu() -> void:
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 6)
 	vb.add_child(g)
-	# große Kartenvorschau rechts, in einem eigenen Holzrahmen
+	# große Kartenvorschau rechts, in einem eigenen Glasrahmen
 	var pf := PanelContainer.new()
-	var fsb := _wood_frame()
-	fsb.set_content_margin_all(18)
+	var fsb := _glass(0.6, 14)
+	fsb.shadow_size = 0
+	fsb.set_content_margin_all(14)
 	pf.add_theme_stylebox_override("panel", fsb)
 	right.add_child(pf)
 	var prev := TextureRect.new()
@@ -831,7 +1380,15 @@ var _dof: CameraAttributesPractical
 var _fps_t := 0.0
 var _fps_n := 0
 var _fps_wait := 8.0
+var _menu_t := 0.0
 func _process(dt: float) -> void:
+	if not _iw.is_empty():
+		_intro_set(float(_iw.t) + dt)
+	elif not Session.started and main and (_intro == null or not is_instance_valid(_intro)):
+		_menu_t += dt   # Hauptmenü: die Kamera schwenkt ganz langsam hin und her
+		var mp := _menu_pose()
+		mp.yaw += 0.09 * sin(_menu_t * 0.07)
+		_set_pose(mp)
 	if main == null:
 		return
 	var lv: String = String(opts.get("look", "aus"))

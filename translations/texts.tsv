@@ -172,6 +172,10 @@ MENU_LOAD	📂 Laden	📂 Load
 MENU_SAVE	💾 Speichern	💾 Save
 MENU_QUIT	🚪 Beenden	🚪 Quit
 MENU_BY	ein Spiel von	a game by
+MENU_CONTINUE_GAME	Weiterspielen	Continue
+CONT_INFO	%s · %s · Spielzeit %s	%s · %s · played %s
+NEWS_T	Neu in %s	New in %s
+NEWS_LINES	Neues Menü-Design\nIntro „Ein Tal erwacht“ in der Spielwelt\nDorf als Kulisse im Hauptmenü\nWeiterspielen mit einem Klick	New menu design\nIntro “A valley awakens” in the game world\nVillage backdrop in the main menu\nContinue with one click
 MENU_PAUSE	⏸ Pause	⏸ Paused
 MENU_CONTINUE	▶ Weiterspielen	▶ Continue
 MENU_MAIN	🏠 Hauptmenü	🏠 Main Menu
