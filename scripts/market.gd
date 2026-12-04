@@ -5,7 +5,7 @@ extends Node
 
 const VAL := {"trauben": 2, "wein": 5, "schmuck": 8, "milch": 2, "raeucherfisch": 3, "wurst": 3, "kaese": 4, "kuchen": 4, "stamm": 1, "stein": 1, "getreide": 1, "wasser": 1, "lehm": 1, "flachs": 1, "hopfen": 1, "wolle": 1, "bretter": 2, "mehl": 2, "eisenerz": 2, "kohle": 2, "fisch": 2, "schwein": 2, "honig": 2, "sehne": 2, "golderz": 3, "brot": 3, "schinken": 3, "stoff": 3, "bier": 3, "kruege": 3, "ziegel": 3, "kerzen": 3, "eisenbarren": 4, "kleidung": 4, "met": 4, "kampfstock": 4, "werkzeug": 6, "pfeile": 5, "schild": 7, "bogen": 7, "schwert": 8, "karren": 10}
 # Waren, die es im Spiel gerade nicht gibt (Wurst, Krüge, Met, Kerzen, Käse, Räucherfisch) – nicht beim Händler anbieten
-const HIDDEN := ["wurst", "kruege", "met", "kerzen", "kaese", "raeucherfisch", "bogen", "pfeile", "sehne", "flachs"]
+const HIDDEN := ["wurst", "kruege", "met", "kerzen", "kaese", "raeucherfisch", "bogen", "pfeile", "sehne", "flachs", "karren", "kampfstock"]
 const COME := 240.0
 const STAY := 120.0
 
@@ -110,47 +110,7 @@ func _build() -> void:
 		sb.disabled = e.stock.get(k, 0) < 1 or paid + sell_price(k) > 5
 		sb.pressed.connect(func(): _sell(k))
 		grid.add_child(sb)
-	# Tauschhandel wie im Browser: Ware gegen Ware
-	main.hud._lbl(vb, "🔁 " + tr("MARKET_BARTER"), 16, gold)
-	var tb := HBoxContainer.new()
-	vb.add_child(tb)
-	var give := OptionButton.new()
-	var take := OptionButton.new()
-	for ob in [give, take]:
-		ob.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		for k in VAL:
-			if k in HIDDEN:
-				continue
-			ob.add_item("%s (%d)" % [tr("ITEM_" + k.to_upper()), e.stock.get(k, 0)])
-			ob.set_item_metadata(ob.item_count - 1, k)
-	var shown: Array = VAL.keys().filter(func(x): return not x in HIDDEN)
-	give.select(shown.find(_tg))
-	take.select(shown.find(_tt))
-	var info := Label.new()
-	info.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	var do := Button.new()
-	do.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	do.text = tr("MARKET_SWAP")
-	var upd := func():
-		var c := trade_cost(_tg, _tt)
-		info.text = "  %d× %s → 1× %s  " % [c, tr("ITEM_" + _tg.to_upper()), tr("ITEM_" + _tt.to_upper())]
-		do.disabled = _tg == _tt or int(e.stock.get(_tg, 0)) < c
-	give.item_selected.connect(func(i): _tg = give.get_item_metadata(i); upd.call())
-	take.item_selected.connect(func(i): _tt = take.get_item_metadata(i); upd.call())
-	do.pressed.connect(func():
-		var c := trade_cost(_tg, _tt)
-		if not here or _tg == _tt or int(e.stock.get(_tg, 0)) < c:
-			return
-		e.stock[_tg] -= c
-		e.note("use", _tg, c)
-		e.add(_tt, 1)
-		_coin()
-		_refresh())
-	tb.add_child(give)
-	tb.add_child(take)
-	tb.add_child(info)
-	tb.add_child(do)
-	upd.call()
+	# Tauschhandel (Ware gegen Ware) entfernt – der Händler kauft und verkauft nur noch (Kingman 04.12.)
 	var close := Button.new()
 	close.text = "UI_CLOSE"
 	close.pressed.connect(func(): _win.queue_free(); _win = null)

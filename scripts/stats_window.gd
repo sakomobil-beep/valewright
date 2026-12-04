@@ -872,7 +872,6 @@ func _mil_overview() -> void:
 	_tile(grid, "🚶", str(m.count_available(0)), tr("MLW_FREE"), "")
 	_tile(grid, "🏰", str(towers.size()), tr("MLW_TOWER_N"), "")
 	_tile(grid, "🚩", "%d %%" % int(m.land_share(0) * 100.0), tr("MIL_LAND"), "")
-	_tile(grid, "🛡️", str(int(main.economy.stock.get("kampfstock", 0))), tr("ITEM_KAMPFSTOCK"), "")
 	_section(tr("MIL_GARRISON"))
 	var posts: Array = towers.filter(func(b): return m.POSTS.has(b.type))
 	if posts.is_empty():
@@ -946,6 +945,10 @@ func _mil_overview() -> void:
 func _mil_fighters() -> void:
 	var m: Node = main.military
 	var own: Array = m.soldiers.filter(func(s): return s.owner == 0)
+	var fbb := Button.new()
+	fbb.text = tr("FB_OPEN")
+	fbb.pressed.connect(func(): main.builder.open_fight())
+	_body.add_child(fbb)
 	if m.ARCHERS:
 		_label(_body, tr("MIL_RANKS_HELP") % [" → ".join(m.RANKS.schwert.map(func(k): return tr(k))), " → ".join(m.RANKS.bogen.map(func(k): return tr(k)))], 12, DIM)
 	else:   # solange es nur Schwertkampf gibt, keine Bogenschützen-Zeile
@@ -1018,7 +1021,7 @@ func _mil_towers() -> void:
 		var send := Button.new()
 		send.text = tr("MLW_SEND")
 		send.tooltip_text = tr("ORD_POST")
-		send.disabled = not m.soldiers.any(func(c): return c.owner == 0 and c.state == "idle" and m.slot_free(b, c))
+		send.disabled = not (m.soldiers.any(func(c): return c.owner == 0 and c.state == "idle" and m.slot_free(b, c)) or m.hq_spare().any(func(c): return m.slot_free(b, c)))
 		send.pressed.connect(func():
 			m.send_to_post(b)
 			_fill())

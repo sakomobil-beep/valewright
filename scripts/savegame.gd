@@ -23,7 +23,7 @@ func save(slot: String) -> void:
 		if b.get("destroyed", false):
 			continue
 		bl.append({"type": b.type, "pos": _v(b.pos), "rot": snappedf(b.node.rotation.y, 0.001), "build": b.build,
-			"lvl": b.get("lvl", 0), "sat": b.get("sat", 0), "garrison": main.military.soldiers.filter(func(x): return x.get("home") == b and x.state == "garrison").map(func(x): return [x.kind, x.rank, x.get("militia", false)]) if b.get("owner", 0) == 0 and main.military.is_military(b.type) else b.get("garrison", 0), "claimed": b.get("claimed", false), "site_in": b.get("site_in", {}), "site_level": b.get("site_level", 1.0), "in": b.get("in", {}), "out": b.get("out", {}), "orders": b.get("orders", 0), "wo": b.get("wo", {}), "trS": b.get("trS", 0), "trB": b.get("trB", 0), "promo": b.get("promo", 0), "tq": b.get("tq", []), "tq_t": b.get("tq_t", 0.0), "plots": b.get("plots", []).map(func(q): return [q.state, q.growth]), "pigs": b.get("pigs", []).map(func(q): return q.growth), "wname": b.get("wname", ""), "wtrait": b.get("wtrait", ""), "cyc": b.get("cyc", 0), "reno": b.get("reno_save", {})})
+			"lvl": b.get("lvl", 0), "sat": b.get("sat", 0), "garrison": main.military.soldiers.filter(func(x): return x.get("home") == b and x.state == "garrison").map(func(x): return [x.kind, x.rank, x.get("militia", false)] + main.military.soldier_save(x)) if b.get("owner", 0) == 0 and main.military.is_military(b.type) else b.get("garrison", 0), "claimed": b.get("claimed", false), "site_in": b.get("site_in", {}), "site_level": b.get("site_level", 1.0), "in": b.get("in", {}), "out": b.get("out", {}), "orders": b.get("orders", 0), "wo": b.get("wo", {}), "trS": b.get("trS", 0), "trB": b.get("trB", 0), "promo": b.get("promo", 0), "tq": b.get("tq", []), "tq_t": b.get("tq_t", 0.0), "plots": b.get("plots", []).map(func(q): return [q.state, q.growth]), "pigs": b.get("pigs", []).map(func(q): return q.growth), "wname": b.get("wname", ""), "wtrait": b.get("wtrait", ""), "cyc": b.get("cyc", 0), "reno": b.get("reno_save", {})})
 	d.buildings = bl
 	d.trails = main.trails.pack()
 	d.bridges = t.bridges.map(func(br): return {"a": _v(br.a), "b": _v(br.b), "y": br.y, "len": br.get("len", 0.0)})
@@ -51,7 +51,8 @@ func save(slot: String) -> void:
 	d.dep_left = dl
 	d.hq_wall = [m.wall, m.wall_t]
 	d.guild_xp = main.settlers.guild_xp()
-	d.soldiers = m.soldiers.filter(func(s): return s.owner == 0 and s.state != "garrison").map(func(s): return [s.kind, s.rank, s.state == "hq"])
+	d.soldiers = m.soldiers.filter(func(s): return s.owner == 0 and s.state != "garrison").map(func(s): return [s.kind, s.rank, s.state == "hq"] + m.soldier_save(s) + [float(s.get("xp", 0.0))])
+	d.fight_stats = m.fstats
 	d.ais = m.ais.map(func(a): return {"id": a.id, "diff": a.diff, "alive": a.alive, "pos": _v(a.pos),
 		"lager": a.lager.garrison, "peaceful": a.get("peaceful", false), "t_grow": a.t_grow, "t_expand": a.t_expand, "t_attack": a.t_attack,
 		"towers": a.buildings.filter(func(b): return b.type == "wachturm").map(func(b): return {"pos": _v(b.pos), "g": b.garrison}),
@@ -83,6 +84,13 @@ func apply(d: Dictionary) -> void:
 	var bld: Node3D = main.builder
 	for k in d.stock:
 		e.stock[k] = int(d.stock[k])
+	if int(e.stock.get("kampfstock", 0)) > 0:   # Kampfstöcke gibt es nicht mehr → je 1 Brett zurück
+		e.stock["bretter"] = int(e.stock.get("bretter", 0)) + int(e.stock.kampfstock)
+		e.stock.kampfstock = 0
+	if main.settlers.PARK_WAGNER and int(e.stock.get("karren", 0)) > 0:   # Karren geparkt → Material zurück
+		e.stock["bretter"] = int(e.stock.get("bretter", 0)) + 2 * int(e.stock.karren)
+		e.stock["eisenbarren"] = int(e.stock.get("eisenbarren", 0)) + int(e.stock.karren)
+		e.stock.karren = 0
 	e.unl = int(d.unl)
 	e.builders_n = int(d.get("builders_n", 1))
 	e.residents = int(d.get("residents", 99))
@@ -117,6 +125,34 @@ func apply(d: Dictionary) -> void:
 	for br in d.bridges:
 		bld.place_bridge({"a": _p(br.a), "b": _p(br.b), "y": float(br.y), "len": float(br.len)}, false)
 	for b in d.buildings:
+		if b.get("type", "") in ["wirtshaus", "waffenschnitzer"]:   # entfernt (Kingman 04.12.): Baukosten zurück, Bier im Wirtshaus ins Lager
+			if int(b.get("owner", 0)) == 0:
+				var rc: Dictionary = e.type_info(b.type).cost
+				for k in rc:
+					e.add(k, int(rc[k]))
+				for bk in ["in", "out"]:
+					var bb: Dictionary = b.get(bk, {})
+					for k in bb:
+						e.add("bretter" if k == "kampfstock" else k, int(bb[k]))
+			continue
+		if b.get("type", "") == "umschlag":   # Umschlagplatz entfernt (Kingman 04.12.): Baukosten + abgelegte Waren zurück
+			if int(b.get("owner", 0)) == 0:
+				var uc: Dictionary = e.type_info("umschlag").cost
+				for k in uc:
+					e.add(k, int(uc[k]))
+				var uo: Dictionary = b.get("out", {})
+				for k in uo:
+					e.add(k, int(uo[k]))
+			continue
+		if b.get("type", "") == "wagner" and main.settlers.PARK_WAGNER:   # Wagner geparkt: Baukosten + Karren zurück, Gebäude fällt weg
+			if int(b.get("owner", 0)) == 0:
+				var wc: Dictionary = e.type_info("wagner").cost
+				for k in wc:
+					e.add(k, int(wc[k]))
+				var nk: int = int(b.get("out", {}).get("karren", 0))
+				e.add("bretter", 2 * nk)
+				e.add("eisenbarren", nk)
+			continue
 		bld.place_loaded(b)
 		var nb: Dictionary = e.buildings[-1] if not e.buildings.is_empty() else {}
 		if nb.get("type", "") != b.type:
@@ -132,10 +168,16 @@ func apply(d: Dictionary) -> void:
 	for st in d.soldiers:
 		if st is Array:
 			var ns: Dictionary = m._new_soldier(0, main.settlers.lager_door(), int(st[1]), String(st[0]))
+			m.soldier_load(ns, st, 3)
+			if st.size() > 6:
+				ns.xp = float(st[6])
 			if st.size() > 2 and bool(st[2]):
 				m.hq_post(ns)
 		else:
 			m._new_soldier(0, main.settlers.lager_door(), int(st))
+	if d.has("fight_stats"):
+		for k in d.fight_stats:
+			m.fstats[k] = int(d.fight_stats[k])
 	for a in d.ais:
 		m.load_ai(a)
 	m.recompute()

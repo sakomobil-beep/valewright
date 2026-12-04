@@ -93,14 +93,14 @@ func tutorial_steps() -> Array:
 		# Kapitel 3 Abschluss → Übergang: erstes zufriedenes Bauernhaus
 		["TUT_12", func(): return e.unl >= 2, ["wohnhaus"]],
 		# Kapitel 4: Bier und Eisen
-		["TUT_13", func(): return built.call("hopfenbauer") >= 1 and built.call("brauerei") >= 1 and built.call("wirtshaus") >= 1, ["hopfenbauer", "brauerei", "wirtshaus"]],
+		["TUT_13", func(): return built.call("hopfenbauer") >= 1 and built.call("brauerei") >= 1, ["hopfenbauer", "brauerei"]],
 		["TUT_14", func(): return built.call("eisenmine") >= 1 and built.call("schmelze") >= 1, ["eisenmine", "schmelze"]],
 		["TUT_15", func(): return built.call("schmied") >= 1 and cyc.call("schmied") >= 1, ["schmied"]],
 		["TUT_16", func(): return e.unl >= 3, []],
 		# Kapitel 5: Handwerk und Soldaten
 		["TUT_17", func(): return built.call("schaefer") >= 1 and built.call("weberei") >= 1 and built.call("schneider") >= 1, ["schaefer", "weberei", "schneider"]],
 		["TUT_18", func(): return built.call("lehmgrube") >= 1 and built.call("toepfer") >= 1, ["lehmgrube", "toepfer"]],
-		["TUT_19", func(): return built.call("wagner") >= 1 and (cyc.call("wagner") >= 1 or int(e.stock.get("karren", 0)) > 0), ["wagner"]],
+		["TUT_19", null, ["handwerkskammer"]],   # Trägerzunft + Grenzen (Wagner geparkt)
 		["TUT_20", func(): return built.call("waffenschmied") >= 1 and built.call("kaserne") >= 1 and built.call("goldmine") >= 1 and built.call("muenzpraege") >= 1 and (cyc.call("muenzpraege") >= 1 or int(e.stock.get("muenzen", 0)) > 0), ["waffenschmied", "kaserne", "goldmine", "muenzpraege"]],
 		["TUT_21", func(): return e.unl >= 4, []],
 		# Kapitel 6: Das Herrenhaus
@@ -311,9 +311,9 @@ func _tutorial() -> void:
 # Schritt-Index, mit dem das Kapitel beginnt (Kapitel 4 = TUT_13 …)
 const TUT_CHAPTER_START := {4: 12, 5: 16, 6: 21}
 const TUT_PREP := {
-	4: {"unl": 2, "lvl": 1, "houses": 4, "b": ["holzfaeller", "holzfaeller", "foerster", "saegewerk", "steinmetz", "brunnen", "brunnen", "bauernhof", "bauernhof", "muehle", "baeckerei", "fischer", "handwerkskammer", "rutengaenger", "kohlemine", "waffenschnitzer"]},
-	5: {"unl": 3, "lvl": 2, "houses": 5, "b": ["hopfenbauer", "brauerei", "wirtshaus", "eisenmine", "schmelze", "schmied", "schweinezucht", "metzger"]},
-	6: {"unl": 4, "lvl": 3, "houses": 6, "b": ["schaefer", "weberei", "schneider", "lehmgrube", "toepfer", "wagner", "waffenschmied", "goldmine", "muenzpraege", "kaserne"]},
+	4: {"unl": 2, "lvl": 1, "houses": 4, "b": ["holzfaeller", "holzfaeller", "foerster", "saegewerk", "steinmetz", "brunnen", "brunnen", "bauernhof", "bauernhof", "muehle", "baeckerei", "fischer", "handwerkskammer", "rutengaenger", "kohlemine"]},
+	5: {"unl": 3, "lvl": 2, "houses": 5, "b": ["hopfenbauer", "brauerei", "eisenmine", "schmelze", "schmied", "schweinezucht", "metzger"]},
+	6: {"unl": 4, "lvl": 3, "houses": 6, "b": ["schaefer", "weberei", "schneider", "lehmgrube", "toepfer", "waffenschmied", "goldmine", "muenzpraege", "kaserne"]},
 }
 
 func prepare_chapter(ch: int) -> void:
@@ -350,7 +350,7 @@ func prepare_chapter(ch: int) -> void:
 			h.merge({"lvl": int(TUT_PREP[ch].lvl), "sat": 1, "bad": 0, "ht": 0.0, "tax": 0.0, "status": "ST_HOUSE_OK", "miss": []}, true)
 			e.house_level_changed.emit(h)
 	# großzügige Vorräte, damit es gleich weitergehen kann
-	var give := {"stamm": 60, "bretter": 120, "stein": 100, "werkzeug": 25, "brot": 40, "fisch": 30, "schinken": 20, "wasser": 40, "getreide": 40, "mehl": 20, "kohle": 30, "eisenbarren": 15, "bier": 30 if ch >= 5 else 0, "kleidung": 25 if ch >= 6 else 0, "ziegel": 30 if ch >= 6 else 0, "muenzen": 10 if ch >= 6 else 0, "kampfstock": 6}
+	var give := {"stamm": 60, "bretter": 120, "stein": 100, "werkzeug": 25, "brot": 40, "fisch": 30, "schinken": 20, "wasser": 40, "getreide": 40, "mehl": 20, "kohle": 30, "eisenbarren": 15, "bier": 30 if ch >= 5 else 0, "kleidung": 25 if ch >= 6 else 0, "ziegel": 30 if ch >= 6 else 0, "muenzen": 10 if ch >= 6 else 0}
 	for k in give:
 		if int(give[k]) > 0:
 			e.stock[k] = int(e.stock.get(k, 0)) + int(give[k])

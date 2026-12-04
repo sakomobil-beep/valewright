@@ -18,9 +18,9 @@ const BUILD_FACTOR := 3.4   # Bauen dauert so viel länger als die Nennzeit
 const THINK := {"leicht": 24.0, "mittel": 12.0, "schwer": 6.0}   # Bedenkzeit zwischen Entscheidungen
 # Bauplan: was die KI der Reihe nach anstrebt (wird übersprungen, wenn nicht möglich)
 const PLAN := ["holzfaeller", "holzfaeller", "saegewerk", "steinmetz", "foerster", "wohnhaus", "brunnen", "fischer",
-	"bauernhof", "wohnhaus", "waffenschnitzer", "muehle", "baeckerei", "wachstube", "rutengaenger", "handwerkskammer",
+	"bauernhof", "wohnhaus", "muehle", "baeckerei", "wachstube", "rutengaenger", "handwerkskammer",
 	"wohnhaus", "kohlemine", "eisenmine", "schmelze", "schmied", "schweinezucht", "metzger", "wachstube", "holzfaeller",
-	"saegewerk", "wohnhaus", "steinmine", "wachstube", "brauerei", "hopfenbauer", "wirtshaus", "wohnhaus",
+	"saegewerk", "wohnhaus", "steinmine", "wachstube", "brauerei", "hopfenbauer", "wohnhaus",
 	"waffenschmied", "kaserne", "wachstube", "wohnhaus", "wachturm"]
 # Berufe ohne festes Rezept: [Ware, Sekunden je Stück, Bedingung]
 const FIELD := {"holzfaeller": ["stamm", 12.0], "steinmetz": ["stein", 12.0], "fischer": ["fisch", 10.0], "foerster": ["", 14.0]}
@@ -308,9 +308,6 @@ func _take_need(ai: Dictionary, k: String, check: bool) -> bool:
 		opts = eco.FOODS
 	elif k == "*fine":
 		opts = eco.FINE
-	elif k == "bier":
-		if not ai.buildings.any(func(b): return b.type == "wirtshaus" and b.get("build", 1.0) >= 1.0):
-			return false
 	for f in opts:
 		if int(S(ai).get(f, 0)) > 0:
 			if not check:
@@ -395,11 +392,8 @@ func _militia(ai: Dictionary) -> void:
 				mil.claims.append({"pos": b.pos, "r": mil.CLAIM.get(b.type, 30.0), "owner": ai.id, "b": b})
 				mil.recompute()
 			continue
-		if int(ai.lager.garrison) > 0:
+		if int(ai.lager.garrison) > 2:   # 2 Wächter bleiben am Lager (wie beim Spieler)
 			ai.lager.garrison -= 1
-			b.garrison = 1
-		elif int(S(ai).get("kampfstock", 0)) > 0 and free_people(ai) > 0:
-			S(ai).kampfstock -= 1
 			b.garrison = 1
 
 # ---------- Entscheiden, was als Nächstes gebaut wird ----------
@@ -464,7 +458,7 @@ func _may_expand(ai: Dictionary) -> bool:
 	for b in ai.buildings:
 		if mil.GARRISON.has(b.type) and not b.get("destroyed", false) and (b.get("build", 1.0) < 1.0 or int(b.garrison) == 0):
 			return false
-	return int(ai.lager.garrison) > 0 or (int(S(ai).get("kampfstock", 0)) > 0 and free_people(ai) > 1)
+	return int(ai.lager.garrison) > 2
 
 # Einwohner wachsen nur mit zufriedenem Wohnhaus (oder unter der Grundzahl)
 func _can_grow(ai: Dictionary) -> bool:

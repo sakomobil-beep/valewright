@@ -668,8 +668,6 @@ func need_ok(b: Dictionary, k: String) -> bool:
 		return FOODS.any(func(f): return int(b["in"].get(f, 0)) > 0)
 	if k == "*fine":
 		return FINE.any(func(f): return int(b["in"].get(f, 0)) > 0)
-	if k == "bier":
-		return near_pub(b) != null
 	return int(b["in"].get(k, 0)) > 0
 
 func house_wants(b: Dictionary) -> Array:
@@ -679,8 +677,6 @@ func house_wants(b: Dictionary) -> Array:
 	var L: Dictionary = HOUSE_LV[lv]
 	var res: Array = []
 	for k in L.needs:
-		if k == "bier":
-			continue
 		if k == "*fine" or k == "*food":
 			var have := 0
 			for f in (FINE if k == "*fine" else FOODS):
@@ -698,7 +694,7 @@ func house_wants(b: Dictionary) -> Array:
 	if lv < 4:
 		var nx: Dictionary = HOUSE_LV[lv + 1]
 		for k in nx.needs:
-			if k in L.needs or k == "bier":
+			if k in L.needs:
 				continue
 			if k == "*fine" or k == "*food":
 				# Essen für die nächste Stufe schon vorab liefern (sonst kann die Hütte nie aufsteigen)
@@ -800,11 +796,6 @@ func _house(b: Dictionary, dt: float) -> void:
 					b["in"][f] -= 1
 					note("use", f, 1)
 					break
-		elif k == "bier":
-			var pub = near_pub(b)
-			if pub:
-				pub["in"].bier -= 1
-				note("use", "bier", 1)
 		elif int(b["in"].get(k, 0)) > 0:
 			b["in"][k] -= 1
 			note("use", k, 1)

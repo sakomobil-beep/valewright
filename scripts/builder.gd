@@ -105,6 +105,8 @@ func setup_ui(layer: CanvasLayer) -> void:
 	hint.visible = false
 	layer.add_child(hint)
 	_make_person_panel(layer)
+	_make_guild_panel(layer)
+	_make_fight_panel(layer)
 	# „Nächstes Ziel“: welche Hausstufe die nächsten Gebäude freischaltet
 	goal_lbl = Label.new()
 	goal_lbl.anchor_left = 0.5
@@ -304,11 +306,11 @@ func setup_ui(layer: CanvasLayer) -> void:
 	confirm_box.add_child(no)
 
 func _rank_txt() -> String:
-	var c := [0, 0, 0]
+	var c := [0, 0, 0, 0]
 	for w in settlers.workers:
 		if w.role == "traeger" and not w.get("dead", false) and w.get("home") == null:
-			c[int(w.get("rank", 0))] += 1
-	return tr("HK_RANKS_V") % [c[2], c[1], c[0]]
+			c[clampi(int(w.get("rank", 0)), 0, 3)] += 1
+	return tr("HK_RANKS_V") % [c[3], c[2], c[1], c[0]]
 
 func _key(t: String) -> String:
 	return "BLD_" + t.to_upper()
@@ -380,6 +382,408 @@ func _lock_card(locked: Array) -> Button:
 	b.tooltip_text = tr("UI_LOCKED_TIP")
 	return b
 
+# ── Zunftbuch: alle Zunftträger mit Rang, Fortschritt und Folgen-Knopf ──
+var guild_panel: PanelContainer
+var _g_list: VBoxContainer
+var _g_chips: HBoxContainer
+var _g_t := 0.0
+const G_STEPS := ["GUILD_R1", "GUILD_R2", "GUILD_R3"]
+
+func _make_guild_panel(layer: CanvasLayer) -> void:
+	guild_panel = PanelContainer.new()
+	guild_panel.add_theme_stylebox_override("panel", UiIcons.wood(12))
+	guild_panel.anchor_left = 0.5
+	guild_panel.anchor_right = 0.5
+	guild_panel.anchor_top = 0.5
+	guild_panel.anchor_bottom = 0.5
+	guild_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	guild_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	guild_panel.custom_minimum_size = Vector2(900, 0)
+	guild_panel.visible = false
+	layer.add_child(guild_panel)
+	UiIcons.draggable(guild_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	guild_panel.add_child(vb)
+	var head := HBoxContainer.new()
+	vb.add_child(head)
+	var tl := _lbl(head, tr("GUILD_TITLE"), 24, C_GOLD)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var xb := Button.new()
+	xb.text = "✕"
+	xb.flat = true
+	xb.pressed.connect(func(): guild_panel.visible = false)
+	head.add_child(xb)
+	_g_chips = HBoxContainer.new()
+	_g_chips.add_theme_constant_override("separation", 14)
+	vb.add_child(_g_chips)
+	_lbl(vb, tr("GUILD_RULE"), 13, C_DIM)
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	vb.add_child(hdr)
+	for c in [["GUILD_COL_NAME", 250], ["GUILD_COL_RANK", 130], ["GUILD_COL_PROG", 300], ["GUILD_COL_CAP", 80]]:
+		_lbl(hdr, tr(c[0]), 14, C_GOLD, c[1])
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 460)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	_g_list = VBoxContainer.new()
+	_g_list.add_theme_constant_override("separation", 6)
+	_g_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(_g_list)
+	var ft := _lbl(vb, tr("GUILD_FOOT"), 12, C_DIM)
+	ft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func open_guild() -> void:
+	_g_sig = ""
+	_guild_refresh()
+	guild_panel.visible = true
+	guild_panel.move_to_front()
+
+func _g_rank(w: Dictionary) -> int:
+	return clampi(int(w.get("rank", 0)), 0, settlers.RANK_XP.size() - 1)
+
+func _g_col(r: int) -> Color:
+	return Color(0.55, 0.51, 0.45) if r == 0 else settlers.RANK_COL[r]
+
+func _g_prog_txt(w: Dictionary) -> String:
+	var r := _g_rank(w)
+	var xp := int(w.get("xp", 0))
+	if r >= settlers.RANK_XP.size() - 1:
+		return tr("GUILD_MAX") % xp
+	var nx: int = settlers.RANK_XP[r + 1]
+	return tr("GUILD_PROG") % [xp, nx, tr(G_STEPS[r]), nx - xp]
+
+func _g_members() -> Array:
+	var list: Array = settlers.workers.filter(func(w): return w.role == "traeger" and not w.get("dead", false) and w.get("home") == null and is_instance_valid(w.node))
+	list.sort_custom(func(a, b): return int(a.get("xp", 0)) > int(b.get("xp", 0)))
+	return list
+
+var _g_sig := ""
+var _g_filter := -1
+func _guild_refresh() -> void:
+	if guild_panel == null:
+		return
+	var list := _g_members()
+	var sig := str(_g_filter) + str(list.map(func(w): return [People.name_of(w), int(w.get("xp", 0)), People.thought(w, economy)]))
+	if sig == _g_sig:
+		return
+	_g_sig = sig
+	for c in _g_chips.get_children():
+		c.queue_free()
+	for c in _g_list.get_children():
+		c.queue_free()
+	var cnt := [0, 0, 0, 0]
+	for w in list:
+		cnt[_g_rank(w)] += 1
+	for r in [3, 2, 1, 0]:
+		var on: bool = _g_filter == r
+		var cb := Button.new()
+		cb.toggle_mode = true
+		cb.button_pressed = on
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		cb.text = "      %d  %s" % [cnt[r], tr("GUILD_P%d" % r)]
+		cb.add_theme_font_size_override("font_size", 16)
+		for st in ["normal", "hover", "pressed"]:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(_g_col(r), 0.45) if (on or st == "pressed") else (Color(0, 0, 0, 0.3) if st == "normal" else Color(_g_col(r), 0.2))
+			sb.border_color = _g_col(r)
+			sb.set_border_width_all(3 if on else 2)
+			sb.set_corner_radius_all(8)
+			sb.content_margin_left = 12; sb.content_margin_right = 12; sb.content_margin_top = 4; sb.content_margin_bottom = 4
+			cb.add_theme_stylebox_override(st, sb)
+		var dot := Label.new()
+		dot.text = "●"
+		dot.add_theme_font_size_override("font_size", 18)
+		dot.add_theme_color_override("font_color", _g_col(r))
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.position = Vector2(12, 3)
+		cb.add_child(dot)
+		cb.tooltip_text = tr("FB_FILTER_TIP")
+		var rr: int = r
+		cb.pressed.connect(func():
+			_g_filter = -1 if _g_filter == rr else rr
+			_g_sig = ""
+			_guild_refresh())
+		_g_chips.add_child(cb)
+	if _g_filter >= 0:
+		var all := Button.new()
+		all.text = tr("FB_ALL")
+		all.focus_mode = Control.FOCUS_NONE
+		all.pressed.connect(func():
+			_g_filter = -1
+			_g_sig = ""
+			_guild_refresh())
+		_g_chips.add_child(all)
+		list = list.filter(func(w): return _g_rank(w) == _g_filter)
+	if list.is_empty():
+		_lbl(_g_list, tr("GUILD_EMPTY_R" if _g_filter >= 0 else "GUILD_EMPTY"), 14, C_DIM)
+		return
+	for w in list:
+		var r := _g_rank(w)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_g_list.add_child(row)
+		var nv := VBoxContainer.new()
+		nv.custom_minimum_size.x = 250
+		nv.add_theme_constant_override("separation", -2)
+		row.add_child(nv)
+		var nb := Button.new()
+		nb.text = People.name_of(w)
+		nb.flat = true
+		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		nb.add_theme_font_size_override("font_size", 16)
+		nb.add_theme_color_override("font_color", Color(0.96, 0.9, 0.78))
+		var ww: Dictionary = w
+		nb.pressed.connect(func():
+			person = ww
+			_person_refresh()
+			person_panel.visible = true
+			info_panel.visible = false)
+		nv.add_child(nb)
+		var th := _lbl(nv, People.thought(w, economy), 12, C_DIM)
+		th.clip_text = true
+		th.custom_minimum_size.x = 240
+		var rh := HBoxContainer.new()
+		rh.custom_minimum_size.x = 130
+		row.add_child(rh)
+		_lbl(rh, "●", 16, _g_col(r))
+		_lbl(rh, tr("GUILD_R%d" % r), 15, Color.WHITE)
+		var pv := VBoxContainer.new()
+		pv.custom_minimum_size.x = 300
+		pv.add_theme_constant_override("separation", 2)
+		row.add_child(pv)
+		var xp := int(w.get("xp", 0))
+		if r >= settlers.RANK_XP.size() - 1:
+			_bar(pv, 1, 1, _g_col(r), 290)
+			_lbl(pv, _g_prog_txt(w), 12, C_GOLD)
+		else:
+			var lo: int = settlers.RANK_XP[r]
+			var hi: int = settlers.RANK_XP[r + 1]
+			_bar(pv, xp - lo, hi - lo, _g_col(r + 1), 290)
+			_lbl(pv, _g_prog_txt(w), 12, C_DIM)
+		_lbl(row, tr("GUILD_CAP") % int(settlers.RANK_CAP[r]), 15, Color.WHITE, 80)
+		var fb := Button.new()
+		fb.text = tr("UI_P_FOLLOW")
+		fb.pressed.connect(func():
+			var rig = camera.get_parent() if camera else null
+			if rig and "follow_node" in rig and is_instance_valid(ww.node):
+				rig.follow_node = ww.node
+			person = ww
+			_person_refresh()
+			person_panel.visible = true)
+		row.add_child(fb)
+
+# ── Kampfbuch: alle Soldaten mit Rang, Übung/Beförderung, Siegen – Rang oben anklicken filtert ──
+var fight_panel: PanelContainer
+var _f_list: VBoxContainer
+var _f_chips: HBoxContainer
+var _f_stats: HBoxContainer
+var _f_t := 0.0
+var _f_sig := ""
+var _f_filter := -1
+const F_COL := [Color(0.55, 0.51, 0.45), Color(0.25, 0.45, 0.85), Color(0.24, 0.63, 0.35), Color(0.95, 0.75, 0.2), Color(0.55, 0.1, 0.14)]
+
+func _make_fight_panel(layer: CanvasLayer) -> void:
+	fight_panel = PanelContainer.new()
+	fight_panel.add_theme_stylebox_override("panel", UiIcons.wood(12))
+	fight_panel.anchor_left = 0.5
+	fight_panel.anchor_right = 0.5
+	fight_panel.anchor_top = 0.5
+	fight_panel.anchor_bottom = 0.5
+	fight_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	fight_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	fight_panel.custom_minimum_size = Vector2(1040, 0)
+	fight_panel.visible = false
+	layer.add_child(fight_panel)
+	UiIcons.draggable(fight_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	fight_panel.add_child(vb)
+	var head := HBoxContainer.new()
+	vb.add_child(head)
+	var tl := _lbl(head, tr("FB_TITLE"), 24, C_GOLD)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var xb := Button.new()
+	xb.text = "✕"
+	xb.flat = true
+	xb.pressed.connect(func(): fight_panel.visible = false)
+	head.add_child(xb)
+	_f_chips = HBoxContainer.new()
+	_f_chips.add_theme_constant_override("separation", 10)
+	vb.add_child(_f_chips)
+	_f_stats = HBoxContainer.new()
+	_f_stats.add_theme_constant_override("separation", 12)
+	vb.add_child(_f_stats)
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	vb.add_child(hdr)
+	for c in [["FB_COL_NAME", 220], ["FB_COL_RANK", 160], ["FB_COL_STR", 60], ["FB_COL_NEXT", 270], ["FB_COL_WINS", 110], ["FB_COL_WHERE", 150]]:
+		_lbl(hdr, tr(c[0]), 14, C_GOLD, c[1])
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 430)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	_f_list = VBoxContainer.new()
+	_f_list.add_theme_constant_override("separation", 6)
+	_f_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(_f_list)
+	var ft := _lbl(vb, tr("FB_FOOT"), 12, C_DIM)
+	ft.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func open_fight() -> void:
+	_f_sig = ""
+	_fight_refresh()
+	fight_panel.visible = true
+	fight_panel.move_to_front()
+
+func _f_where(s: Dictionary) -> String:
+	match String(s.state):
+		"hq": return tr("FB_AT_GATE")
+		"garrison": return tr(_key(String(s.home.type))) if s.get("home") is Dictionary else tr("FB_TOWER")
+		"idle": return tr("FB_DRILLING") if military._kaserne() != null and int(s.rank) < mini(2, military.max_rank(s.kind)) else tr("FB_FREE")
+		"moving": return tr("MLW_ON_WAY")
+	return tr("MLW_ATTACKING")
+
+# [Text, Balkenwert 0..1 oder -1, Münzen?]
+func _f_next(s: Dictionary) -> Array:
+	var r := int(s.rank)
+	var mx: int = military.max_rank(s.kind)
+	if r >= mx:
+		return [tr("FB_MAX"), 1.0, false]
+	if r >= mini(2, mx):
+		return [tr("FB_COINS") % military.promo_cost(s), -1.0, true]
+	var nm := tr(military.RANKS[s.kind][r + 1])
+	match String(s.state):
+		"hq": return [tr("FB_GATE_NO"), float(s.get("xp", 0.0)), false]
+		"garrison": return [tr("FB_TOWER_NO"), float(s.get("xp", 0.0)), false]
+		"idle":
+			if military._kaserne() == null:
+				return [tr("FB_NEED_KASERNE"), float(s.get("xp", 0.0)), false]
+			var xp := float(s.get("xp", 0.0))
+			var mins := maxi(1, ceili((1.0 - xp) * 300.0 * economy.tf() / 60.0))
+			return [tr("FB_DRILL") % [int(xp * 100.0), nm, mins], xp, false]
+	return [tr("MLW_ON_WAY"), float(s.get("xp", 0.0)), false]
+
+func _fight_refresh() -> void:
+	if fight_panel == null or military == null:
+		return
+	var own: Array = military.soldiers.filter(func(s): return s.owner == 0 and is_instance_valid(s.w.node))
+	own.sort_custom(func(a, b): return [int(a.rank), int(a.get("wins", 0)), float(a.get("xp", 0.0))] > [int(b.rank), int(b.get("wins", 0)), float(b.get("xp", 0.0))])
+	var sig := str(_f_filter) + str(military.fstats) + str(own.map(func(s): return [People.name_of(s.w), s.rank, int(float(s.get("xp", 0.0)) * 100.0), s.state, int(s.get("wins", 0))]))
+	if sig == _f_sig:
+		return
+	_f_sig = sig
+	for box in [_f_chips, _f_stats, _f_list]:
+		for c in box.get_children():
+			c.queue_free()
+	var cnt := [0, 0, 0, 0, 0]
+	for s in own:
+		cnt[clampi(int(s.rank), 0, 4)] += 1
+	for r in [4, 3, 2, 1, 0]:
+		var on: bool = _f_filter == r
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_pressed = on
+		b.focus_mode = Control.FOCUS_NONE
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.text = "      %d  %s" % [cnt[r], tr(military.RANKS.schwert[r])]   # Platz für den farbigen Punkt
+		b.add_theme_font_size_override("font_size", 16)
+		var dot := Label.new()
+		dot.text = "●"
+		dot.add_theme_font_size_override("font_size", 18)
+		dot.add_theme_color_override("font_color", F_COL[r])
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.position = Vector2(12, 3)
+		b.add_child(dot)
+		for st in ["normal", "hover", "pressed"]:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(F_COL[r], 0.45) if (on or st == "pressed") else (Color(0, 0, 0, 0.35) if st == "normal" else Color(F_COL[r], 0.2))
+			sb.border_color = F_COL[r]
+			sb.set_border_width_all(3 if on else 2)
+			sb.set_corner_radius_all(8)
+			sb.content_margin_left = 12; sb.content_margin_right = 12; sb.content_margin_top = 4; sb.content_margin_bottom = 4
+			b.add_theme_stylebox_override(st, sb)
+		b.tooltip_text = tr("FB_FILTER_TIP")
+		var rr: int = r
+		b.pressed.connect(func():
+			_f_filter = -1 if _f_filter == rr else rr
+			_f_sig = ""
+			_fight_refresh())
+		_f_chips.add_child(b)
+	if _f_filter >= 0:
+		var all := Button.new()
+		all.text = tr("FB_ALL")
+		all.focus_mode = Control.FOCUS_NONE
+		all.pressed.connect(func():
+			_f_filter = -1
+			_f_sig = ""
+			_fight_refresh())
+		_f_chips.add_child(all)
+	for st in [["🏆", "won", "FB_WON"], ["💀", "lost", "FB_LOST"], ["🏰", "captured", "FB_CAPTURED"], ["🕯", "fallen", "FB_FALLEN"]]:
+		var c := _hpcard(_f_stats)
+		c.get_parent().custom_minimum_size.x = 230
+		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 8); c.add_child(hb)
+		_lbl(hb, st[0], 22, Color.WHITE)
+		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", -2); hb.add_child(v)
+		_lbl(v, str(int(military.fstats.get(st[1], 0))), 20, Color.WHITE)
+		_lbl(v, tr(st[2]), 12, C_DIM)
+	var shown: Array = own.filter(func(s): return _f_filter < 0 or int(s.rank) == _f_filter)
+	if shown.is_empty():
+		_lbl(_f_list, tr("FB_EMPTY"), 14, C_DIM)
+		return
+	for s in shown:
+		var r: int = clampi(int(s.rank), 0, 4)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_f_list.add_child(row)
+		var nb := Button.new()
+		nb.text = People.name_of(s.w)
+		nb.flat = true
+		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nb.custom_minimum_size.x = 220
+		nb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		nb.add_theme_font_size_override("font_size", 16)
+		nb.add_theme_color_override("font_color", Color(0.96, 0.9, 0.78))
+		var sw: Dictionary = s.w
+		nb.pressed.connect(func():
+			person = sw
+			_person_refresh()
+			person_panel.visible = true)
+		row.add_child(nb)
+		var rv := VBoxContainer.new()
+		rv.custom_minimum_size.x = 160
+		rv.add_theme_constant_override("separation", -2)
+		row.add_child(rv)
+		var rh := HBoxContainer.new()
+		rv.add_child(rh)
+		_lbl(rh, "●", 15, F_COL[r])
+		_lbl(rh, tr(military.RANKS[s.kind][r]), 15, Color.WHITE)
+		_lbl(rv, "★".repeat(r + 1) + "☆".repeat(military.max_rank(s.kind) - r), 12, C_GOLD)
+		_lbl(row, str(int(military.strength(s))), 16, Color.WHITE, 60)
+		var nx := _f_next(s)
+		var pv := VBoxContainer.new()
+		pv.custom_minimum_size.x = 270
+		pv.add_theme_constant_override("separation", 2)
+		row.add_child(pv)
+		if float(nx[1]) >= 0.0:
+			_bar(pv, float(nx[1]), 1.0, F_COL[mini(r + 1, 4)], 250)
+		else:
+			_bar(pv, 0, 1, C_GOLD, 250)
+		_lbl(pv, String(nx[0]), 12, C_GOLD if bool(nx[2]) else C_DIM)
+		_lbl(row, tr("FB_WINS_V") % [int(s.get("wins", 0)), int(s.get("foes", 0))], 14, Color.WHITE, 110)
+		var wh := _f_where(s)
+		_lbl(row, wh, 13, C_OK if wh == tr("FB_DRILLING") else Color(0.96, 0.9, 0.78), 150)
+		var fb := Button.new()
+		fb.text = tr("UI_P_FOLLOW")
+		fb.pressed.connect(func():
+			var rig = camera.get_parent() if camera else null
+			if rig and "follow_node" in rig and is_instance_valid(sw.node):
+				rig.follow_node = sw.node)
+		row.add_child(fb)
+
 # ── Siedler-Fenster ──
 var person = null
 var person_panel: PanelContainer
@@ -449,6 +853,8 @@ func _person_refresh() -> void:
 	if w.get("home") is Dictionary:
 		t += "🛠️ [url=work][color=#ffd27a]%s[/color][/url]\n" % (tr("UI_P_WORKS") % tr("BLD_" + String(w.home.type).to_upper()))
 	t += "⭐ %s\n" % (tr("UI_P_TRAIT") % tr("TRAIT_" + People.trait_of(w).to_upper()))
+	if String(w.get("role", "")) == "traeger" and w.get("home") == null:
+		t += "🎖️ %s · %s\n" % [tr("GUILD_R%d" % _g_rank(w)), _g_prog_txt(w)]
 	var dd := People.deeds(w)
 	if dd != "":
 		t += "📜 %s\n" % dd
@@ -706,6 +1112,10 @@ func _show_tip(t: String, btn: Control) -> void:
 		cost.append("%s %s %d" % [UiIcons.bb(k, 16), tr("ITEM_" + String(k).to_upper()), int(info.cost[k])])
 	if not cost.is_empty():
 		txt += "\n\n[color=#f0c466]" + tr("TIP_COST") + "[/color]  " + "   ".join(cost)
+	# Arbeiter: braucht der Betrieb beim Besetzen Werkzeug? (vorher unsichtbare Ausnahme, Kingman 04.12.)
+	if t in economy.FIELD_WORKERS or economy.produces(t) or t == "wirtshaus":
+		var free_tool: bool = t in economy.TOOL_FREE
+		txt += "\n[color=#f0c466]" + tr("TIP_WORKER") + "[/color]  " + (tr("TIP_WORKER_FREE") if free_tool else tr("TIP_WORKER_TOOL") % UiIcons.bb("werkzeug", 16))
 	if economy.data.io.has(t):
 		var nm := func(k): return " / ".join(Array(String(k).split("|")).map(func(x): return (UiIcons.bb(x, 16) + " " + tr("ITEM_" + String(x).to_upper())) if economy.data.items.has(x) else String(x)))
 		var ins: Array = economy.data.io[t][0]
@@ -1321,6 +1731,16 @@ func _process(_dt: float) -> void:
 		_bubble_t = 0.0
 		_update_bubble()
 	_place_bubble()
+	if fight_panel and fight_panel.visible:
+		_f_t += _dt
+		if _f_t > 1.0:
+			_f_t = 0.0
+			_fight_refresh()
+	if guild_panel and guild_panel.visible:
+		_g_t += _dt
+		if _g_t > 1.0:
+			_g_t = 0.0
+			_guild_refresh()
 	if person != null and person_panel.visible:
 		_p_t += _dt
 		if _p_t > 0.4:
@@ -1619,10 +2039,6 @@ func _need_row(par: Control, b: Dictionary, k: String, for_next: bool) -> void:
 	hb.add_child(UiIcons.icon_rect(shown, 22))
 	var name: String = tr("UI_FOOD") if k == "*food" else tr("ITEM_" + shown.to_upper())
 	_lbl(hb, name, 14, Color(0.96, 0.9, 0.78), 110)
-	if k == "bier":
-		var ps := _pub_state(b)
-		_lbl(hb, "✔ " + tr("UI_PUB_OK") if ps == "ok" else "✖ " + tr({"none": "UI_PUB_BUILD", "nobeer": "UI_PUB_NOBEER", "noworker": "UI_PUB_NOWORKER"}[ps]), 13, C_OK if ps == "ok" else C_BAD)
-		return
 	var have := 0
 	if k == "*food" or k == "*fine":
 		for f in (economy.FOODS if k == "*food" else economy.FINE):
@@ -1763,6 +2179,11 @@ func _military_panel(b: Dictionary) -> void:
 				_slot_row(c2, kind, list[i] if i < list.size() else null)
 		return
 	# Kaserne: Ausbildungsaufträge und Ausrüstung
+	var kb := Button.new()
+	kb.text = tr("FB_OPEN")
+	kb.add_theme_font_size_override("font_size", 15)
+	kb.pressed.connect(open_fight)
+	info_chips.add_child(kb)
 	var c3 := _hpcard(info_chips)
 	_lbl(c3, "🎓 " + tr("UI_TRAINING"), 14, C_GOLD)
 	for row in [["⚔️", tr("MLW_SWORD"), int(b.get("trS", 0))], ["⭐", tr("UI_PROMOTIONS"), int(b.get("promo", 0))]]:
@@ -1802,6 +2223,11 @@ func _hk_panel(b: Dictionary) -> void:
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", -2); hb.add_child(v)
 		_lbl(v, str(row[2]), 20, Color.WHITE)
 		_lbl(v, row[1], 12, C_DIM)
+	var gbtn := Button.new()
+	gbtn.text = tr("GUILD_OPEN")
+	gbtn.add_theme_font_size_override("font_size", 15)
+	gbtn.pressed.connect(open_guild)
+	c1.add_child(gbtn)
 	# laufende Ausbildung
 	var active := not q.is_empty()
 	var c2 := _hpcard(info_chips, Color(0.1, 0.25, 0.08, 0.35) if active else Color(0, 0, 0, 0.25))
@@ -1829,7 +2255,7 @@ func _hk_panel(b: Dictionary) -> void:
 	_lbl(hb3, tr("UI_HK_COST"), 13, C_DIM, 230)
 	_lbl(hb3, tr("UI_IN_STOCK_N") % tools, 13, C_OK if tools > 0 else C_BAD)
 
-# Haupthaus: zwei Reiter – „Lager“ (Bestand) und „Wache“ (Wächter am Tor, Einberufen/Entlassen)
+# Haupthaus: Reiter – „Lager“, „Grenzen“, „Wache“ (Wächter am Tor, läuft automatisch), „Mauer“
 var _hq_tab := "lager"
 
 func _hq_panel() -> void:
@@ -1879,26 +2305,7 @@ func _hq_panel() -> void:
 	_lbl(hb, "%d/%d" % [g.size(), military.hq_slots()], 13, C_DIM)
 	for i in military.hq_slots():
 		_slot_row(c, "schwert", g[i] if i < g.size() else null)
-	var bh := HBoxContainer.new(); bh.add_theme_constant_override("separation", 8); c.add_child(bh)
-	var up := Button.new()
-	up.text = "⬆ " + tr("UI_HQ_CALL") + " (%d)" % idle
-	up.disabled = idle == 0 or g.size() >= military.hq_slots()
-	up.tooltip_text = tr("UI_HQ_CALL_TIP")
-	up.pressed.connect(func():
-		if military.hq_call_up():
-			if settlers: settlers.sfx("place")
-		else:
-			economy.message.emit(tr("MSG_HQ_NO_SOLDIER"))
-		_chip_sig = "")
-	bh.add_child(up)
-	var dn := Button.new()
-	dn.text = "⬇ " + tr("UI_HQ_DISMISS")
-	dn.disabled = g.is_empty()
-	dn.tooltip_text = tr("UI_HQ_DISMISS_TIP")
-	dn.pressed.connect(func():
-		military.hq_dismiss()
-		_chip_sig = "")
-	bh.add_child(dn)
+	_lbl(c, "🔄 " + tr("UI_HQ_AUTO") % idle, 13, Color(0.96, 0.9, 0.78)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl(c, tr("UI_HQ_GUARD_HINT"), 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 # Waren, die im Spiel hergestellt werden (für die Lagergrenzen)
@@ -2080,9 +2487,9 @@ const STOCK_GROUPS := [
 	["GRP_ESSEN", ["brot", "fisch", "schinken", "kuchen"]],
 	["GRP_LAND", ["getreide", "mehl", "wasser", "schwein", "milch", "hopfen", "trauben", "wolle", "flachs", "honig"]],
 	["GRP_ERZE", ["eisenerz", "kohle", "golderz"]],
-	["GRP_METALL", ["eisenbarren", "werkzeug", "karren", "muenzen"]],
+	["GRP_METALL", ["eisenbarren", "werkzeug", "muenzen"]],
 	["GRP_HANDWERK", ["bier", "wein", "stoff", "kleidung", "schmuck", "sehne"]],
-	["GRP_WAFFEN", ["kampfstock", "schwert", "schild"]],
+	["GRP_WAFFEN", ["schwert", "schild"]],
 ]
 func _stock_text() -> String:
 	var out := "\n📦 " + tr("UI_STORED")

@@ -1519,11 +1519,14 @@ func _helper_mark(h: Dictionary, on: bool) -> void:
 		k.add_child(ri)
 		n.add_child(k)
 
-# ---------- Trägerzunft: Lehrling → Geselle → Meister ----------
+# ---------- Trägerzunft: Lehrling → Geselle → Meister → Altmeister ----------
 # Zunftträger (alle außer Nachbarschaftshelfern) sammeln mit jeder abgelieferten Ware Erfahrung.
-const RANK_XP := [0, 40, 120]          # ab so vielen Waren Geselle / Meister
-const RANK_SPD := [1.0, 1.12, 1.22]     # Laufgeschwindigkeit
-const RANK_COL := [Color(0, 0, 0, 0), Color(0.25, 0.45, 0.85), Color(0.95, 0.75, 0.2)]
+# Karren (Wagner) sind geparkt (Kingman 04.12.) – stattdessen trägt erst der Altmeister 4 Waren,
+# und dafür muss er sehr viel geschleppt haben.
+const RANK_XP := [0, 40, 120, 400]            # ab so vielen Waren Geselle / Meister / Altmeister
+const RANK_SPD := [1.0, 1.12, 1.22, 1.25]     # Laufgeschwindigkeit
+const RANK_CAP := [2, 2, 3, 4]                # Waren auf einmal
+const RANK_COL := [Color(0, 0, 0, 0), Color(0.25, 0.45, 0.85), Color(0.95, 0.75, 0.2), Color(0.55, 0.1, 0.14)]
 var pending_xp: Array = []              # aus dem Spielstand, wird neuen Zunftträgern zugeteilt
 
 func _gain_xp(w: Dictionary, n: int, quiet := false) -> void:
@@ -1538,6 +1541,8 @@ func _gain_xp(w: Dictionary, n: int, quiet := false) -> void:
 		_set_rank(w, r)
 		if r == 2 and not quiet:
 			economy.message.emit(tr("MSG_MASTER_CARRIER"))
+		elif r == 3 and not quiet:
+			economy.message.emit(tr("MSG_ALTMASTER_CARRIER"))
 
 func _set_rank(w: Dictionary, r: int) -> void:
 	w.rank = r
@@ -1548,7 +1553,7 @@ func _set_rank(w: Dictionary, r: int) -> void:
 		old.queue_free()
 	if r == 0:
 		return
-	# Schärpe in der Zunftfarbe (Geselle blau, Meister gold)
+	# Schärpe in der Zunftfarbe (Geselle blau, Meister gold, Altmeister weinrot mit goldenem Hut + Feder)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = RANK_COL[r]
 	m.metallic = 0.3 if r == 2 else 0.0
@@ -1568,14 +1573,38 @@ func _set_rank(w: Dictionary, r: int) -> void:
 	mi.rotation = Vector3(0, 0, 0.62)
 	mi.scale = Vector3(1.0, 1.0, 0.8)
 	g.add_child(mi)
-	if r == 2:
-		var h := CylinderMesh.new()   # Meisterhut
+	if r >= 2:
+		var h := CylinderMesh.new()   # Meisterhut (Altmeister: weinrot mit Goldband und Feder)
 		h.top_radius = 0.1; h.bottom_radius = 0.17; h.height = 0.1
 		var hi := MeshInstance3D.new()
 		hi.mesh = h
 		hi.material_override = m
 		hi.position = Vector3(0, 0.98, 0)
 		g.add_child(hi)
+		if r == 3:
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = RANK_COL[2]
+			gm.metallic = 0.4
+			gm.roughness = 0.4
+			var band := CylinderMesh.new()   # Goldband um den Hut
+			band.top_radius = 0.172; band.bottom_radius = 0.172; band.height = 0.03
+			var bi := MeshInstance3D.new()
+			bi.mesh = band
+			bi.material_override = gm
+			bi.position = Vector3(0, 0.95, 0)
+			g.add_child(bi)
+			var fm := StandardMaterial3D.new()
+			fm.albedo_color = Color(0.97, 0.95, 0.88)   # weiße Feder
+			fm.roughness = 0.8
+			var fe := CapsuleMesh.new()   # Feder an der Seite, schräg nach hinten oben
+			fe.radius = 0.03; fe.height = 0.36
+			var fi := MeshInstance3D.new()
+			fi.mesh = fe
+			fi.material_override = fm
+			fi.position = Vector3(0.14, 1.1, -0.06)
+			fi.rotation = Vector3(-0.45, 0, -0.35)
+			fi.scale = Vector3(1.0, 1.0, 0.3)
+			g.add_child(fi)
 
 func guild_xp() -> Array:
 	var out: Array = []
@@ -1668,7 +1697,7 @@ func _carrier_jobs() -> void:
 				best = w
 		if best == null:
 			continue
-		var cap: int = int(best.get("cap", 3 if int(best.get("rank", 0)) >= 2 else 2))   # Meister tragen 3   # Träger tragen 2 Stück (Kiepe), mit Karren mehr
+		var cap: int = RANK_CAP[clampi(int(best.get("rank", 0)), 0, RANK_CAP.size() - 1)]   # Lehrling/Geselle 2, Meister 3, Altmeister 4
 		if job.has("relay"):
 			job.n = mini(int(job.n), int(job.from.out[job.item]) - int(job.from.out_res.get(job.item, 0)))
 			if job.n <= 0:
@@ -2559,7 +2588,11 @@ func park_spot(b: Dictionary, i: int) -> Vector3:
 	p.y = terrain.height(p.x, p.z)
 	return p
 
+const PARK_WAGNER := true   # Wagner + Karren vorerst aus dem Spiel (Kingman 04.12.)
+
 func _fetch_cart(w: Dictionary) -> bool:
+	if PARK_WAGNER:
+		return false   # Karren geparkt – Träger werden über die Zunft besser
 	var p: Vector3 = w.node.position
 	var best = null
 	var bd := 1e9

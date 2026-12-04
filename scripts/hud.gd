@@ -7,13 +7,13 @@ const CHAINS := [
 	["CHAIN_MATERIALS", ["foerster", "holzfaeller", "saegewerk", "steinmetz", "steinmine"]],
 	["CHAIN_FOOD", ["brunnen", "bauernhof", "muehle", "baeckerei", "fischer", "schweinezucht", "metzger"]],
 	["CHAIN_FINE", ["kuhstall", "konditorei"]],
-	["CHAIN_METAL", ["rutengaenger", "kohlemine", "eisenmine", "schmelze", "schmied", "wagner"]],
+	["CHAIN_METAL", ["rutengaenger", "kohlemine", "eisenmine", "schmelze", "schmied"]],
 	["CHAIN_GOLD", ["goldmine", "muenzpraege"]],
-	["CHAIN_BEER", ["imker", "hopfenbauer", "brauerei", "wirtshaus"]],
+	["CHAIN_BEER", ["imker", "hopfenbauer", "brauerei"]],
 	["CHAIN_CLOTH", ["schaefer", "weberei", "schneider"]],
 	["CHAIN_POTTERY", ["lehmgrube", "toepfer", "koehler"]],
 	["CHAIN_LUXURY", ["winzer", "kelterei", "goldschmied"]],
-	["CHAIN_MILITARY", ["waffenschnitzer", "waffenschmied", "kaserne"]],
+	["CHAIN_MILITARY", ["waffenschmied", "kaserne"]],
 ]
 
 var main: Node3D

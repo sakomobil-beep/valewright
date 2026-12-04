@@ -143,7 +143,7 @@ func _spawn_ai(id: int, p: Vector3, diff: String) -> void:
 		"t_grow": 0.0, "t_expand": 0.0, "t_attack": 0.0, "diff": diff, "alive": true}
 	ais.append(ai)
 	var lager := _ai_building(ai, "lager", p, 0)
-	lager.garrison = 2   # wie der Spieler: 2 Wächter bewachen das Lager von Anfang an
+	lager.garrison = HQ_START_GUARDS + START_FREE   # wie der Spieler: 2 Wächter + 4 Schwertkämpfer für die ersten Türme
 	ai.lager = lager
 	ai.reserve = 0
 	claims.append({"pos": p, "r": CLAIM.lager, "owner": id, "b": lager})
@@ -381,17 +381,18 @@ func _man_tower(b: Dictionary) -> void:
 		if c.owner == 0 and c.state == "idle" and slot_free(b, c):
 			s = c
 			break
+	if s == null:   # sonst ein zusätzlicher Wächter vom Haupthaus-Tor
+		for c in hq_spare():
+			if slot_free(b, c):
+				s = c
+				s.state = "idle"
+				_place_hq_guards()
+				break
 	if s == null:
-		# leerer Turm: Wächter mit Kampfstock (Miliz) wie im Browser
-		if b.garrison + b.get("incoming", 0) == 0 and economy.stock.get("kampfstock", 0) > 0 and economy.take_person():
-			economy.stock.kampfstock -= 1
-			economy.changed.emit()
-			s = _new_soldier(0, settlers.lager_door(), 0, "schwert")
-			s.militia = true
-		else:
-			b.status = "ST_GUARDED" if int(b.garrison) > 0 else "ST_WAIT_GUARD"
-			get_tree().create_timer(5.0).timeout.connect(func(): _man_tower(b))
-			return
+		# keine Miliz mehr (Waffenschnitzer geparkt, Kingman 04.12.) – nur Schwertkämpfer besetzen Türme
+		b.status = "ST_GUARDED" if int(b.garrison) > 0 else "ST_WAIT_GUARD"
+		get_tree().create_timer(5.0).timeout.connect(func(): _man_tower(b))
+		return
 	s.state = "moving"
 	b.incoming = b.get("incoming", 0) + 1
 	s.w.q = [
@@ -416,12 +417,13 @@ func slot_free(b: Dictionary, s: Dictionary) -> bool:
 # Kämpfer gezielt in einen Turm schicken (wie sendToPost im Browser); holt den stärksten passenden
 func send_to_post(b: Dictionary) -> bool:
 	var best = null
+	var spare := hq_spare()
 	for c in soldiers:
 		if c.owner != 0 or not slot_free(b, c) or c.get("home") == b:
 			continue
 		if c.state == "garrison" and c.home and int(c.home.garrison) <= 1:
 			continue
-		if c.state != "idle" and c.state != "garrison":
+		if c.state != "idle" and c.state != "garrison" and not (c in spare):
 			continue
 		if best == null or c.rank > best.rank:
 			best = c
@@ -430,8 +432,11 @@ func send_to_post(b: Dictionary) -> bool:
 	if best.state == "garrison" and best.home:
 		best.home.garrison -= 1
 		settlers_pos(best)
+	var was_gate: bool = best.state == "hq"
 	best.home = null
 	best.state = "moving"
+	if was_gate:
+		_place_hq_guards()
 	b.incoming = b.get("incoming", 0) + 1
 	best.w.q = [{"go": settlers.door_of(b)}, {"fn": func(): b.incoming = maxi(0, b.get("incoming", 1) - 1)}, {"fn": func(): _enter(best, b)}]
 	return true
@@ -484,6 +489,35 @@ func _enter(s: Dictionary, b: Dictionary) -> void:
 
 # Ränge wie im Browser
 const RANKS := {"schwert": ["RANK_WAECHTER", "RANK_LANDSKNECHT", "RANK_WAFFENKNECHT", "RANK_RITTER", "RANK_BURGMANN"], "bogen": ["RANK_JAEGER", "RANK_SCHUETZE", "RANK_MEISTERSCHUETZE"]}
+
+# Kampfbuch-Statistik (Kingman 04.12.): nur Spieler, nur Anzeige
+var fstats := {"won": 0, "lost": 0, "captured": 0, "fallen": 0}
+
+func _best_defender_s(b: Dictionary):
+	var best = null
+	for d in soldiers:
+		if d.owner != 0:
+			continue
+		var ok: bool = (d.state == "hq" or d.state == "idle") if (b.type == "lager" and b.owner == 0) else (d.state == "garrison" and d.home == b)
+		if ok and (best == null or float(d.get("str", 1.0)) > float(best.get("str", 1.0))):
+			best = d
+	return best
+
+func _won(d) -> void:
+	if d is Dictionary:
+		d.wins = int(d.get("wins", 0)) + 1
+		d.foes = int(d.get("foes", 0)) + 1
+	fstats.won += 1
+
+func soldier_save(s: Dictionary) -> Array:
+	return [String(s.w.get("pname", "")), int(s.get("wins", 0)), int(s.get("foes", 0))]
+
+func soldier_load(s: Dictionary, e: Array, at: int) -> void:
+	if e.size() > at and String(e[at]) != "":
+		s.w.pname = String(e[at])
+	if e.size() > at + 2:
+		s.wins = int(e[at + 1])
+		s.foes = int(e[at + 2])
 
 func max_rank(kind: String) -> int:
 	return RANKS[kind].size() - 1
@@ -589,6 +623,7 @@ func _sash(node: Node3D, col: Color) -> void:
 # ---------- Wache am Haupthaus ----------
 const HQ_SLOTS := 4          # so viele Wächter passen ans Tor (ohne Mauer)
 const HQ_START_GUARDS := 2   # ab Spielbeginn zugeteilt
+const START_FREE := 4        # dazu freie Schwertkämpfer für die ersten Türme (keine Miliz mehr, Kingman 04.12.)
 
 # ---------- Wehrmauer ums Haupthaus (teurer Ausbau in 2 Stufen) ----------
 const WALL := [
@@ -719,11 +754,52 @@ func start_hq_guards() -> void:
 	for i in HQ_START_GUARDS:
 		var s := _new_soldier(0, settlers.lager_door(), 0, "schwert")
 		hq_post(s)
+	for i in START_FREE:
+		_new_soldier(0, settlers.lager_door() + Vector3(randf_range(-3, 3), 0, randf_range(1.5, 3.5)), 0, "schwert")
 
 func hq_post(s: Dictionary) -> void:
 	s.state = "hq"
 	s.home = null
 	_place_hq_guards()
+
+# Wache am Haupthaus läuft automatisch (Kingman 04.12.): 2 Wächter stehen immer am Tor.
+# Fertig geübte freie Soldaten (oder alle, wenn es keine Kaserne gibt) stellen sich dazu, bis alle Plätze voll sind.
+# Braucht ein Turm oder ein Angriff Leute, gehen zuerst die zusätzlichen Wächter – 2 bleiben immer.
+func hq_auto() -> void:
+	var kz = _kaserne()
+	if kz != null:   # Kaserne steht: zusätzliche Wächter ohne Waffenknecht-Rang gehen zurück zum Üben (die 2 festen bleiben)
+		var back := false
+		for x in hq_spare():
+			if int(x.rank) < mini(2, max_rank(x.kind)):
+				x.state = "idle"
+				x.w.q = []
+				back = true
+		if back:
+			_place_hq_guards()
+	var g := hq_guards()
+	var slots := hq_slots()
+	if g.size() >= slots:
+		return
+	var cand: Array = soldiers.filter(func(x): return x.owner == 0 and x.state == "idle" and x.w.q.is_empty())
+	cand.sort_custom(func(a, b): return float(a.str) > float(b.str))
+	var n := g.size()
+	for x in cand:
+		if n >= slots:
+			break
+		var trained: bool = kz == null or int(x.rank) >= mini(2, max_rank(x.kind))
+		if n < HQ_START_GUARDS or trained:
+			x.state = "hq"
+			x.home = null
+			n += 1
+	if n != g.size():
+		_place_hq_guards()
+
+func hq_spare() -> Array:
+	var g := hq_guards()
+	if g.size() <= HQ_START_GUARDS:
+		return []
+	g.sort_custom(func(a, b): return float(a.str) < float(b.str))
+	return g.slice(0, g.size() - HQ_START_GUARDS)
 
 func hq_call_up() -> bool:
 	if hq_guards().size() >= hq_slots():
@@ -836,8 +912,9 @@ func _barracks(dt: float) -> void:
 	if _barracks_t >= 20.0:
 		_barracks_t = 0.0
 		for b in economy.buildings:
-			if GARRISON.has(b.type) and b.build >= 1.0 and b.get("owner", 0) == 0 and int(b.garrison) + int(b.get("incoming", 0)) < GARRISON[b.type] and (soldiers.any(func(c): return c.owner == 0 and c.state == "idle" and slot_free(b, c)) or int(b.garrison) == 0):
+			if GARRISON.has(b.type) and b.build >= 1.0 and b.get("owner", 0) == 0 and int(b.garrison) + int(b.get("incoming", 0)) < GARRISON[b.type] and (soldiers.any(func(c): return c.owner == 0 and c.state == "idle" and slot_free(b, c)) or hq_spare().any(func(c): return slot_free(b, c))):
 				_man_tower(b)
+		hq_auto()
 
 # Bogenschützen stehen sichtbar auf der Turmplattform (wie placeOnPost im Browser)
 const PLAT := {"wachstube": [1.888, [[-0.32, 0.19], [0.32, -0.19]]], "wachturm": [2.66, [[-0.6, 0.6], [0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]]], "wehrturm": [3.36, [[-0.45, 0.45], [0.45, 0.45]]], "burg": [2.62, [[-1.4, 1.4], [-0.2, 1.5], [0.9, 1.5], [1.5, 0.2], [1.4, -1.4], [0.2, -1.5], [-1.4, -1.4], [-1.5, -0.1]]]}   # Burghof ohne Haus: 8 Plätze, Ecke +x/+z bleibt für den Fahnenmast frei
@@ -927,6 +1004,8 @@ func enemy_at(p: Vector3):
 # Freie Soldaten + Turmbesatzung, die über 1 Mann hinausgeht (jeder Turm behält einen)
 func available(owner: int) -> Array:
 	var out: Array = soldiers.filter(func(s): return s.owner == owner and s.state == "idle")
+	if owner == 0:
+		out.append_array(hq_spare())   # zusätzliche Wächter am Tor dürfen mit – 2 bleiben immer
 	var spare := {}
 	for s in soldiers:
 		if s.owner == owner and s.state == "garrison" and s.home:
@@ -960,12 +1039,15 @@ func _attack_list(target: Dictionary, list: Array) -> int:
 	# Formation: Schwertkämpfer vorne, Bogenschützen dahinter
 	list.sort_custom(func(a, c): return a.get("kind", "schwert") == "schwert" and c.get("kind", "schwert") == "bogen")
 	var i := 0
+	var from_gate := list.any(func(s): return s.state == "hq")
 	for s in list:
 		if s.state == "garrison" and s.home:
 			s.home.garrison -= 1
 		s.slot = i
 		i += 1
 		_send(s, target)
+	if from_gate:
+		_place_hq_guards()
 	return list.size()
 
 func _send(s: Dictionary, target: Dictionary) -> void:
@@ -1033,11 +1115,19 @@ func _fight(dt: float) -> void:
 			if b.type == "lager":
 				dfn *= wall_def()   # Wehrmauer stärkt die Verteidiger am Haupthaus
 		if randf() < att / (att + dfn):
+			if s.owner == 0:
+				_won(s)
+			elif b.owner == 0:
+				fstats.lost += 1
 			b.garrison -= 1
 			if b.owner != 0:
 				_person_died(int(b.owner))   # KI-Verteidiger ist nur eine Zahl: Einwohner abziehen
 			_kill_defender(b)
 		else:
+			if s.owner == 0:
+				fstats.lost += 1
+			elif b.owner == 0:
+				_won(_best_defender_s(b))
 			_kill(s)
 
 func _best_defender(b: Dictionary) -> float:
@@ -1066,6 +1156,8 @@ func _kill_defender(b: Dictionary) -> void:
 			return
 
 func _kill(s: Dictionary) -> void:
+	if s.owner == 0 and s in soldiers:
+		fstats.fallen += 1
 	soldiers.erase(s)
 	_person_died(int(s.owner), s.get("ai_out", false))
 	var w: Dictionary = s.w
@@ -1098,6 +1190,8 @@ func _capture(b: Dictionary, s: Dictionary) -> void:
 		_retreat(s)
 		return
 	# Turm wechselt den Besitzer
+	if s.owner == 0:
+		fstats.captured += 1
 	b.owner = s.owner
 	if old > 0:
 		ais[old - 1].buildings.erase(b)
@@ -1443,6 +1537,7 @@ func load_tower(b: Dictionary, g) -> void:
 	for e in lst:
 		var s := _new_soldier(0, settlers.door_of(b), int(e[0 + 1]), String(e[0]))
 		s.militia = bool(e[2]) if e.size() > 2 else false
+		soldier_load(s, e, 3)
 		s.state = "idle"
 		_enter(s, b)
 	if lst.size() < GARRISON[b.type]:

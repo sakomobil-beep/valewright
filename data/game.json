@@ -247,7 +247,7 @@
     "muenzen": 2
    },
    "r": 2,
-   "desc": "1 Golderz + 1 Kohle → 1 Schmuck",
+   "desc": "1 Golderz + 1 Kohle → 1 Goldring",
    "mine": null
   },
   "denkmal": {
@@ -343,7 +343,7 @@
     "bretter": 2
    },
    "r": 2,
-   "desc": "Bienenkörbe → je Ernte 2 Honig (für die Konditorei)",
+   "desc": "Bienenkästen → je Ernte 2 Honig (für die Konditorei)",
    "mine": null
   },
   "lehmgrube": {
@@ -386,7 +386,7 @@
     "stein": 1
    },
    "r": 2,
-   "desc": "Hütte → Fachwerkhaus → Bürgerhaus. Gut versorgte Häuser schalten Neues frei und zahlen Steuern 🪙",
+   "desc": "Hütte → Bauernhaus → Fachwerkhaus → Bürgerhaus → Herrenhaus. Gut versorgte Häuser schalten Neues frei und zahlen Steuern 🪙",
    "mine": null
   },
   "markt": {
@@ -397,7 +397,7 @@
     "stein": 4
    },
    "r": 2.6,
-   "desc": "Ein Händler kommt regelmäßig vorbei und tauscht deine Überschüsse",
+   "desc": "Ein Händler kommt regelmäßig vorbei – du kaufst und verkaufst Waren gegen Münzen",
    "mine": null
   },
   "flachsbauer": {
@@ -1238,9 +1238,7 @@
     "wohnhaus",
     "handwerkskammer",
     "lager",
-    "umschlag",
     "bruecke",
-    "wirtshaus",
     "markt",
     "denkmal"
    ]
@@ -1302,7 +1300,6 @@
    "types": [
     "schmelze",
     "schmied",
-    "wagner",
     "muenzpraege",
     "goldschmied"
    ]
@@ -1321,7 +1318,6 @@
    "types": [
     "wachstube",
     "wachturm",
-    "waffenschnitzer",
     "waffenschmied",
     "kaserne",
     "wehrturm",

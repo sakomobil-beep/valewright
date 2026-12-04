@@ -8,9 +8,9 @@ const GROUPS := [
 	["GRP_ESSEN", ["brot", "fisch", "schinken", "kuchen"]],
 	["GRP_LAND", ["getreide", "mehl", "wasser", "schwein", "milch"]],
 	["GRP_ERZE", ["eisenerz", "kohle", "golderz"]],
-	["GRP_METALL", ["eisenbarren", "werkzeug", "karren"]],
+	["GRP_METALL", ["eisenbarren", "werkzeug"]],
 	["GRP_HANDWERK", ["schmuck", "wein", "trauben", "hopfen", "bier", "honig", "wolle", "stoff", "kleidung"]],
-	["GRP_WAFFEN", ["kampfstock", "schwert", "schild"]]   # Bogen, Pfeile, Sehne, Flachs: später im Bogenschützen-Add-on,
+	["GRP_WAFFEN", ["schwert", "schild"]]   # Bogen, Pfeile, Sehne, Flachs: später im Bogenschützen-Add-on,
 ]
 const TEXT := Color(1, 0.95, 0.85)
 const GOLD := Color(1, 0.85, 0.35)
