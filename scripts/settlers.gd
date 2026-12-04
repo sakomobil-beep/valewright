@@ -679,7 +679,8 @@ func on_building_placed(b: Dictionary) -> void:
 	get_parent().get_node("Baustellen").start(b, b.get("site_in_load", {}))
 
 func _on_built(b: Dictionary) -> void:
-	sfx("build")
+	if not b.get("loaded", false):
+		sfx("build")   # beim Laden nicht – sonst klopfen alle Gebäude gleichzeitig (Kingman 04.12.)
 	if Workshops.has(b.type):
 		ensure_stool.call_deferred(b)   # Schemel vor der Tür für Pausen
 	if b.type == "lager":
