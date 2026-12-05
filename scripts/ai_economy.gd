@@ -505,6 +505,23 @@ func _food_stock(ai: Dictionary) -> int:
 		n += int(S(ai).get(f, 0))
 	return n
 
+# Kurz vor dem ersten Angriff und danach: Ist nichts vom Spieler in Reichweite, wächst die KI auf ihn zu (Kingman 05.12.)
+func _push_on(ai: Dictionary) -> bool:
+	if mil.peace() or ai.get("peaceful", false):
+		return false
+	if mil.time < float(mil.FIRST_ATTACK.get(String(ai.diff), 2700.0)) * 0.8:
+		return false
+	if mil_count(ai) < mil.hq_min(ai) + 4:
+		return false   # erst genug Kämpfer haben
+	return mil._ai_targets(ai).is_empty()
+
+func _player_dist(p: Vector3) -> float:
+	var best := 1e9
+	for c in mil.claims:
+		if c.owner == 0:
+			best = minf(best, Vector2(c.pos.x - p.x, c.pos.z - p.z).length() - float(c.r))
+	return best
+
 func _found(ai: Dictionary, kind: String) -> bool:
 	for i in ai.eco.found:
 		var d: Dictionary = terrain.deposits[i]
@@ -552,6 +569,8 @@ func _decide(ai: Dictionary) -> void:
 		want = "holzfaeller"
 	elif int(S(ai).get("bretter", 0)) < 6 and int(S(ai).get("stamm", 0)) < 4 and n_forest * 2 < n_wood:
 		want = "foerster"   # Wald nachpflanzen, sonst gehen die Bäume aus
+	elif _push_on(ai) and afford(ai, "wachstube") and _may_expand(ai) and not ai.buildings.any(func(b): return mil.GARRISON.has(b.type) and float(b.get("build", 1.0)) < 1.0):
+		want = "wachstube"   # Krieg: Richtung Spieler ausbreiten, bis seine Grenze in Reichweite ist
 	elif float(E.get("war_wait", 0.0)) <= mil.time and _war_want(ai) != "" and not ai.buildings.any(func(b): return b.get("build", 1.0) < 1.0 and b.type == _war_want(ai)):
 		want = _war_want(ai)   # Waffenkette hat Vorrang vor weiteren Wohnhäusern
 		war = true
@@ -698,7 +717,9 @@ func _find_spot(ai: Dictionary, t: String):
 		if not _can_place(ai, t, pp, r):
 			continue
 		var score := -pp.distance_to(ai.pos)
-		if mil.GARRISON.has(t):
+		if mil.GARRISON.has(t) and _push_on(ai):
+			score = -_player_dist(pp)   # möglichst nah an die Grenze des Spielers
+		elif mil.GARRISON.has(t):
 			score = 0.0
 			for k in 8:   # wie viel neues, freies Land käme dazu
 				var a := k * TAU / 8

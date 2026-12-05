@@ -89,6 +89,7 @@ ITEM_MUENZEN	Münzen	Coins
 ITEM_FLACHS	Flachs	Flax
 ITEM_SEHNE	Sehnen	Bowstrings
 ITEM_SCHWERT	Schwerter	Swords
+ITEM_KAEMPFER	⚔️ Schwertkämpfer	⚔️ Swordsman
 ITEM_SCHILD	Schilde	Shields
 ITEM_BOGEN	Bögen	Bows
 ITEM_PFEILE	Pfeile	Arrows
@@ -175,7 +176,7 @@ MENU_BY	ein Spiel von	a game by
 MENU_CONTINUE_GAME	Weiterspielen	Continue
 CONT_INFO	%s · %s · Spielzeit %s	%s · %s · played %s
 NEWS_T	Neu in %s	New in %s
-NEWS_LINES	Die KI rüstet auf und greift an\nEroberte Gebäude werden übernommen\nAngriff nur nahe der Grenze\nNeue Intro-Musik	The AI arms itself and attacks\nConquered buildings are taken over\nAttacks only near your border\nNew intro music
+NEWS_LINES	Neue Kaserne mit Übungshof\nSoldaten üben sichtbar an Strohpuppen\nRegler für die Haupthaus-Wache\nArbeiter behalten Beruf und Werkzeug	New barracks with training yard\nSoldiers drill at straw dummies\nSlider for the town hall guard\nWorkers keep trade and tool
 MENU_PAUSE	⏸ Pause	⏸ Paused
 MENU_CONTINUE	▶ Weiterspielen	▶ Continue
 MENU_MAIN	🏠 Hauptmenü	🏠 Main Menu
@@ -424,6 +425,8 @@ MIL_STRENGTH	Stärke	Strength
 MIL_HUNGRY	hungrig	hungry
 MIL_RANKS_HELP	Ränge\n⚔️ %s\n🏹 %s\nBis Waffenknecht durch Übung an der Kaserne (nur freie Soldaten), Ritter 2 und Burgmann 3 🪙 Münzen.	Ranks\n⚔️ %s\n🏹 %s\nUp to man-at-arms through drill at the barracks (free soldiers only), knight 2 and castellan 3 🪙 coins.
 NOTE_NO_FOOD	🍞 Kein Brot, Fisch oder Schinken – die Minen stehen still! Baue eine Bäckerei, einen Fischer oder einen Metzger.	🍞 No bread, fish or ham – the mines have stopped! Build a bakery, a fisher or a butcher.
+NOTE_NO_TOOLS	🔧 Kein Werkzeug mehr – Betriebe bleiben leer! Baue Kohlemine (oder Köhler), Eisenmine, Schmelze und Werkzeugschmied – oder kaufe Werkzeug auf dem Markt.	🔧 Out of tools – workshops stay empty! Build a coal mine (or charcoal burner), iron mine, smelter and toolsmith – or buy tools at the market.
+NOTE_NO_TOOLS_SMITH	🔧 Kein Werkzeug mehr – sieh nach, was dem Werkzeugschmied fehlt (Eisenbarren, Kohle), oder kaufe Werkzeug auf dem Markt.	🔧 Out of tools – check what the toolsmith is missing (iron bars, coal), or buy tools at the market.
 ORD_POST	Passenden Kämpfer hierher schicken	Send a fitting fighter here
 MSG_NO_FIT	Kein freier Kämpfer passt in diesen Turm	No free fighter fits this tower
 ORD_SLOTS	Plätze: ⚔️ %d · 🏹 %d	Slots: ⚔️ %d · 🏹 %d
@@ -1048,7 +1051,7 @@ GUILD_MAX	%d Waren – höchster Rang	%d goods – highest rank
 GUILD_CAP	%d Waren	%d goods
 GUILD_FOOT	Rang oben anklicken zeigt nur diese Träger · Sortiert nach Erfahrung · Klick auf einen Namen öffnet das Siedler-Fenster · Nachbarschaftshelfer gehören nicht zur Zunft	Click a rank above to show only those carriers · sorted by experience · click a name to open the settler window · neighbourhood helpers are not guild members
 GUILD_EMPTY	Noch keine Zunftträger.	No guild carriers yet.
-UI_HQ_AUTO	Die Wache läuft automatisch: 2 Wächter bleiben immer am Tor. Fertig geübte freie Soldaten stellen sich dazu, bis alle Plätze belegt sind. Braucht ein Turm oder ein Angriff Leute, gehen zuerst die zusätzlichen Wächter. Freie Soldaten gerade: %d	The guard runs automatically: 2 guards always stay at the gate. Fully drilled free soldiers join them until all spots are filled. If a tower or an attack needs men, the extra guards go first. Free soldiers right now: %d
+UI_HQ_AUTO	Mit dem Regler legst du fest, wie viele Soldaten das Haupthaus bewachen. Die stärksten freien Soldaten rücken automatisch nach. Die Wache bleibt immer am Haupthaus – für Türme und Angriffe gehen nur freie Soldaten. Freie Soldaten gerade: %d	Use the slider to set how many soldiers guard the town hall. The strongest free soldiers fill up automatically. The guard always stays – only free soldiers man towers and attack. Free soldiers right now: %d
 TIP_WORKER	Arbeiter:	Worker:
 TIP_WORKER_TOOL	1 Einwohner + %s 1 Werkzeug	1 resident + %s 1 tool
 TIP_WORKER_FREE	1 Einwohner, ohne Werkzeug	1 resident, no tool needed
@@ -1099,3 +1102,18 @@ ROW_GOLD	Gold	Gold
 ROW_KLEIDUNG	Kleidung	Clothing
 ROW_TUERME	Türme	Towers
 ROW_AUSBILDUNG	Ausbildung	Training
+UI_HQ_TAB_PEOPLE	Bewohner	Residents
+UI_PPL_SETTLERS	Siedler im Haupthaus	Settlers in the HQ
+UI_PPL_FREE	Freie Siedler	Free settlers
+UI_PPL_JOB	%s (ohne Stelle)	%s (no job)
+UI_PPL_NO_TRAINED	Keine ausgebildeten Arbeiter ohne Stelle.	No trained workers without a job.
+UI_PPL_SOLDIERS	Soldaten im Haupthaus	Soldiers in the HQ
+UI_PPL_NO_SOLDIERS	Keine Soldaten im Haupthaus.	No soldiers in the HQ.
+UI_PPL_HINT	Reißt du einen Betrieb ab, geht der Arbeiter mit seinem Werkzeug ins Haupthaus und übernimmt die nächste Stelle seines Berufs – ohne neues Werkzeug. Ist sonst niemand frei, wird er umgeschult.	If you demolish a workplace, the worker returns to the HQ with his tool and takes the next job of his trade – no new tool needed. If nobody else is free, he is retrained.
+UI_HQ_WANT	Soll-Stärke der Wache	Guard strength
+UI_KAS_TAB	Soldaten	Soldiers
+UI_KAS_HERE	Soldaten in der Kaserne	Soldiers in the barracks
+UI_KAS_NONE	Keine freien Soldaten hier.	No free soldiers here.
+UI_KAS_DRILL	%d üben gerade im Hof, die anderen warten im Haus. Alle steigen durch Übung auf.	%d are drilling in the yard, the others wait inside. All of them gain rank through drill.
+UI_KAS_NEXT	Nächster Aufstieg durch Übung	Next promotion through drill
+UI_KAS_ALLDONE	Alle hier sind fertig geübt. Höhere Ränge gibt es für Münzen.	Everyone here is fully drilled. Higher ranks cost coins.

@@ -15,7 +15,7 @@ func save(slot: String) -> void:
 	var t: Node3D = main.terrain
 	var m: Node3D = main.military
 	var d := {"version": VERSION, "cfg": Session.cfg, "date": Time.get_datetime_string_from_system(false, true),
-		"time": m.time, "stock": e.stock, "unl": e.unl, "builders_n": e.builders_n, "residents": e.residents, "carriers_n": e.carriers_n, "hq_carriers": true, "stock_limit": e.stock_limit, "mission": main.missions.mission, "step": main.missions.step,
+		"time": m.time, "stock": e.stock, "unl": e.unl, "builders_n": e.builders_n, "residents": e.residents, "trained": e.trained, "carriers_n": e.carriers_n, "hq_carriers": true, "stock_limit": e.stock_limit, "mission": main.missions.mission, "step": main.missions.step,
 		"mission_done": main.missions.done, "won": main.missions.won,
 		"fog": Marshalls.raw_to_base64(main.fog.explored.compress(FileAccess.COMPRESSION_DEFLATE)), "fog_n": main.fog.explored.size()}
 	var bl: Array = []
@@ -50,6 +50,7 @@ func save(slot: String) -> void:
 			dl[str(i)] = int(t.deposits[i].left)
 	d.dep_left = dl
 	d.hq_wall = [m.wall, m.wall_t]
+	d.hq_want = m.hq_want
 	d.guild_xp = main.settlers.guild_xp()
 	d.soldiers = m.soldiers.filter(func(s): return s.owner == 0 and s.state != "garrison").map(func(s): return [s.kind, s.rank, s.state == "hq"] + m.soldier_save(s) + [float(s.get("xp", 0.0))])
 	d.fight_stats = m.fstats
@@ -96,6 +97,9 @@ func apply(d: Dictionary) -> void:
 	e.unl = int(d.unl)
 	e.builders_n = int(d.get("builders_n", 1))
 	e.residents = int(d.get("residents", 99))
+	e.trained = {}
+	for k in d.get("trained", {}):
+		e.trained[String(k)] = int(d.trained[k])
 	e.carriers_n = maxi(0, int(d.get("carriers_n", 4)) - (4 if not d.has("hq_carriers") else 0))
 	e.stock_limit = {}
 	for k in d.get("stock_limit", {}):
@@ -167,6 +171,7 @@ func apply(d: Dictionary) -> void:
 		main.settlers.pending_xp = Array(d.guild_xp)
 	if d.has("hq_wall"):
 		m.set_wall(int(d.hq_wall[0]), float(d.hq_wall[1]))
+	m.hq_want = maxi(int(d.get("hq_want", m.HQ_START_GUARDS)), d.soldiers.filter(func(st): return st is Array and st.size() > 2 and bool(st[2])).size())
 	for st in d.soldiers:
 		if st is Array:
 			var ns: Dictionary = m._new_soldier(0, main.settlers.lager_door(), int(st[1]), String(st[0]))

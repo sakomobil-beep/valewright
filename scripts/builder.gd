@@ -1049,7 +1049,7 @@ func _update_cat_marks() -> void:
 			continue
 		var has_new: bool = (cb.get_meta("types") as Array).any(func(t): return new_types.has(t))
 		var vis: int = (cb.get_meta("types") as Array).filter(func(t): return economy.is_unlocked(t)).size()
-		cb.text = c.icon + " " + tr(c.key) + ("  %d" % vis if vis > 0 else "") + (" ✨" if has_new else "")
+		cb.text = c.icon + " " + tr(c.key) + (" ✨" if has_new else "")   # ohne Zahl (Kingman 05.12.)
 		cb.disabled = vis == 0
 		cb.tooltip_text = tr("UI_LOCKED_TIP") if vis == 0 else ""
 
@@ -1189,7 +1189,7 @@ func _show_tip(t: String, btn: Control) -> void:
 		var free_tool: bool = t in economy.TOOL_FREE
 		txt += "\n[color=#f0c466]" + tr("TIP_WORKER") + "[/color]  " + (tr("TIP_WORKER_FREE") if free_tool else tr("TIP_WORKER_TOOL") % UiIcons.bb("werkzeug", 16))
 	if economy.data.io.has(t):
-		var nm := func(k): return " / ".join(Array(String(k).split("|")).map(func(x): return (UiIcons.bb(x, 16) + " " + tr("ITEM_" + String(x).to_upper())) if economy.data.items.has(x) else String(x)))
+		var nm := func(k): return " / ".join(Array(String(k).split("|")).map(func(x): return (UiIcons.bb(x, 16) + " " + tr("ITEM_" + String(x).to_upper())) if economy.data.items.has(x) else (tr("ITEM_" + String(x).to_upper()) if tr("ITEM_" + String(x).to_upper()) != "ITEM_" + String(x).to_upper() else String(x))))
 		var ins: Array = economy.data.io[t][0]
 		var outs: Array = economy.data.io[t][1]
 		if not ins.is_empty():
@@ -1291,6 +1291,11 @@ func model(t: String, lvl := 0) -> Node3D:
 		wl.scale = Vector3.ONE * scale_of(t)
 		_shadows(wl)
 		return wl
+	elif t == "kaserne":
+		var ks: Node3D = Barracks.build()   # Langhaus mit Übungshof (scripts/barracks.gd, Kingman 05.12.)
+		ks.scale = Vector3.ONE * SCALE
+		_shadows(ks)
+		return ks
 	elif t == "wachstube":
 		var gh: Node3D = SmallTower.build()   # kleiner Wachturm mit Plattform (scripts/small_tower.gd) – ersetzt die alte Wachstube (Kingman, 03.12.)
 		gh.scale = Vector3.ONE * SCALE
@@ -2227,9 +2232,10 @@ func _slot_row(par: Control, kind: String, s) -> void:
 	_lbl(hb, tr(military.RANKS[s.kind][s.rank]), 14, Color(0.96, 0.9, 0.78), 140)
 	_lbl(hb, "★".repeat(int(s.rank) + 1) + "☆".repeat(military.max_rank(s.kind) - int(s.rank)), 13, C_GOLD)
 
+var _kas_tab := "ausb"
 func _military_panel(b: Dictionary) -> void:
 	var own: Array = military.soldiers.filter(func(s): return s.get("home") == b and s.state == "garrison")
-	var sig := "M%s|%s|%d|%d|%d|%s|%s" % [b.type, str(own.map(func(s): return [s.kind, s.rank])), int(b.get("trS", 0)), int(b.get("trB", 0)), int(b.get("promo", 0)), str(b.get("status", "")), str(b["in"]) if b.has("in") else ""]
+	var sig := "M%s|%s|%s|%d|%d|%d|%s|%s" % [(_kas_tab + str(military.kas_soldiers(b).map(func(x): return [x.rank, int(float(x.get("xp", 0.0)) * 20.0), x.get("drilling", false)]))) if b.type == "kaserne" else "", b.type, str(own.map(func(s): return [s.kind, s.rank])), int(b.get("trS", 0)), int(b.get("trB", 0)), int(b.get("promo", 0)), str(b.get("status", "")), str(b["in"]) if b.has("in") else ""]
 	if sig == _chip_sig:
 		return
 	_chip_sig = sig
@@ -2253,7 +2259,53 @@ func _military_panel(b: Dictionary) -> void:
 			for i in int(P.get(kind, 0)):
 				_slot_row(c2, kind, list[i] if i < list.size() else null)
 		return
-	# Kaserne: Ausbildungsaufträge und Ausrüstung
+	# Kaserne: Reiter „Ausbildung“ und „Soldaten“ (wer hält sich gerade hier auf? Kingman, 05.12.)
+	var here: Array = military.kas_soldiers(b)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	info_chips.add_child(tabs)
+	for tb in [["ausb", "🎓 " + tr("UI_TRAINING")], ["sold", "⚔️ " + tr("UI_KAS_TAB") + " %d" % here.size()]]:
+		var tbn := Button.new()
+		tbn.text = tb[1]
+		tbn.toggle_mode = true
+		tbn.button_pressed = _kas_tab == tb[0]
+		tbn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var key: String = tb[0]
+		tbn.pressed.connect(func():
+			_kas_tab = key
+			_chip_sig = "")
+		tabs.add_child(tbn)
+	if _kas_tab == "sold":
+		var cs := _hpcard(info_chips, Color(0.1, 0.18, 0.3, 0.45))
+		_lbl(cs, "⚔️ " + tr("UI_KAS_HERE"), 14, C_GOLD)
+		if here.is_empty():
+			_lbl(cs, tr("UI_KAS_NONE"), 12, C_DIM)
+		var cnt := {}
+		for x in here:
+			var kk := "%s|%d" % [x.kind, int(x.rank)]
+			cnt[kk] = int(cnt.get(kk, 0)) + 1
+		var ks: Array = cnt.keys()
+		ks.sort()
+		for kk in ks:
+			var kind: String = kk.get_slice("|", 0)
+			var names: Array = military.RANKS.get(kind, ["RANK_WAECHTER"])
+			_people_row(cs, UiIcons.item_tex(kind), "⚔️", tr(names[clampi(int(kk.get_slice("|", 1)), 0, names.size() - 1)]), int(cnt[kk]))
+		var dr: int = here.filter(func(x): return x.get("drilling", false)).size()
+		_lbl(cs, tr("UI_KAS_DRILL") % dr, 12, C_DIM)
+		# Übung: wie weit ist der nächste Aufstieg?
+		var best := -1.0
+		for x in here:
+			if int(x.rank) < mini(2, military.max_rank(x.kind)):
+				best = maxf(best, float(x.get("xp", 0.0)))
+		var cx := _hpcard(info_chips)
+		_lbl(cx, "⭐ " + tr("UI_KAS_NEXT"), 14, C_GOLD)
+		if best < 0.0:
+			_lbl(cx, tr("UI_KAS_ALLDONE"), 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		else:
+			var hx := HBoxContainer.new(); hx.add_theme_constant_override("separation", 8); cx.add_child(hx)
+			_bar(hx, best, 1.0, C_GOLD, 180)
+			_lbl(hx, "%d %%" % int(best * 100.0), 13, C_DIM)
+		return
 	var kb := Button.new()
 	kb.text = tr("FB_OPEN")
 	kb.add_theme_font_size_override("font_size", 15)
@@ -2339,7 +2391,7 @@ func _hq_panel() -> void:
 		return
 	var g: Array = military.hq_guards()
 	var idle: int = military.soldiers.filter(func(x): return x.owner == 0 and x.state == "idle").size()
-	var sig := "HQ%s|%s|%d|%s|%d|%d|%s|%s" % [_hq_tab, str(g.map(func(x): return [x.kind, x.rank])), idle, str(_stock_sections()) if _hq_tab == "lager" else "", military.wall, int(military.wall_t), str(military.wall_can_build()), _limit_sig() if _hq_tab == "grenzen" else ""]
+	var sig := "HQ%d|%s|%s|%d|%s|%d|%d|%s|%s|%s" % [military.hq_want if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else -1, _hq_tab, str(g.map(func(x): return [x.kind, x.rank])), idle, str(_stock_sections()) if _hq_tab == "lager" else "", military.wall, int(military.wall_t), str(military.wall_can_build()), _limit_sig() if _hq_tab == "grenzen" else "", _people_sig() if _hq_tab == "leute" else ""]
 	if sig == _chip_sig:
 		return
 	if _hq_tab == "lager":
@@ -2354,7 +2406,7 @@ func _hq_panel() -> void:
 	tabs.add_theme_constant_override("separation", 6)
 	info_chips.add_child(tabs)
 	info_chips.move_child(tabs, 0)
-	for tb in [["lager", "📦 " + tr("UI_HQ_TAB_STOCK")], ["grenzen", "⚖️ " + tr("UI_HQ_TAB_LIMIT")], ["wache", "🛡️ " + tr("UI_HQ_TAB_GUARD") + " %d/%d" % [g.size(), military.hq_slots()]], ["mauer", "🧱 " + tr("UI_HQ_TAB_WALL")]]:
+	for tb in [["lager", "📦 " + tr("UI_HQ_TAB_STOCK")], ["leute", "👥 " + tr("UI_HQ_TAB_PEOPLE")], ["grenzen", "⚖️ " + tr("UI_HQ_TAB_LIMIT")], ["wache", "🛡️ " + tr("UI_HQ_TAB_GUARD") + " %d/%d" % [g.size(), military.hq_want]], ["mauer", "🧱 " + tr("UI_HQ_TAB_WALL")]]:
 		var b := Button.new()
 		b.text = tb[1]
 		b.toggle_mode = true
@@ -2373,15 +2425,87 @@ func _hq_panel() -> void:
 	if _hq_tab == "grenzen":
 		_limit_panel()
 		return
+	if _hq_tab == "leute":
+		_people_panel()
+		return
 	var c := _hpcard(info_chips, Color(0.1, 0.18, 0.3, 0.45))
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 8); c.add_child(hb)
 	_lbl(hb, "🛡️ " + tr("UI_HQ_GUARD"), 14, C_GOLD, 150)
-	_bar(hb, g.size(), military.hq_slots(), C_OK if g.size() >= 2 else (C_BAD if g.is_empty() else C_GOLD), 120)
-	_lbl(hb, "%d/%d" % [g.size(), military.hq_slots()], 13, C_DIM)
-	for i in military.hq_slots():
+	_bar(hb, g.size(), military.hq_want, C_OK if g.size() >= military.hq_want else (C_BAD if g.is_empty() else C_GOLD), 120)
+	_lbl(hb, "%d/%d" % [g.size(), military.hq_want], 13, C_DIM)
+	# Regler: wie viele Soldaten sollen das Haupthaus bewachen? (Kingman, 05.12.)
+	var sb := HBoxContainer.new(); sb.add_theme_constant_override("separation", 8); c.add_child(sb)
+	_lbl(sb, tr("UI_HQ_WANT"), 13, Color(0.96, 0.9, 0.78), 150)
+	var sl := HSlider.new()
+	sl.min_value = military.HQ_START_GUARDS
+	sl.max_value = military.hq_max()
+	sl.step = 1
+	sl.value = military.hq_want
+	sl.custom_minimum_size = Vector2(150, 20)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sb.add_child(sl)
+	var sv := _lbl(sb, str(military.hq_want), 14, C_GOLD, 26)
+	sl.value_changed.connect(func(v: float):
+		military.hq_want = int(v)
+		sv.text = str(int(v)))
+	sl.drag_ended.connect(func(_ch: bool):
+		military.hq_auto()
+		_chip_sig = "")
+	for i in maxi(military.hq_want, g.size()):
 		_slot_row(c, "schwert", g[i] if i < g.size() else null)
 	_lbl(c, "🔄 " + tr("UI_HQ_AUTO") % idle, 13, Color(0.96, 0.9, 0.78)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl(c, tr("UI_HQ_GUARD_HINT"), 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+# ---------- Reiter „Bewohner“: wer hält sich gerade im Haupthaus auf? (Kingman, 05.12.) ----------
+func _hq_soldiers() -> Dictionary:
+	var res := {}   # "kind|rank" -> Anzahl (Wache im Haus + freie Kämpfer)
+	for x in military.soldiers:
+		if x.owner != 0 or x.w.get("dead", false) or not (x.state == "hq" or (x.state == "idle" and military.kas_of(x) == null)):
+			continue
+		var k := "%s|%d" % [x.kind, int(x.rank)]
+		res[k] = int(res.get(k, 0)) + 1
+	return res
+
+func _people_sig() -> String:
+	return "%d|%s|%s" % [economy.free_people(), str(economy.trained), str(_hq_soldiers())]
+
+func _people_row(par: Control, tex: Texture2D, emoji: String, name: String, n: int) -> void:
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 8); par.add_child(hb)
+	if tex:
+		var ic := TextureRect.new()
+		ic.texture = tex
+		ic.custom_minimum_size = Vector2(24, 24)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hb.add_child(ic)
+	else:
+		_lbl(hb, emoji, 18, Color.WHITE, 24)
+	_lbl(hb, name, 14, Color(0.96, 0.9, 0.78), 170)
+	_lbl(hb, "×%d" % n, 14, C_OK if n > 0 else C_DIM)
+
+func _people_panel() -> void:
+	var c := _hpcard(info_chips, Color(0.18, 0.14, 0.08, 0.45))
+	_lbl(c, "🧑 " + tr("UI_PPL_SETTLERS"), 14, C_GOLD)
+	_people_row(c, null, "🧑", tr("UI_PPL_FREE"), maxi(0, economy.free_people()))
+	var jobs: Array = economy.trained.keys()
+	jobs.sort()
+	if jobs.is_empty():
+		_lbl(c, tr("UI_PPL_NO_TRAINED"), 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for j in jobs:
+		_people_row(c, UiIcons.bld_tex(j), "🛠️", tr("UI_PPL_JOB") % tr(_key(j)), int(economy.trained[j]))
+	var c2 := _hpcard(info_chips, Color(0.1, 0.18, 0.3, 0.45))
+	_lbl(c2, "⚔️ " + tr("UI_PPL_SOLDIERS"), 14, C_GOLD)
+	var so := _hq_soldiers()
+	var ks: Array = so.keys()
+	ks.sort()
+	if ks.is_empty():
+		_lbl(c2, tr("UI_PPL_NO_SOLDIERS"), 12, C_DIM)
+	for k in ks:
+		var kind: String = k.get_slice("|", 0)
+		var rk: int = int(k.get_slice("|", 1))
+		var names: Array = military.RANKS.get(kind, ["RANK_WAECHTER"])
+		_people_row(c2, UiIcons.item_tex(kind), "⚔️", tr(names[clampi(rk, 0, names.size() - 1)]), int(so[k]))
+	_lbl(c, tr("UI_PPL_HINT"), 12, C_DIM).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 # Waren, die im Spiel hergestellt werden (für die Lagergrenzen)
 func _limit_items() -> Array:

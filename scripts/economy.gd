@@ -348,6 +348,14 @@ func _check_problems(dt: float) -> void:
 		message.emit(tr("NOTE_NO_FOOD"))
 	if not low:
 		_food_note = false
+	# Werkzeug aus (Kingman 05.12.): Hinweis, wie man wieder welches bekommt – höchstens alle 5 Minuten
+	_tool_t = maxf(0.0, _tool_t - 3.0)
+	if int(stock.get("werkzeug", 0)) <= 0 and _tool_t <= 0.0 and buildings.any(func(b): return String(b.get("status", "")) == "ST_NO_TOOL" and not b.get("removed", false)):
+		_tool_t = 300.0
+		var has_chain: bool = buildings.any(func(b): return b.type == "schmied" and b.build >= 1.0 and not b.get("removed", false))
+		message.emit(tr("NOTE_NO_TOOLS_SMITH") if has_chain else tr("NOTE_NO_TOOLS"))
+
+var _tool_t := 0.0
 
 func home_cap() -> int:
 	var n := BASE_HOMES
@@ -358,6 +366,36 @@ func home_cap() -> int:
 
 func used_people() -> int:
 	return pop_src.used_people() if pop_src else 0
+
+# Ausgebildete Arbeiter ohne Betrieb warten im Haupthaus (Kingman, 05.12.): Beruf -> Anzahl.
+# Sie behalten Ausbildung und Werkzeug und nehmen die nächste Stelle ihres Berufs ohne neues Werkzeug an.
+var trained := {}
+func trained_n() -> int:
+	var n := 0
+	for k in trained:
+		n += int(trained[k])
+	return n
+
+func add_trained(job: String) -> void:
+	trained[job] = int(trained.get(job, 0)) + 1
+	changed.emit()
+
+func take_trained(job: String) -> bool:
+	if int(trained.get(job, 0)) < 1:
+		return false
+	trained[job] = int(trained[job]) - 1
+	if int(trained[job]) <= 0:
+		trained.erase(job)
+	changed.emit()
+	return true
+
+# Niemand frei: der Fachmann mit den meisten Wartenden wird umgeschult
+func retrain() -> bool:
+	var best := ""
+	for k in trained:
+		if best == "" or int(trained[k]) > int(trained[best]):
+			best = k
+	return best != "" and take_trained(best)
 
 func free_people() -> int:
 	return residents - used_people()

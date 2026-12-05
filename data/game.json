@@ -998,13 +998,10 @@
   "kaserne": [
    [
     "schwert",
-    "schild",
-    "bogen",
-    "pfeile",
-    "muenzen"
+    "schild"
    ],
    [
-    "⚔️ Kämpfer"
+    "kaempfer"
    ]
   ],
   "raeucherei": [
@@ -1208,7 +1205,7 @@
   "golderz": 0,
   "muenzen": 0,
   "karren": 0,
-  "kampfstock": 2,
+  "kampfstock": 0,
   "werkzeug": 20,
   "hopfen": 0,
   "bier": 0,

@@ -8,7 +8,6 @@ var mission := 0            # 0 = keine, -1 = Tutorial, 1..4 = Kapitel
 var done := false
 var step := 0               # Tutorial-Schritt
 var next_btn: Button
-var skip_btn: Button
 var close_btn: Button
 var _manual_ok := false
 var panel: PanelContainer
@@ -140,10 +139,7 @@ func setup(layer: CanvasLayer) -> void:
 		next_btn.text = tr("TUT_NEXT")
 		next_btn.pressed.connect(func(): _manual_ok = true)
 		hb.add_child(next_btn)
-		skip_btn = Button.new()
-		skip_btn.text = tr("TUT_SKIP")
-		skip_btn.pressed.connect(func(): _manual_ok = true; step = mini(step + 1, tutorial_steps().size() - 1))
-		hb.add_child(skip_btn)
+		# kein „Überspringen“ mehr: das Tutorial wird komplett durchgespielt (Kingman, 05.12.)
 		# am Ende: Tutorial schließen und als freies Spiel weiterspielen
 		close_btn = Button.new()
 		close_btn.text = "✔ " + tr("TUT_CLOSE")
@@ -299,7 +295,6 @@ func _tutorial() -> void:
 	var last := step == steps.size() - 1
 	if next_btn:
 		next_btn.visible = steps[step][1] == null and not last
-		skip_btn.visible = not last
 		close_btn.visible = last
 	_arrow_at = _tut_target(step)
 	_tut_arrow(_arrow_at)

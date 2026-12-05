@@ -576,7 +576,13 @@ func release(b: Dictionary) -> void:
 		if w.get("home") == b:
 			w.home = null
 			w.node.visible = true
-			w.q = [{"go": lager_door()}, {"fn": func(): _remove(w)}]
+			# Fachleute behalten Beruf und Werkzeug und warten im Haupthaus auf eine neue Stelle (Kingman, 05.12.)
+			var job: String = String(w.get("job", ""))
+			var keep: bool = int(b.get("owner", 0)) == 0 and b.type != "wohnhaus" and job == b.type and not w.get("dead", false)
+			w.q = [{"go": lager_door()}, {"fn": func():
+				if keep:
+					economy.add_trained(job)
+				_remove(w)}]
 
 # Grundriss eines Gebäudes für die Wegfindung (wie groß es wirklich ist)
 func foot(t: String) -> float:
@@ -693,18 +699,21 @@ func _on_built(b: Dictionary) -> void:
 		# Jeder neue Arbeiter braucht Werkzeug
 		if b.get("loaded", false):
 			pass
-		elif not economy.take_person():
+		elif economy.take_trained(b.type):
+			pass   # ausgebildeter Arbeiter aus dem Haupthaus – bringt sein Werkzeug mit (Kingman, 05.12.)
+		elif not economy.take_person() and economy.trained_n() < 1:
 			b.status = "ST_NO_PEOPLE"
 			get_tree().create_timer(5.0).timeout.connect(func(): _on_built(b))
 			return
-		elif b.type in economy.TOOL_FREE:
-			pass   # Werkzeugkette und Grundstoffe brauchen kein Werkzeug (sonst Sackgasse)
-		elif economy.stock.get("werkzeug", 0) < 1:
-			b.status = "ST_NO_TOOL"
+		elif not (b.type in economy.TOOL_FREE) and economy.stock.get("werkzeug", 0) < 1:
+			b.status = "ST_NO_TOOL"   # Werkzeugkette und Grundstoffe brauchen kein Werkzeug (sonst Sackgasse)
 			get_tree().create_timer(5.0).timeout.connect(func(): _on_built(b))
 			return
 		else:
-			economy.stock.werkzeug -= 1
+			if economy.free_people() < 1:
+				economy.retrain()   # niemand frei: ein wartender Fachmann wird umgeschult
+			if not (b.type in economy.TOOL_FREE):
+				economy.stock.werkzeug -= 1
 			economy.changed.emit()
 		var job: String = b.type if ResourceLoader.exists("res://models/w_%s.glb" % b.type) else "traeger"
 		var w := spawn(job, lager_door())
@@ -1432,9 +1441,13 @@ func _remove(w: Dictionary) -> void:
 func used_people() -> int:
 	var n := 0
 	for w in workers:
-		if w.get("dead", false) or w.role in ["bauarbeiter", "soldat", "kind", "dorf"] or w.get("hq", false) or (w.get("home") != null and not w.get("second", false)):
+		if w.get("dead", false) or w.role in ["bauarbeiter", "soldat", "kind", "dorf"] or w.get("hq", false):
 			continue   # Haupthaus-Träger sind ein Geschenk und zählen nicht
+		var h = w.get("home")
+		if h != null and h.get("type") == "wohnhaus" and not w.get("second", false):
+			continue   # erster Nachbarschaftshelfer ist fest und zählt nicht
 		n += 1
+	n += economy.trained_n()   # wartende Fachleute im Haupthaus
 	n += int(economy.builders_n)
 	if military:
 		n += military.soldiers.filter(func(s): return s.owner == 0).size()

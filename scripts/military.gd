@@ -40,7 +40,8 @@ var builder: Node3D
 var n := 0
 var _half := 0.0
 var owner_grid := PackedInt32Array()
-var stable := true   # beim Laden aus: dann zählt nur der nächste Turm (der alte Verlauf ist nicht gespeichert)
+var stable := true
+var _hq_was_alarm := false   # beim Laden aus: dann zählt nur der nächste Turm (der alte Verlauf ist nicht gespeichert)
 var claims: Array = []          # {pos, r, owner, b}
 var soldiers: Array = []        # {w (settlers-Eintrag), owner, str, home, state}
 var ais: Array = []             # {id, name, lager, buildings, reserve, timers, diff}
@@ -475,7 +476,7 @@ func _retreat(s: Dictionary) -> void:
 	s.erase("from")
 	var k = _kaserne()
 	if k != null:
-		s.w.q = [{"go": settlers.door_of(k)}]
+		s.w.q = [{"go": Barracks.gate(k)}]
 		return
 	if fr != null and not fr.get("destroyed", false) and fr.get("owner", 0) == 0 and slot_free(fr, s):
 		s.state = "moving"
@@ -651,6 +652,10 @@ var wall := 0          # fertige Stufe
 var wall_t := 0.0      # Restzeit des laufenden Ausbaus (0 = keiner)
 var _wall_node: Node3D
 
+var hq_want := HQ_START_GUARDS   # Regler im Reiter „Wache“: so viele Soldaten bewachen das Haupthaus (Kingman, 05.12.)
+func hq_max() -> int:
+	return 8 + hq_slots()
+
 func hq_slots() -> int:
 	var n := HQ_SLOTS
 	for i in range(1, wall + 1):
@@ -782,44 +787,42 @@ func hq_post(s: Dictionary) -> void:
 # Fertig geübte freie Soldaten (oder alle, wenn es keine Kaserne gibt) stellen sich dazu, bis alle Plätze voll sind.
 # Braucht ein Turm oder ein Angriff Leute, gehen zuerst die zusätzlichen Wächter – 2 bleiben immer.
 func hq_auto() -> void:
-	var kz = _kaserne()
-	if kz != null:   # Kaserne steht: zusätzliche Wächter ohne Waffenknecht-Rang gehen zurück zum Üben (die 2 festen bleiben)
-		var back := false
-		for x in hq_spare():
-			if int(x.rank) < mini(2, max_rank(x.kind)):
-				x.state = "idle"
-				x.w.q = []
-				back = true
-		if back:
-			_place_hq_guards()
+	hq_want = clampi(hq_want, HQ_START_GUARDS, hq_max())
 	var g := hq_guards()
-	var slots := hq_slots()
-	if g.size() >= slots:
+	if g.size() > hq_want:   # Regler heruntergesetzt: die Schwächsten gehen zurück (in die Kaserne)
+		for x in hq_spare():
+			x.state = "idle"
+			x.w.q = []
+		_place_hq_guards()
 		return
-	var cand: Array = soldiers.filter(func(x): return x.owner == 0 and x.state == "idle" and x.w.q.is_empty())
+	if g.size() >= hq_want:
+		return
+	var cand: Array = soldiers.filter(func(x): return x.owner == 0 and x.state == "idle")
 	cand.sort_custom(func(a, b): return float(a.str) > float(b.str))
 	var n := g.size()
 	for x in cand:
-		if n >= slots:
+		if n >= hq_want:
 			break
-		var trained: bool = kz == null or int(x.rank) >= mini(2, max_rank(x.kind))
-		if n < HQ_START_GUARDS or trained:
-			x.state = "hq"
-			x.home = null
-			n += 1
+		_kas_leave(x)
+		x.state = "hq"
+		x.home = null
+		x.w.q = []
+		n += 1
 	if n != g.size():
 		_place_hq_guards()
 
+# Wächter über der eingestellten Zahl (nur nach dem Herunterregeln) – die Wache selbst bleibt immer am Haupthaus
 func hq_spare() -> Array:
 	var g := hq_guards()
-	if g.size() <= HQ_START_GUARDS:
+	if g.size() <= hq_want:
 		return []
 	g.sort_custom(func(a, b): return float(a.str) < float(b.str))
-	return g.slice(0, g.size() - HQ_START_GUARDS)
+	return g.slice(0, g.size() - hq_want)
 
 func hq_call_up() -> bool:
-	if hq_guards().size() >= hq_slots():
+	if hq_guards().size() >= hq_max():
 		return false
+	hq_want = maxi(hq_want, hq_guards().size() + 1)
 	var best = null
 	for x in soldiers:
 		if x.owner == 0 and x.state == "idle" and (best == null or float(x.str) > float(best.str)):
@@ -846,12 +849,38 @@ func _place_hq_guards() -> void:
 	out = out.normalized() if out.length() > 0.1 else Vector3(0, 0, 1)
 	var side := Vector3(out.z, 0, -out.x)
 	var g := hq_guards()
+	var alarm := _hq_alarm()
 	for i in g.size():
-		# links und rechts vom Eingang, etwas abgerückt (die Träger gehen in der Mitte durch)
+		var gs: Dictionary = g[i]
+		if not alarm:
+			# Friedenszeit (Kingman 05.12.): die Wachen sind im Haupthaus stationiert – sie gehen hinein
+			if gs.get("hq_in", false) and not gs.w.node.visible:
+				continue
+			gs.w.q = [{"go": door}, {"fn": _go_inside.bind(gs)}]
+			continue
+		# Angriff aufs Haupthaus: die Wachen kommen heraus, links und rechts vom Eingang
+		if not gs.w.node.visible:
+			gs.w.node.position = door
+			gs.w.node.visible = true
+		gs.hq_in = false
 		var k: float = (2.4 + float(i / 2) * 1.0) * (1.0 if i % 2 == 0 else -1.0)
 		var p: Vector3 = door + side * k + out * 0.9
 		p.y = terrain.height(p.x, p.z)
-		g[i].w.q = [{"go": p}, {"face": p + out * 10.0}]
+		gs.w.q = [{"go": p}, {"face": p + out * 10.0}]
+
+func _idle_inside(s: Dictionary) -> void:
+	if s.state == "idle" and not _hq_alarm() and _kaserne() == null:
+		s.hq_in = true
+		s.w.node.visible = false
+
+func _go_inside(gs: Dictionary) -> void:
+	if gs.state == "hq" and not _hq_alarm():
+		gs.hq_in = true
+		gs.w.node.visible = false
+
+# Feinde unterwegs zum Haupthaus oder schon davor?
+func _hq_alarm() -> bool:
+	return soldiers.any(func(x): return x.owner != 0 and (x.state == "attack" or x.state == "arrived") and x.get("target") is Dictionary and x.target.get("type", "") == "lager" and int(x.target.get("owner", 0)) == 0)
 
 func _free_soldier(owner: int):
 	for s in soldiers:
@@ -914,9 +943,16 @@ func _barracks(dt: float) -> void:
 		if s.owner != 0:
 			continue
 		# Soldaten essen nichts mehr (Kingman, 03.12.) – kein Hunger, keine halbe Stärke
-		var kz = _kaserne()
+		var kz = kas_of(s)
+		if s.state != "idle" and (s.get("kas_in", false) or s.has("kas")):
+			_kas_leave(s)   # zu Turm, Angriff oder Wache: kommt sichtbar aus der Kaserne
+		if s.state == "idle" and kz == null and (s.get("kas_in", false) or s.get("drilling", false)):
+			_kas_leave(s)   # Kaserne abgerissen oder erobert: zurück zum Haupthaus
 		if s.state == "idle" and kz != null:
-			_drill(s, kz)
+			if _hq_alarm():
+				_kas_leave(s)
+			else:
+				_drill(s, kz)
 		if s.state == "idle" and s.rank < mini(2, max_rank(s.kind)) and kz != null:
 			s.xp = float(s.get("xp", 0.0)) + dt / (300.0 * tf)
 			if s.xp >= 1.0:
@@ -954,26 +990,114 @@ func _place_on_post(s: Dictionary, b: Dictionary) -> void:
 		s.w.on_post = true
 		return
 
-# Übung auf dem Kasernenhof (wie soldierAI im Browser) – jeder Kämpfer hat seinen festen Übungsplatz:
-# Bogenschützen im Hof vor der Zielscheibe, Schwertkämpfer vor den Strohpuppen (nicht im Zaun, nicht aufeinander)
-const DRILL_BOW := [[-0.45, 2.0], [0.05, 2.05], [-0.45, 1.55], [0.05, 1.6], [0.55, 2.0], [0.55, 1.55]]
-const DRILL_SWORD := [[1.8, 3.2], [2.3, 3.2], [1.8, 3.75], [2.3, 3.75], [1.8, 4.3], [2.3, 4.3]]
+# ---------- Kaserne: freie Soldaten warten im Haus, zwei bis drei üben sichtbar an den Strohpuppen (Kingman, 05.12.) ----------
+const DRILL_SHIFT := 50.0   # Sekunden, dann wird an den Puppen gewechselt
+func _kas_ok(k) -> bool:
+	return k is Dictionary and k.get("type", "") == "kaserne" and float(k.get("build", 0.0)) >= 1.0 and not k.get("removed", false) and int(k.get("owner", 0)) == 0 and is_instance_valid(k.get("node"))
+
+# In welcher Kaserne ist der freie Soldat zu Hause? (die nächste; null = keine Kaserne → Haupthaus)
+func kas_of(s: Dictionary):
+	if s.state != "idle":
+		return null
+	var k = s.get("kas")
+	if _kas_ok(k):
+		return k
+	var best = null
+	for b in economy.buildings:
+		if _kas_ok(b) and (best == null or b.pos.distance_squared_to(s.w.node.position) < best.pos.distance_squared_to(s.w.node.position)):
+			best = b
+	s.kas = best
+	return best
+
+func kas_soldiers(k: Dictionary) -> Array:
+	return soldiers.filter(func(x): return x.owner == 0 and x.state == "idle" and x.get("kas") == k and not x.w.get("dead", false))
+
+# Soldat verlässt die Kaserne (Turm, Angriff, Wache, Alarm): sichtbar an der Tür
+func _kas_leave(s: Dictionary) -> void:
+	if s.get("kas_in", false):
+		var k = s.get("kas")
+		if not s.w.node.visible:
+			var p: Vector3 = Barracks.gate(k) if (k is Dictionary and is_instance_valid(k.get("node"))) else settlers.lager_door()
+			p.y = terrain.height(p.x, p.z)
+			s.w.node.position = p
+			s.w.node.visible = true
+	s.kas_in = false
+	s.drilling = false
+	s.erase("kas")
+
+func _kas_inside(s: Dictionary, k: Dictionary) -> void:
+	if s.state == "idle" and s.get("kas") == k and _kas_ok(k) and not _hq_alarm():
+		s.kas_in = true
+		s.w.node.visible = false
+
 func _drill(s: Dictionary, k: Dictionary) -> void:
 	var w: Dictionary = s.w
+	var mates: Array = kas_soldiers(k)
+	var n: int = mates.size()
+	var i: int = maxi(0, mates.find(s))
+	var slots: int = Barracks.DUMMIES.size()
+	var off: int = int(time / DRILL_SHIFT) % maxi(1, n)
+	var pos: int = (i - off + n) % maxi(1, n)
+	var active: bool = pos < mini(slots, 3) and (n > 1 or true)
+	if active != s.get("drilling", false) and (active or not w.q.is_empty()):
+		w.q = []   # Schichtwechsel
+	s.drilling = active
 	if not w.q.is_empty():
 		return
-	var bow: bool = s.get("kind", "") == "bogen"
-	var mates: Array = soldiers.filter(func(x): return x.owner == 0 and x.state == "idle" and (x.get("kind", "") == "bogen") == bow)
-	var i: int = maxi(0, mates.find(s))
-	var slots: Array = DRILL_BOW if bow else DRILL_SWORD
-	var sl: Array = slots[i % slots.size()]
-	var sc: float = k.node.scale.x
-	var jit := Vector3(randf_range(-0.04, 0.04), 0, randf_range(-0.04, 0.04)) if i >= slots.size() else Vector3.ZERO
-	var spot: Vector3 = (Vector3(sl[0], 0, sl[1]) + jit).rotated(Vector3.UP, k.node.rotation.y) * sc + k.pos
-	var tgt: Vector3 = Vector3(-1.6, 0, 1.2) if bow else Vector3(sl[0], 0, 2.6)   # Zielscheibe / eigene Strohpuppe
-	var look: Vector3 = tgt.rotated(Vector3.UP, k.node.rotation.y) * sc + k.pos
-	spot.y = terrain.height(spot.x, spot.z)
-	w.q = [{"go": spot}, {"face": look}, {"anim": "shoot" if bow else "chop", "wait": 2.0 + randf() * 2.0}]
+	if active:
+		if s.get("kas_in", false) and not w.node.visible:
+			var d: Vector3 = Barracks.house_door(k)
+			d.y = terrain.height(d.x, d.z)
+			w.node.position = d
+			w.node.visible = true
+		s.kas_in = false
+		var spot: Vector3 = Barracks.drill_spot(k, pos)
+		spot.y = terrain.height(spot.x, spot.z)
+		var look: Vector3 = Barracks.dummy_pos(k, pos)
+		if w.node.position.distance_to(spot) > 0.5:
+			var far: bool = w.node.position.distance_to(k.pos) > 9.0
+			w.q = ([{"go": Barracks.gate(k)}] if far else []) + [{"walk": spot, "checked": true}, {"face": look}]
+		else:
+			w.q = [{"face": look}, {"anim": "chop", "wait": 2.0 + randf() * 2.0}, {"wait": 0.6 + randf()}]
+	elif not s.get("kas_in", false):
+		var far2: bool = w.node.position.distance_to(k.pos) > 9.0
+		w.q = ([{"go": Barracks.gate(k)}] if far2 else []) + [{"walk": Barracks.house_door(k), "checked": true}, {"fn": _kas_inside.bind(s, k)}]
+
+# KI-Kasernen: zwei Kämpfer üben sichtbar an den Strohpuppen (nur Schau – zählen nicht als Soldaten)
+var _deko: Array = []
+var _deko_t := 0.0
+func _ai_deko(dt: float) -> void:
+	_deko_t -= dt
+	if _deko_t > 0.0:
+		return
+	_deko_t = 3.0
+	for d in _deko.duplicate():
+		var b: Dictionary = d.b
+		var ai: Dictionary = b.ai
+		if b.get("destroyed", false) or not is_instance_valid(b.get("node")) or not ai.alive or not (b in ai.buildings):
+			for w in d.ws:
+				settlers._remove(w)
+			_deko.erase(d)
+			continue
+		for i in d.ws.size():
+			var w: Dictionary = d.ws[i]
+			if w.q.is_empty():
+				w.q = [{"face": Barracks.dummy_pos(b, i)}, {"anim": "chop", "wait": 2.0 + randf() * 2.0}, {"wait": 0.5 + randf()}]
+	for ai in ais:
+		if not ai.alive:
+			continue
+		for b in ai.buildings:
+			if b.type != "kaserne" or b.get("destroyed", false) or float(b.get("build", 1.0)) < 1.0 or not is_instance_valid(b.get("node")) or _deko.any(func(d): return d.b == b):
+				continue
+			var ws: Array = []
+			for i in 2:
+				var p: Vector3 = Barracks.drill_spot(b, i)
+				p.y = terrain.height(p.x, p.z)
+				var w: Dictionary = settlers.spawn("waechter", p)
+				w.role = "soldat"
+				_sash(w.node, OWNER_COL[ai.id])
+				ws.append(w)
+			_deko.append({"b": b, "ws": ws})
 
 func _kaserne():
 	for b in economy.buildings:
@@ -1024,10 +1148,12 @@ func keep_of(b: Dictionary) -> int:
 func hq_min(ai: Dictionary) -> int:
 	return int(HQ_MIN.get(String(ai.diff), 6))
 
-# Liegt das Ziel höchstens REACH Meter hinter der Grenze von owner?
+# Erreichbar, wenn das Gebiet des Ziels höchstens REACH Meter von der eigenen Grenze entfernt ist
+# (ein Turm steht ja mitten in seinem Gebiet – bei aneinanderstoßenden Grenzen ist er immer erreichbar)
 func in_reach(owner: int, b: Dictionary) -> bool:
+	var tr_: float = float(CLAIM.get(b.type, 30.0))
 	for c in claims:
-		if c.owner == owner and Vector2(c.pos.x - b.pos.x, c.pos.z - b.pos.z).length() - float(c.r) <= REACH:
+		if c.owner == owner and Vector2(c.pos.x - b.pos.x, c.pos.z - b.pos.z).length() - float(c.r) - tr_ <= REACH:
 			return true
 	return false
 
@@ -1486,7 +1612,7 @@ func _ai_targets(ai: Dictionary) -> Array:
 		if b.type == "lager":
 			dsum = 10.0 * int(b.garrison)
 		out.append({"b": b, "near": near, "def": dsum, "arch": defs.any(func(x): return x.get("kind", "") == "bogen"), "n": maxi(defs.size(), int(b.get("garrison", 0)))})
-	return out.filter(func(t): return t.near <= REACH)   # gleiche Reichweite wie für den Spieler
+	return out.filter(func(t): return t.near - float(CLAIM.get(t.b.type, 30.0)) <= REACH)   # gleiche Reichweite wie für den Spieler
 
 # Was die KI zum Angriff schicken kann: Lager über der Haupthaus-Wache + Türme über der halben Besatzung (wie beim Spieler)
 func _ai_avail(ai: Dictionary) -> Array:
@@ -1616,6 +1742,7 @@ func _process(dt: float) -> void:
 	_fight(dt)
 	for ai in ais:
 		_ai_tick(ai, dt)
+	_ai_deko(dt)
 	# zurückgekehrte KI-Kämpfer gehen wieder ins Lager
 	for s in soldiers.duplicate():
 		if s.owner > 0 and s.state == "returning" and s.w.q.is_empty():
@@ -1631,11 +1758,26 @@ func _process(dt: float) -> void:
 	if _hq_chk <= 0.0:
 		_hq_chk = 4.0
 		var g := hq_guards()
-		if g.any(func(s): return s.w.q.is_empty() and s.w.node.position.distance_to(settlers.lager_door()) > 4.5):
+		var alarm := _hq_alarm()
+		if alarm != _hq_was_alarm or g.any(func(s): return s.w.q.is_empty() and (s.w.node.position.distance_to(settlers.lager_door()) > 4.5 or (not alarm and s.w.node.visible))):
+			_hq_was_alarm = alarm
 			_place_hq_guards()
 	# Spieler-Lager wird von freien Soldaten verteidigt: Gegner am Lager kämpfen gegen sie
+	var al := _hq_alarm()
+	var kz = _kaserne()
+	# wer das Haupthaus verlässt (Turm, Angriff, Übung in der Kaserne), kommt sichtbar zur Tür heraus
 	for s in soldiers:
-		if s.owner == 0 and s.state == "idle" and s.w.q.is_empty() and s.w.node.position.distance_to(settlers.lager_door()) > 6.0:
+		if s.get("hq_in", false) and (s.state not in ["hq", "idle"] or al or (s.state == "idle" and kz != null)):
+			s.hq_in = false
+			if not s.w.node.visible and s.state != "garrison":
+				s.w.node.position = settlers.lager_door()
+				s.w.node.visible = true
+	for s in soldiers:
+		if s.owner != 0 or s.state != "idle" or not s.w.q.is_empty():
+			continue
+		if not al and kz == null and s.w.node.visible:
+			s.w.q = [{"go": settlers.lager_door()}, {"fn": _idle_inside.bind(s)}]   # freie Kämpfer warten im Haupthaus (ohne Kaserne)
+		elif al and s.w.node.position.distance_to(settlers.lager_door()) > 6.0:
 			s.w.q = [{"go": settlers.lager_door() + Vector3(randf_range(-3, 3), 0, randf_range(1, 3))}]
 
 # ---------- Laden ----------
