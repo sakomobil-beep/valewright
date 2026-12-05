@@ -175,7 +175,7 @@ MENU_BY	ein Spiel von	a game by
 MENU_CONTINUE_GAME	Weiterspielen	Continue
 CONT_INFO	%s · %s · Spielzeit %s	%s · %s · played %s
 NEWS_T	Neu in %s	New in %s
-NEWS_LINES	Neues Menü-Design\nIntro „Ein Tal erwacht“ in der Spielwelt\nDorf als Kulisse im Hauptmenü\nWeiterspielen mit einem Klick	New menu design\nIntro “A valley awakens” in the game world\nVillage backdrop in the main menu\nContinue with one click
+NEWS_LINES	Die KI rüstet auf und greift an\nEroberte Gebäude werden übernommen\nAngriff nur nahe der Grenze\nNeue Intro-Musik	The AI arms itself and attacks\nConquered buildings are taken over\nAttacks only near your border\nNew intro music
 MENU_PAUSE	⏸ Pause	⏸ Paused
 MENU_CONTINUE	▶ Weiterspielen	▶ Continue
 MENU_MAIN	🏠 Hauptmenü	🏠 Main Menu
@@ -437,6 +437,10 @@ MG_UNLOCK	🔓 Gebäude	🔓 Buildings
 MGV_SCHRITT	Nach und nach freischalten	Unlock step by step
 MGV_ALLE	Alles von Anfang an	Everything from the start
 MSG_PEACE	🕊️ Friedliches Spiel – keine Kämpfe	🕊️ Peaceful game – no battles
+UI_TOO_FAR	🚫 Zu weit weg – baue erst einen Turm näher heran	🚫 Too far away – build a tower closer first
+MSG_TOO_FAR	🚫 Zu weit weg – angreifen geht nur nahe deiner Grenze	🚫 Too far – you can only attack near your border
+MSG_TAKEN_OVER	🏘️ %d Gebäude übernommen!	🏘️ %d buildings taken over!
+MSG_LOST_BUILDINGS	😟 %d Gebäude an %s verloren	😟 %d buildings lost to %s
 ST_HARVEST	Erntet Getreide	Harvesting grain
 ST_SOW	Sät	Sowing
 ST_WAIT_RIPE	Wartet, bis das Getreide reif ist	Waiting for the grain to ripen

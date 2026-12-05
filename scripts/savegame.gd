@@ -55,6 +55,7 @@ func save(slot: String) -> void:
 	d.fight_stats = m.fstats
 	d.ais = m.ais.map(func(a): return {"id": a.id, "diff": a.diff, "alive": a.alive, "pos": _v(a.pos),
 		"lager": a.lager.garrison, "peaceful": a.get("peaceful", false), "t_grow": a.t_grow, "t_expand": a.t_expand, "t_attack": a.t_attack,
+		"rank": int(a.get("rank", 0)), "drill": float(a.get("drill", 0.0)), "hq_lost": int(a.get("hq_lost", 0)),
 		"towers": a.buildings.filter(func(b): return b.type == "wachturm").map(func(b): return {"pos": _v(b.pos), "g": b.garrison}),
 		"eco": m.aie.save(a) if a.alive and a.has("eco") else {}})
 	# Absturzschutz: erst in eine Temp-Datei schreiben, dann umbenennen –
@@ -82,6 +83,7 @@ func apply(d: Dictionary) -> void:
 	var t: Node3D = main.terrain
 	var m: Node3D = main.military
 	var bld: Node3D = main.builder
+	m.stable = false
 	for k in d.stock:
 		e.stock[k] = int(d.stock[k])
 	if int(e.stock.get("kampfstock", 0)) > 0:   # Kampfstöcke gibt es nicht mehr → je 1 Brett zurück
@@ -181,6 +183,7 @@ func apply(d: Dictionary) -> void:
 	for a in d.ais:
 		m.load_ai(a)
 	m.recompute()
+	m.stable = true
 	main.missions.mission = int(d.get("mission", 0))
 	main.missions.step = int(d.get("step", 0))
 	main.missions.done = bool(d.get("mission_done", false))

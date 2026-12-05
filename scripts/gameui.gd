@@ -450,6 +450,18 @@ func _intro_world(sfx) -> void:
 	_intro.move_child(_iw.black, -1)   # Blende liegt über allem
 	if village:
 		village.set_all(0.0)
+	# Ton „Melodie“ (Kingman 05.12., Variante B): jedes Haus spielt einen Glockenton, die Töne steigen mit dem Dorf,
+	# darunter Streicher und Morgengeräusche, zum Titel ein Bläser-Akkord mit Glitzern. Fertig gemischt im Takt
+	# der Bilder (sounds/intro_tal.ogg, Hörprobe Intro-Ton-B_Melodie.mp3) – ersetzt die einzelnen Klopfer und das Horn.
+	var snd: AudioStream = load("res://sounds/intro_tal.ogg")
+	if snd:
+		var ap := AudioStreamPlayer.new()
+		ap.stream = snd
+		ap.volume_db = -2.0
+		add_child(ap)
+		ap.play()
+		ap.finished.connect(ap.queue_free)
+		_iw.audio = ap
 	_intro_set(0.0)
 
 static func _ez(x: float) -> float:
@@ -492,8 +504,7 @@ func _intro_set(t: float) -> void:
 	if village:
 		for i in village.count():
 			var d := t - (IW_RISE + i * IW_RISE_STEP)
-			if village.rise(i, d / 0.6) and _iw.sfx:
-				_iw.sfx.play("chop", -15.0)
+			village.rise(i, d / 0.6)
 	# Titel: Buchstaben fallen an ihren Platz
 	var letters: Array = _iw.letters
 	var kk: float = _iw.k
@@ -506,10 +517,6 @@ func _intro_set(t: float) -> void:
 		l.position.y = -46.0 * kk * (1.0 - back)
 	(_iw.halo as Control).modulate.a = _ez((t - IW_TITLE) / 0.8) * (1.0 - _ez((t - 7.5) / 0.6))
 	(_iw.shine as ShaderMaterial).set_shader_parameter("pos", lerpf(-0.15, 1.2, clampf((t - 6.5) / 0.95, 0.0, 1.0)) if t > 6.5 else -1.0)
-	if t >= 6.4 and not _iw.horn:
-		_iw.horn = true
-		if _iw.sfx:
-			_iw.sfx.play("horn", -6.0)
 	(_iw.sub as Label).modulate.a = _ez((t - 6.6) / 0.6) * (1.0 - _ez((t - 7.4) / 0.4))
 	# Titel gleitet an seinen Platz im Menü, Balken fahren weg, Menü blendet ein
 	var gl := _ez((t - 7.6) / 0.95)
@@ -553,6 +560,11 @@ func _end_intro() -> void:
 		if _iw.sky:
 			_iw.sky.sky_top_color = _iw.sky0[0]
 			_iw.sky.sky_horizon_color = _iw.sky0[1]
+	var ap = _iw.get("audio")
+	if ap and is_instance_valid(ap) and ap.playing and float(_iw.get("t", 0.0)) < IW_LEN - 0.1:
+		var ft := create_tween()   # übersprungen: Ton sanft ausblenden statt abreißen
+		ft.tween_property(ap, "volume_db", -40.0, 0.5)
+		ft.tween_callback(ap.queue_free)
 	var had_menu: bool = _iw.get("menu", false)
 	_iw = {}
 	if village:

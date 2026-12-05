@@ -1845,7 +1845,10 @@ func _process(_dt: float) -> void:
 				att_sl[kk].value = mini(av[kk], 5)
 		_att_for = e
 		att_box.visible = not military.peace()
-		attack_btn.text = tr("UI_ATTACK") % int(att_sl.S.value + att_sl.B.value)
+		var reach: bool = military.in_reach(0, e)   # nur nahe der eigenen Grenze (Kingman 05.12.)
+		attack_btn.text = tr("UI_ATTACK") % int(att_sl.S.value + att_sl.B.value) if reach else tr("UI_TOO_FAR")
+		attack_btn.disabled = not reach
+		att_box.visible = att_box.visible and reach
 		attack_btn.visible = not military.peace()
 		order_box.visible = false
 		return

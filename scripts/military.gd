@@ -21,6 +21,14 @@ const DIFF := {
 }
 const GRACE := 240.0
 # erster Angriff wie im Browser erst spät: Leicht nach 60 Min., Mittel nach 45 Min., Schwer nach 25 Min. Spielzeit
+# Neue Kriegsregeln (Kingman 05.12., nach dem Militärtest):
+const HQ_MIN := {"leicht": 4, "mittel": 6, "schwer": 10}        # feste Haupthaus-Wache der KI
+const HQ_REGEN := {"leicht": 150.0, "mittel": 90.0, "schwer": 60.0}   # Sekunden je neuer Wache, wenn welche gefallen sind
+const REACH := 30.0
+# Übung bei der KI: wie die Spieler-Soldaten auf dem Kasernenhof steigen auch ihre Kämpfer auf – alle 10 Min. ein Rang,
+# solange sie eine Kaserne hat (höchster Rang je Schwierigkeit)
+const AI_DRILL_T := 600.0
+const AI_MAX_RANK := {"leicht": 1, "mittel": 2, "schwer": 3}   # angreifen nur, was höchstens so weit hinter der eigenen Grenze liegt
 const FIRST_ATTACK := {"leicht": 3600.0, "mittel": 2700.0, "schwer": 1500.0}
 
 var terrain: Node3D
@@ -32,6 +40,7 @@ var builder: Node3D
 var n := 0
 var _half := 0.0
 var owner_grid := PackedInt32Array()
+var stable := true   # beim Laden aus: dann zählt nur der nächste Turm (der alte Verlauf ist nicht gespeichert)
 var claims: Array = []          # {pos, r, owner, b}
 var soldiers: Array = []        # {w (settlers-Eintrag), owner, str, home, state}
 var ais: Array = []             # {id, name, lager, buildings, reserve, timers, diff}
@@ -48,6 +57,7 @@ func _ready() -> void:
 	_half = terrain.SIZE * 0.5
 	n = int(terrain.SIZE / CELL)
 	owner_grid.resize(n * n)
+	owner_grid.fill(-1)
 	# Grenze: weicher Saum am Boden + alle paar Meter ein Grenzstein mit Kappe in Spielerfarbe
 	_seam = MeshInstance3D.new()
 	_seam_mat = ShaderMaterial.new()
@@ -143,7 +153,7 @@ func _spawn_ai(id: int, p: Vector3, diff: String) -> void:
 		"t_grow": 0.0, "t_expand": 0.0, "t_attack": 0.0, "diff": diff, "alive": true}
 	ais.append(ai)
 	var lager := _ai_building(ai, "lager", p, 0)
-	lager.garrison = HQ_START_GUARDS + START_FREE   # wie der Spieler: 2 Wächter + 4 Schwertkämpfer für die ersten Türme
+	lager.garrison = int(HQ_MIN.get(diff, 6)) + START_FREE   # feste Haupthaus-Wache + 4 Schwertkämpfer für die ersten Türme
 	ai.lager = lager
 	ai.reserve = 0
 	claims.append({"pos": p, "r": CLAIM.lager, "owner": id, "b": lager})
@@ -237,12 +247,18 @@ func recompute() -> void:
 			var z := -_half + (j + 0.5) * CELL
 			var best := -1
 			var bd := 1.0
+			var prev: int = owner_grid[j * n + i] if stable else -1
+			var keep := false
 			for c in claims:
 				var d: float = Vector2(c.pos.x - x, c.pos.z - z).length() / c.r
 				if d < bd:
 					bd = d
 					best = c.owner
-			owner_grid[j * n + i] = best
+				if prev >= 0 and c.owner == prev and d < 1.0:
+					keep = true
+			# Land, das schon jemandem gehört, nimmt ein neuer Turm nicht weg (wie bei Die Siedler) –
+			# es wechselt nur, wenn der alte Besitzer es nicht mehr hält (Turm erobert oder abgerissen)
+			owner_grid[j * n + i] = prev if keep and best != prev else best
 	_draw_border()
 
 # Grenze als weiche Linie (Marching Squares über das Besitzraster) statt Treppenstufen
@@ -1001,7 +1017,21 @@ func enemy_at(p: Vector3):
 				return b
 	return null
 
-# Freie Soldaten + Turmbesatzung, die über 1 Mann hinausgeht (jeder Turm behält einen)
+# Wie viele Wachen ein Turm beim Angreifen mindestens behält: die Hälfte der vollen Besatzung (aufgerundet)
+func keep_of(b: Dictionary) -> int:
+	return maxi(1, ceili(float(GARRISON.get(b.type, 2)) / 2.0))
+
+func hq_min(ai: Dictionary) -> int:
+	return int(HQ_MIN.get(String(ai.diff), 6))
+
+# Liegt das Ziel höchstens REACH Meter hinter der Grenze von owner?
+func in_reach(owner: int, b: Dictionary) -> bool:
+	for c in claims:
+		if c.owner == owner and Vector2(c.pos.x - b.pos.x, c.pos.z - b.pos.z).length() - float(c.r) <= REACH:
+			return true
+	return false
+
+# Freie Soldaten + Turmbesatzung über der halben Besatzung (jeder Turm behält die Hälfte, Kingman 05.12.)
 func available(owner: int) -> Array:
 	var out: Array = soldiers.filter(func(s): return s.owner == owner and s.state == "idle")
 	if owner == 0:
@@ -1011,7 +1041,7 @@ func available(owner: int) -> Array:
 		if s.owner == owner and s.state == "garrison" and s.home:
 			var key := str(s.home.pos)
 			var left: int = spare.get(key, s.home.garrison)
-			if left > 1:
+			if left > keep_of(s.home):
 				out.append(s)
 				spare[key] = left - 1
 	return out
@@ -1033,6 +1063,9 @@ func attack(owner: int, target: Dictionary, count: int) -> int:
 func _attack_list(target: Dictionary, list: Array) -> int:
 	if peace():
 		economy.message.emit(tr("MSG_PEACE"))
+		return 0
+	if list.size() and int(list[0].owner) == 0 and not in_reach(0, target):
+		economy.message.emit(tr("MSG_TOO_FAR"))
 		return 0
 	if int(target.get("owner", 0)) > 0 and list.size():
 		ais[int(target.owner) - 1].angry = true   # angegriffene KI schlägt eher zurück
@@ -1109,7 +1142,7 @@ func _fight(dt: float) -> void:
 			continue
 		# Zweikampf: Verteidiger hat einen kleinen Vorteil
 		var att: float = s.str
-		var dfn: float = 1.2   # gleiche Regeln: kein Verteidigungsbonus für die KI
+		var dfn: float = 1.2 * (1.0 + 0.6 * int(ais[int(b.owner) - 1].get("rank", 0))) if b.owner != 0 else 1.2   # KI-Wache mit ihrem Übungsrang
 		if b.owner == 0:
 			dfn = 1.2 * _best_defender(b)
 			if b.type == "lager":
@@ -1120,6 +1153,9 @@ func _fight(dt: float) -> void:
 			elif b.owner == 0:
 				fstats.lost += 1
 			b.garrison -= 1
+			if b.owner != 0 and b.type == "lager":
+				var aw: Dictionary = ais[int(b.owner) - 1]
+				aw.hq_lost = int(aw.get("hq_lost", 0)) + 1   # nur im Kampf gefallene Haupthaus-Wachen wachsen nach
 			if b.owner != 0:
 				_person_died(int(b.owner))   # KI-Verteidiger ist nur eine Zahl: Einwohner abziehen
 			_kill_defender(b)
@@ -1214,7 +1250,7 @@ func _capture(b: Dictionary, s: Dictionary) -> void:
 			c.owner = s.owner
 	_enter(s, b)
 	recompute()
-	_burn_outside()
+	_take_over_outside()
 	economy.message.emit(tr("MSG_CAPTURED") if s.owner == 0 else tr("MSG_LOST_TOWER"))
 
 func _home_point(owner: int) -> Vector3:
@@ -1292,16 +1328,65 @@ func sink(b: Dictionary, fire := false) -> void:
 	tw.tween_callback(fx.queue_free)
 
 # KI-Gebäude außerhalb des eigenen Gebiets brennen nieder
-func _burn_outside() -> void:
+# Nach einer Turm-Übernahme: Wirtschaftsgebäude, die jetzt im Gebiet eines anderen liegen, wechseln den Besitzer
+# (Kingman 05.12.: „Übernehmen wäre besser“) – für beide Seiten gleich. Baustellen brennen ab.
+func _take_over_outside() -> void:
+	var won := 0
+	var lost := {}
 	for ai in ais:
 		if not ai.alive:
 			continue
 		for b in ai.buildings.duplicate():
 			if b.type == "lager" or GARRISON.has(b.type) or b.get("destroyed", false):
 				continue
-			if owner_at(b.pos) != ai.id:
-				ai.buildings.erase(b)
+			var o := owner_at(b.pos)
+			if o == ai.id:
+				continue
+			ai.buildings.erase(b)
+			if o == 0 and float(b.get("build", 1.0)) >= 1.0 and is_instance_valid(b.get("node")):
+				_to_player(b)
+				won += 1
+			elif o > 0 and ais[o - 1].alive and float(b.get("build", 1.0)) >= 1.0:
+				_to_ai(b, ais[o - 1])
+			else:
 				sink(b, true)
+	for b in economy.buildings.duplicate():
+		if int(b.get("owner", 0)) != 0 or GARRISON.has(b.type) or b.get("hq", false) or b.type in ["lager", "bruecke"] or b.get("removed", false) or b.get("destroyed", false):
+			continue
+		if b == economy.buildings[0]:
+			continue   # Haupthaus
+		var o := owner_at(b.pos)
+		if o <= 0 or not ais[o - 1].alive:
+			continue
+		var ai: Dictionary = ais[o - 1]
+		var keep: Dictionary = economy.stock.duplicate()
+		builder._demolish(b)   # räumt Arbeiter, Tiere, Felder, Bringplatz … weg
+		economy.stock = keep   # keine Erstattung – das Gebäude ist verloren
+		if float(b.get("build", 1.0)) >= 1.0:
+			var nb := _ai_building(ai, b.type, b.pos, 0)
+			nb.node.rotation.y = b.node.rotation.y
+		lost[tr(ai.name)] = int(lost.get(tr(ai.name), 0)) + 1
+	if won > 0:
+		economy.message.emit(tr("MSG_TAKEN_OVER") % won)
+	for nm in lost:
+		economy.message.emit(tr("MSG_LOST_BUILDINGS") % [lost[nm], nm])
+
+# KI-Gebäude wird ein fertiges Spieler-Gebäude (mit eigenem Arbeiter, Zubehör, Bringplatz wie gebaut)
+func _to_player(b: Dictionary) -> void:
+	var rot: float = b.node.rotation.y
+	settlers.unblock_area(b.pos, 3.0)
+	b.node.queue_free()
+	builder.place_loaded({"type": b.type, "pos": [b.pos.x, b.pos.y, b.pos.z], "rot": rot, "build": 1.0, "lvl": int(b.get("lvl", 0))})
+	var nb: Dictionary = economy.buildings[-1]
+	nb.erase("loaded")
+
+# Gebäude geht an eine KI über (Arbeiten übernimmt deren Wirtschaft)
+func _to_ai(b: Dictionary, ai: Dictionary) -> void:
+	var rot: float = b.node.rotation.y
+	settlers.unblock_area(b.pos, 3.0)
+	b.node.queue_free()
+	var nb := _ai_building(ai, b.type, b.pos, 0)
+	nb.node.rotation.y = rot
 
 func _defeat_ai(ai: Dictionary) -> void:
 	ai.alive = false
@@ -1335,8 +1420,24 @@ func _ai_tick(ai: Dictionary, dt: float) -> void:
 	ai.t_attack += dt
 	# Wirtschaft, Bauen, Einwohner, Soldaten – nach denselben Regeln wie beim Spieler
 	aie.tick(ai, dt)
-	# Türme mit ausgebildeten Kämpfern aus dem Lager auffüllen
-	if ai.lager.garrison > 1:
+	# Übung: mit Kaserne alle AI_DRILL_T Sekunden ein Rang mehr
+	if ai.buildings.any(func(x): return x.type == "kaserne" and float(x.get("build", 1.0)) >= 1.0 and not x.get("destroyed", false)):
+		ai.drill = float(ai.get("drill", 0.0)) + dt
+		if ai.drill >= AI_DRILL_T and int(ai.get("rank", 0)) < int(AI_MAX_RANK.get(String(ai.diff), 2)):
+			ai.drill = 0.0
+			ai.rank = int(ai.get("rank", 0)) + 1
+	# Haupthaus-Wache wächst langsam nach, wenn welche gefallen sind (nicht während eines Angriffs aufs Haupthaus)
+	if int(ai.lager.garrison) < hq_min(ai) and int(ai.get("hq_lost", 0)) > 0:
+		var hit: bool = soldiers.any(func(x): return x.owner != ai.id and x.get("target") == ai.lager)
+		if not hit:
+			ai.regen = float(ai.get("regen", 0.0)) + dt
+			if ai.regen >= float(HQ_REGEN.get(String(ai.diff), 90.0)):
+				ai.regen = 0.0
+				ai.lager.garrison += 1
+				ai.hq_lost = int(ai.hq_lost) - 1
+	# Türme mit ausgebildeten Kämpfern aus dem Lager auffüllen – die Haupthaus-Wache bleibt; erst wenn genug
+	# Kämpfer übrig sind, werden Türme voll besetzt (vorher je 1 Wache, damit die KI sich ausbreiten kann)
+	if ai.lager.garrison > hq_min(ai) + 2:
 		for b in ai.buildings:
 			if GARRISON.has(b.type) and b.get("build", 1.0) >= 1.0 and not b.get("destroyed", false) and int(b.garrison) < GARRISON[b.type]:
 				b.garrison += 1
@@ -1385,17 +1486,32 @@ func _ai_targets(ai: Dictionary) -> Array:
 		if b.type == "lager":
 			dsum = 10.0 * int(b.garrison)
 		out.append({"b": b, "near": near, "def": dsum, "arch": defs.any(func(x): return x.get("kind", "") == "bogen"), "n": maxi(defs.size(), int(b.get("garrison", 0)))})
-	return out.filter(func(t): return t.near < 70.0 * 1.5)
+	return out.filter(func(t): return t.near <= REACH)   # gleiche Reichweite wie für den Spieler
+
+# Was die KI zum Angriff schicken kann: Lager über der Haupthaus-Wache + Türme über der halben Besatzung (wie beim Spieler)
+func _ai_avail(ai: Dictionary) -> Array:
+	var out: Array = []
+	for k in maxi(0, int(ai.lager.garrison) - hq_min(ai)):
+		out.append(ai.lager)
+	for b in ai.buildings:
+		if GARRISON.has(b.type) and not b.get("destroyed", false) and float(b.get("build", 1.0)) >= 1.0:
+			for k in maxi(0, int(b.garrison) - keep_of(b)):
+				out.append(b)
+	return out
 
 func _ai_send(ai: Dictionary, target: Dictionary, n: int) -> void:
-	n = mini(n, int(ai.lager.garrison) - 1)
+	var src := _ai_avail(ai)
+	# nächstgelegene Türme zuerst
+	src.sort_custom(func(a, c): return a.pos.distance_to(target.pos) < c.pos.distance_to(target.pos))
+	n = mini(n, src.size())
 	if n <= 0:
 		return
-	ai.lager.garrison -= n
 	ai.eco.out = int(ai.eco.get("out", 0)) + n   # unterwegs, zählen weiter als eingesetzte Einwohner
-	var rk: int = 0   # keine geschenkten Ränge – wie beim Spieler nur über Beförderung
+	var rk: int = int(ai.get("rank", 0))   # Rang aus der Übung in der Kaserne (wie beim Spieler)
 	for i in n:
-		var s := _new_soldier(ai.id, _door(ai.lager), rk, "schwert")
+		var from: Dictionary = src[i]
+		from.garrison -= 1
+		var s := _new_soldier(ai.id, _door(from), rk, "schwert")
 		s.slot = i
 		s.ai_out = true
 		_send(s, target)
@@ -1461,10 +1577,7 @@ func peace() -> bool:
 func _ai_attack(ai: Dictionary, _wave: int) -> void:
 	if peace():
 		return
-	var avail: int = int(ai.lager.garrison) - 1
-	for b in ai.buildings:
-		if GARRISON.has(b.type):
-			avail += maxi(0, int(b.garrison) - 1)
+	var avail: int = _ai_avail(ai).size()   # nur, was über der Haupthaus-Wache und der halben Turm-Besatzung liegt
 	var T := _ai_targets(ai)
 	if T.is_empty() or avail < 2:
 		return
@@ -1556,6 +1669,9 @@ func load_ai(a: Dictionary) -> void:
 	ai.t_expand = float(a.t_expand)
 	ai.t_attack = float(a.t_attack)
 	ai.peaceful = bool(a.get("peaceful", false))
+	ai.rank = int(a.get("rank", 0))
+	ai.drill = float(a.get("drill", 0.0))
+	ai.hq_lost = int(a.get("hq_lost", 0))
 	if a.get("eco", {}).has("stock"):
 		aie.restore(ai, a.eco)
 		return

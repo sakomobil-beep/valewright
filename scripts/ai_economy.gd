@@ -22,6 +22,12 @@ const PLAN := ["holzfaeller", "holzfaeller", "saegewerk", "steinmetz", "foerster
 	"wohnhaus", "kohlemine", "eisenmine", "schmelze", "schmied", "schweinezucht", "metzger", "wachstube", "holzfaeller",
 	"saegewerk", "wohnhaus", "steinmine", "wachstube", "brauerei", "hopfenbauer", "wohnhaus",
 	"waffenschmied", "kaserne", "wachstube", "wohnhaus", "wachturm"]
+# Kriegsziel (Kingman 05.12.): sobald die Grundversorgung steht, baut die KI gezielt die Waffenkette und
+# bildet laufend Schwertkämpfer aus. Der Schwierigkeitsgrad bestimmt, ab wann (Sekunden Spielzeit).
+const WAR_CHAIN := ["kohle", "eisenmine", "schmelze", "waffenschmied", "kaserne"]
+const WAR_START := {"leicht": 1500.0, "mittel": 900.0, "schwer": 480.0}
+const WAR_TYPES := ["schweinezucht", "metzger", "steinmetz", "steinmine", "kohlemine", "koehler", "eisenmine", "schmelze", "waffenschmied", "kaserne", "rutengaenger", "fischer", "muehle", "baeckerei", "bauernhof", "brunnen"]
+const MAX_SOLDIERS := {"leicht": 14, "mittel": 24, "schwer": 36}
 # Berufe ohne festes Rezept: [Ware, Sekunden je Stück, Bedingung]
 const FIELD := {"holzfaeller": ["stamm", 12.0], "steinmetz": ["stein", 12.0], "fischer": ["fisch", 10.0], "foerster": ["", 14.0]}
 
@@ -63,7 +69,7 @@ func used_people(ai: Dictionary) -> int:
 	for b in ai.buildings:
 		if b.get("worker", false):
 			n += 1
-	n += int(ai.lager.garrison) + int(ai.eco.get("out", 0))
+	n += maxi(0, int(ai.lager.garrison) - mil.hq_min(ai)) + int(ai.eco.get("out", 0))   # feste Haupthaus-Wache zählt nicht als Einwohner
 	for b in ai.buildings:
 		if mil.GARRISON.has(b.type):
 			n += int(b.get("garrison", 0))
@@ -73,12 +79,24 @@ func free_people(ai: Dictionary) -> int:
 	return int(ai.eco.residents) - used_people(ai)
 
 func unlocked(ai: Dictionary, t: String) -> bool:
+	if t in WAR_TYPES and _war_on(ai):
+		return true   # Waffenkette darf die KI nach WAR_START bauen, auch ohne die Wohnhaus-Stufe
 	if String(Session.cfg.get("unlock", "schritt")) == "alle":
 		return true
 	return int(data.get("unlock", {}).get(t, 0)) <= int(ai.eco.unl)
 
+# Baukosten der KI: Münzen und Ziegel hat sie am Anfang nicht – bei der Waffenkette zählt dafür je 2 Stein
+func cost_of(ai: Dictionary, t: String) -> Dictionary:
+	var c: Dictionary = (data.types[t].get("cost", {}) as Dictionary).duplicate()
+	if t in WAR_TYPES:
+		for k in ["muenzen", "ziegel"]:
+			if c.has(k) and int(S(ai).get(k, 0)) < int(c[k]):
+				c["stein"] = int(c.get("stein", 0)) + 2 * int(c[k])
+				c.erase(k)
+	return c
+
 func afford(ai: Dictionary, t: String) -> bool:
-	var c: Dictionary = data.types[t].get("cost", {})
+	var c: Dictionary = cost_of(ai, t)
 	for k in c:
 		if int(S(ai).get(k, 0)) < int(c[k]):
 			return false
@@ -98,7 +116,7 @@ func tick(ai: Dictionary, dt: float) -> void:
 			"rutengaenger": _dowse(ai, b, dt)
 			"kaserne": _barracks(ai, b, dt)
 			_:
-				if FIELD.has(b.type) or eco.REC.has(b.type):
+				if FIELD.has(b.type) or eco.REC.has(b.type) or b.type == "waffenschmied":
 					_work(ai, b, dt)
 	_militia(ai)
 	E.think -= dt
@@ -170,6 +188,9 @@ func _hire(ai: Dictionary, b: Dictionary) -> bool:
 		return true
 	if free_people(ai) < 1:
 		return false
+	# Waffenkette zuerst besetzen: solange dort ein Arbeiter fehlt, bekommen andere Betriebe keinen
+	if _war_on(ai) and not b.type in WAR_TYPES and ai.buildings.any(func(x): return x.type in WAR_TYPES and not x.get("worker", false) and float(x.get("build", 1.0)) >= 1.0 and not x.get("destroyed", false)):
+		return false
 	if not b.type in eco.TOOL_FREE and not b.type in ["handwerkskammer", "wirtshaus", "kaserne"]:
 		if int(S(ai).get("werkzeug", 0)) < 1:
 			return false
@@ -204,6 +225,21 @@ func _work(ai: Dictionary, b: Dictionary, dt: float) -> void:
 					ok = terrain.nearest_rock(b.pos, 30.0) != null
 				"fischer":
 					ok = _water_near(b.pos, 14.0)
+		elif b.type == "waffenschmied":
+			# abwechselnd: wovon weniger da ist (Schwert + Schild = ein Kämpfer)
+			var p := "schwert" if int(S(ai).get("schwert", 0)) <= int(S(ai).get("schild", 0)) else "schild"
+			var other := "schild" if p == "schwert" else "schwert"
+			for k in eco.WS_REC[p][0]:   # fehlt etwas für das eine, dann eben das andere
+				if int(S(ai).get(k, 0)) < int(eco.WS_REC[p][0][k]):
+					p = other
+					break
+			var wr: Array = eco.WS_REC[p]
+			inp = wr[0]
+			out = p
+			n = int(wr[1])
+			dur = float(wr[2]) * 2.5 * tf()
+			if int(S(ai).get(p, 0)) >= 12:
+				ok = false
 		else:
 			var rec: Array = eco.REC[b.type]
 			inp = rec[0]
@@ -306,6 +342,8 @@ func _take_need(ai: Dictionary, k: String, check: bool) -> bool:
 	var opts: Array = [k]
 	if k == "*food":
 		opts = eco.FOODS
+		if _war_on(ai) and _food_stock(ai) < 4 and ai.buildings.any(func(b): return b.type in eco.MINES and b.get("worker", false) and not b.get("running", false)):
+			return false   # Bergleute zuerst: wenig Essen geht an die Bergwerke, nicht in die Wohnhäuser
 	elif k == "*fine":
 		opts = eco.FINE
 	for f in opts:
@@ -345,7 +383,7 @@ func _dowse(ai: Dictionary, b: Dictionary, dt: float) -> void:
 		var rr := 6.0 + randf() * 40.0
 		var x: float = b.pos.x + cos(ang) * rr
 		var z: float = b.pos.z + sin(ang) * rr
-		if terrain.mountain(x, z) < 2.5:
+		if terrain.mountain(x, z) < 0.8:   # am Hang und am Fuß der Berge suchen (dort liegen die Vorkommen)
 			continue
 		if ai.eco.searched.any(func(q): return Vector2(q[0] - x, q[1] - z).length() < 5.0):
 			continue
@@ -376,10 +414,103 @@ func _barracks(ai: Dictionary, b: Dictionary, dt: float) -> void:
 		if b.train_t <= 0.0:
 			ai.lager.garrison += 1
 		return
+	if mil_count(ai) >= int(MAX_SOLDIERS.get(String(ai.diff), 24)):
+		return
 	if free_people(ai) > 0 and int(S(ai).get("schwert", 0)) > 0 and int(S(ai).get("schild", 0)) > 0:
 		S(ai).schwert -= 1
 		S(ai).schild -= 1
 		b.train_t = 6.0 * 2.5 * tf()
+
+func mil_count(ai: Dictionary) -> int:
+	var n: int = int(ai.lager.garrison) + int(ai.eco.get("out", 0))
+	for b in ai.buildings:
+		if mil.GARRISON.has(b.type):
+			n += int(b.get("garrison", 0))
+	return n
+
+func _war_on(ai: Dictionary) -> bool:
+	return mil.time >= float(WAR_START.get(String(ai.diff), 900.0))
+
+func _has(ai: Dictionary, t: String) -> bool:
+	return ai.buildings.any(func(b): return b.type == t and not b.get("destroyed", false))
+
+# Nächster fehlender Teil der Waffenkette ("" = nichts zu tun oder noch nicht möglich)
+# Reihenfolge: Essen für die Bergleute → Rutengänger → Kohle → Eisen → Schmelze → Waffenschmied → Kaserne
+func _war_want(ai: Dictionary) -> String:
+	if not _war_on(ai):
+		return ""
+	if not (_has(ai, "saegewerk") and _has(ai, "holzfaeller") and _has(ai, "wohnhaus")):
+		return ""   # erst die Grundversorgung
+	var skip: Dictionary = ai.eco.get("war_skip", {})
+	for k in skip.keys():   # „geht nicht“ gilt nur 5 Minuten – vielleicht ist das Gebiet inzwischen gewachsen
+		if float(skip[k]) < mil.time:
+			skip.erase(k)
+	# Stein zuerst: ohne Stein keine Schmelze, keine Kaserne
+	var stone_src: bool = ai.buildings.any(func(b): return (b.type == "steinmetz" and terrain.nearest_rock(b.pos, 30.0) != null) or b.type == "steinmine")
+	if not stone_src:
+		if not skip.has("steinmetz"):
+			return "steinmetz"
+		if _found(ai, "stein") and not skip.has("steinmine"):
+			return "steinmine"
+		if not _has(ai, "rutengaenger"):
+			return "rutengaenger"
+		ai.eco.need_iron = true   # Richtung Berge ausbreiten – dort gibt es Stein und Erz
+	var food: bool = _has(ai, "fischer") or _has(ai, "baeckerei") or _has(ai, "metzger")
+	if not food:
+		if not skip.has("fischer"):
+			return "fischer"
+		for t in ["brunnen", "bauernhof", "muehle", "baeckerei"]:
+			if not _has(ai, t):
+				return t
+	if not _has(ai, "rutengaenger"):
+		return "rutengaenger"
+	var mines: int = ai.buildings.filter(func(b): return b.type in eco.MINES).size()
+	var kitchens: int = ai.buildings.filter(func(b): return b.type in ["fischer", "baeckerei", "metzger"]).size()
+	if mines >= 2 and kitchens < mines and _food_stock(ai) < 6:
+		for t in ["brunnen", "bauernhof", "muehle", "baeckerei"]:
+			if not _has(ai, t) and not skip.has(t):
+				return t
+		if not skip.has("fischer") and ai.buildings.filter(func(b): return b.type == "fischer").size() < 2:
+			return "fischer"
+		var pigs: int = ai.buildings.filter(func(b): return b.type == "schweinezucht").size()
+		var butch: int = ai.buildings.filter(func(b): return b.type == "metzger").size()
+		if pigs <= butch:
+			return "schweinezucht"
+		return "metzger"
+	for step in WAR_CHAIN:
+		match step:
+			"kohle":
+				if not _has(ai, "kohlemine") and _found(ai, "kohle") and not skip.has("kohlemine"):
+					return "kohlemine"   # Kohle aus dem Berg (am ergiebigsten)
+				if _has(ai, "kohlemine") or _has(ai, "koehler"):
+					continue
+				if not skip.has("koehler"):
+					return "koehler"   # keine Kohle gefunden: Kohle aus Stämmen
+			"eisenmine":
+				if _has(ai, "eisenmine"):
+					continue
+				if not _found(ai, "eisenerz") or skip.has("eisenmine"):
+					ai.eco.need_iron = true   # Türme Richtung Berge bauen, Rutengänger sucht weiter
+					continue   # Schmelze, Waffenschmied und Kaserne schon vorbereiten
+				ai.eco.need_iron = false
+				return "eisenmine"
+			_:
+				if not _has(ai, step) and not skip.has(step):
+					return step
+	return ""
+
+func _food_stock(ai: Dictionary) -> int:
+	var n := 0
+	for f in eco.MINEFOOD:
+		n += int(S(ai).get(f, 0))
+	return n
+
+func _found(ai: Dictionary, kind: String) -> bool:
+	for i in ai.eco.found:
+		var d: Dictionary = terrain.deposits[i]
+		if d.kind == kind and int(d.get("left", 1)) > 0:
+			return true
+	return false
 
 # ---------- Türme besetzen: Kämpfer aus dem Lager oder Miliz (Kampfstock + Einwohner) ----------
 func _militia(ai: Dictionary) -> void:
@@ -392,7 +523,7 @@ func _militia(ai: Dictionary) -> void:
 				mil.claims.append({"pos": b.pos, "r": mil.CLAIM.get(b.type, 30.0), "owner": ai.id, "b": b})
 				mil.recompute()
 			continue
-		if int(ai.lager.garrison) > 2:   # 2 Wächter bleiben am Lager (wie beim Spieler)
+		if int(ai.lager.garrison) > mil.hq_min(ai) - (2 if ai.eco.get("need_iron", false) else 0):   # die Haupthaus-Wache bleibt (bis auf 2 für Erz/Stein)
 			ai.lager.garrison -= 1
 			b.garrison = 1
 
@@ -414,15 +545,50 @@ func _decide(ai: Dictionary) -> void:
 		return
 	# Nachschub: zu wenig Bretter/Stämme → Holz zuerst
 	var want := ""
-	if int(S(ai).get("bretter", 0)) < 6 and int(S(ai).get("stamm", 0)) < 4 and ai.buildings.filter(func(b): return b.type == "holzfaeller").size() < 4:
+	var war := false
+	var n_wood: int = ai.buildings.filter(func(b): return b.type == "holzfaeller").size()
+	var n_forest: int = ai.buildings.filter(func(b): return b.type == "foerster").size()
+	if int(S(ai).get("bretter", 0)) < 6 and int(S(ai).get("stamm", 0)) < 4 and n_wood < 4:
 		want = "holzfaeller"
+	elif int(S(ai).get("bretter", 0)) < 6 and int(S(ai).get("stamm", 0)) < 4 and n_forest * 2 < n_wood:
+		want = "foerster"   # Wald nachpflanzen, sonst gehen die Bäume aus
+	elif float(E.get("war_wait", 0.0)) <= mil.time and _war_want(ai) != "" and not ai.buildings.any(func(b): return b.get("build", 1.0) < 1.0 and b.type == _war_want(ai)):
+		want = _war_want(ai)   # Waffenkette hat Vorrang vor weiteren Wohnhäusern
+		war = true
 	elif int(E.residents) >= home_cap(ai) - 1 and int(S(ai).get("bretter", 0)) >= 5 and _can_grow(ai) \
 			and not ai.buildings.any(func(b): return b.type == "wohnhaus" and b.get("build", 1.0) < 1.0):
 		want = "wohnhaus"
 	elif int(E.plan) < PLAN.size():
 		want = PLAN[E.plan]
 	else:
-		want = ["wohnhaus", "wachstube", "holzfaeller", "bauernhof", "fischer"][randi() % 5]
+		var opts: Array = ["wohnhaus", "wohnhaus", "wachstube"]   # Plan fertig: vor allem wachsen, Holz und Felder nur in Maßen
+		if n_wood < 6:
+			opts.append("holzfaeller")
+		if ai.buildings.filter(func(b): return b.type == "bauernhof").size() < 4:
+			opts.append("bauernhof")
+		want = opts[randi() % opts.size()]
+	if war and not afford(ai, want):
+		E.war_dbg = "kein Geld für " + want
+		E.war_wait = mil.time + 60.0   # Holz/Stein fehlt: erst normal weiterbauen
+		return
+	if war and _find_spot(ai, want) == null:
+		E.war_dbg = "kein Platz für " + want
+		if not want in ["fischer", "steinmetz", "eisenmine", "kohlemine", "steinmine"] and afford(ai, "wachstube") and _may_expand(ai):
+			var q = _find_spot(ai, "wachstube")   # kein Platz mehr im Gebiet: erst ausbreiten
+			if q != null:
+				_start_site(ai, "wachstube", q)
+				E.war_wait = mil.time + 60.0
+				return
+		var fails: Dictionary = E.get("war_fail", {})
+		fails[want] = int(fails.get(want, 0)) + 1
+		E.war_fail = fails
+		if int(fails[want]) >= 3:   # dreimal kein Platz (z. B. kein Wasser für den Fischer): diesen Weg lassen
+			var sk: Dictionary = E.get("war_skip", {})
+			sk[want] = mil.time + 300.0
+			E.war_skip = sk
+			fails[want] = 0
+		E.war_wait = mil.time + 60.0
+		return
 	if not data.types.has(want) or not unlocked(ai, want):
 		E.plan += 1
 		return
@@ -458,14 +624,17 @@ func _may_expand(ai: Dictionary) -> bool:
 	for b in ai.buildings:
 		if mil.GARRISON.has(b.type) and not b.get("destroyed", false) and (b.get("build", 1.0) < 1.0 or int(b.garrison) == 0):
 			return false
-	return int(ai.lager.garrison) > 2
+	var reserve: int = mil.hq_min(ai)
+	if ai.eco.get("need_iron", false) and ai.buildings.filter(func(b): return mil.GARRISON.has(b.type)).size() < 8:
+		reserve -= 2   # für Erz und Stein darf das Haupthaus zwei Wachen für neue Türme abgeben
+	return int(ai.lager.garrison) > reserve   # nur Türme, die auch besetzt werden können
 
 # Einwohner wachsen nur mit zufriedenem Wohnhaus (oder unter der Grundzahl)
 func _can_grow(ai: Dictionary) -> bool:
 	return int(ai.eco.residents) < eco.BASE_HOMES or ai.buildings.any(func(b): return b.type == "wohnhaus" and int(b.get("sat", 0)) > 0)
 
 func _start_site(ai: Dictionary, t: String, p: Vector3) -> void:
-	var c: Dictionary = data.types[t].get("cost", {})
+	var c: Dictionary = cost_of(ai, t)
 	var units := 0
 	for k in c:
 		S(ai)[k] -= int(c[k])
@@ -500,6 +669,15 @@ func _find_spot(ai: Dictionary, t: String):
 			if d.kind == info.mine and int(d.get("left", 1)) > 0:
 				for a in 8:
 					cands.append(d.pos + Vector3(cos(a * TAU / 8), 0, sin(a * TAU / 8)) * randf_range(1.0, 4.5))
+	elif t == "steinmetz":
+		for rk in terrain.rocks:
+			if int(rk.get("left", 1)) > 0 and mil.owner_at(rk.pos) == ai.id and rk.pos.distance_to(ai.pos) < 70.0:
+				for a in 6:
+					cands.append(rk.pos + Vector3(cos(a * TAU / 6), 0, sin(a * TAU / 6)) * randf_range(6.0, 11.0))
+		for k in 60:
+			var a := k * 0.83
+			var rr := 9.0 + k * 0.4
+			cands.append(ai.pos + Vector3(cos(a) * rr, 0, sin(a) * rr))
 	elif mil.GARRISON.has(t):
 		# Militär an den Rand des Gebiets, bevorzugt Richtung Berge und freiem Land
 		for b in ai.buildings:
@@ -526,7 +704,7 @@ func _find_spot(ai: Dictionary, t: String):
 				var a := k * TAU / 8
 				var z: Vector3 = pp + Vector3(cos(a), 0, sin(a)) * 24.0
 				if mil.owner_at(z) == -1:
-					score += 1.0 + (1.5 if terrain.mountain(z.x, z.z) > 2.0 else 0.0)
+					score += 1.0 + ((4.0 if ai.eco.get("need_iron", false) else 1.5) if terrain.mountain(z.x, z.z) > 2.0 else 0.0)
 		elif t == "fischer":
 			score = -pp.distance_to(ai.pos) - (0.0 if _water_near(pp, 12.0) else 1000.0)
 		elif t in ["holzfaeller", "foerster"]:
