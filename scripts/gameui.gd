@@ -577,15 +577,14 @@ func _end_intro() -> void:
 	elif _intro_done.is_valid():
 		_intro_done.call()
 
-# ---------- Tutorial: von vorn oder ab einem späteren Kapitel ----------
+# ---------- Tutorial: immer von vorn ----------
 func tutorial_menu() -> void:
 	var vb := _window(460)
 	_label(vb, "MENU_TUTORIAL", 30, GOLD, true)
 	_label(vb, "TUTM_HINT", 15, TEXT, true)
 	vb.add_child(HSeparator.new())
-	for row in [[0, "TUTM_START"], [4, "TUTM_CH4"], [5, "TUTM_CH5"], [6, "TUTM_CH6"]]:
-		var ch: int = row[0]
-		_button(vb, row[1], func(): Session.new_game({"mode": "tutorial", "ais": 0, "diff": "leicht", "seed": 4711, "mission": -1, "tempo": "schnell", "tut_chapter": ch}))
+	# nur noch von vorn – keine Kapitelwahl mehr (Kingman, 05.12.)
+	_button(vb, "TUTM_START", func(): Session.new_game({"mode": "tutorial", "ais": 0, "diff": "leicht", "seed": 4711, "mission": -1, "tempo": "schnell", "tut_chapter": 0}))
 	_button(vb, "UI_BACK", main_menu)
 
 # ---------- Hauptmenü ----------
